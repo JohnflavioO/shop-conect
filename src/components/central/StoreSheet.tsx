@@ -28,6 +28,7 @@ import { getSupabase } from "@/lib/supabase";
 import { storeAddress } from "@/lib/platformHost";
 import { brl, usePlans } from "@/lib/plans";
 import { storeSituation } from "@/lib/storeSituation";
+import { storeStatus, SUSPENSION_LABEL, type SuspensionReason } from "@/lib/centralOps";
 import { StoreSubscription } from "@/components/central/StoreSubscription";
 import { StoreFeatureGrants } from "@/components/central/StoreFeatureGrants";
 import type { CentralStore } from "@/components/central/CentralPage";
@@ -59,16 +60,30 @@ export async function logStoreAction(storeId: string, action: string, detail = "
 
 type StoreStatus = CentralStore["status"];
 
-/** Muda a loja de situação (no ar, suspensa, cancelada) e guarda o motivo. */
-export async function changeStoreStatus(store: CentralStore, status: StoreStatus, reason: string) {
-  const { error } = await getSupabase().from("stores").update({ status }).eq("id", store.id);
+/** Muda a loja de situação (no ar, suspensa, cancelada). Suspensão grava o motivo principal. */
+export async function changeStoreStatus(
+  store: CentralStore,
+  status: StoreStatus,
+  reason: string,
+  code: SuspensionReason = "manual",
+) {
+  const { error } = await getSupabase().rpc("platform_set_store_status", {
+    p_store: store.id,
+    p_status: status,
+    p_reason: status === "suspended" ? code : null,
+    p_note: reason || null,
+  });
   if (error) throw new Error(error.message);
   const action = {
     active: "Reativou a loja",
     suspended: "Suspendeu a loja",
     canceled: "Cancelou a loja",
   }[status];
-  await logStoreAction(store.id, action, reason);
+  await logStoreAction(
+    store.id,
+    action,
+    status === "suspended" ? `${SUSPENSION_LABEL[code]}: ${reason}` : reason,
+  );
 }
 
 /** Estende o teste grátis a partir de hoje ou do fim atual, o que for depois. */
@@ -89,7 +104,10 @@ export async function extendTrial(store: CentralStore, days: number) {
   if (error) throw new Error(error.message);
   let detail = `+${days} dias, até ${date(end.toISOString())}`;
   if (store.status === "suspended") {
-    const { error: e2 } = await sb.from("stores").update({ status: "active" }).eq("id", store.id);
+    const { error: e2 } = await sb.rpc("platform_set_store_status", {
+      p_store: store.id,
+      p_status: "active",
+    });
     if (e2) throw new Error(e2.message);
     detail += "; loja voltou ao ar";
   }
@@ -119,6 +137,7 @@ function StoreSheetBody({ store }: { store: CentralStore }) {
   const plans = usePlans();
   const plan = plans.data?.find((p) => p.id === store.plan_id);
   const situation = storeSituation(store);
+  const view = storeStatus(store);
   const owners = store.members.filter((m) => m.role === "owner");
   const address = mainAddress(store);
   const isBewe = store.id === BEWE_STORE_ID;
@@ -135,6 +154,7 @@ function StoreSheetBody({ store }: { store: CentralStore }) {
           </span>
         </div>
         <SheetDescription>{situation.detail}</SheetDescription>
+        <StatusLines view={view} internal={store.internal === true} />
         <div className="flex flex-wrap gap-2 pt-1">
           <a
             href={`https://${address}/admin`}
@@ -253,6 +273,7 @@ function QuickActions({ store }: { store: CentralStore }) {
   const [busy, setBusy] = useState(false);
   const [pending, setPending] = useState<Pending>(null);
   const [reason, setReason] = useState("");
+  const [code, setCode] = useState<SuspensionReason>("manual");
   const refresh = () =>
     Promise.all([
       qc.invalidateQueries({ queryKey: CENTRAL_KEY }),
@@ -278,7 +299,7 @@ function QuickActions({ store }: { store: CentralStore }) {
       return void toast.error("Escreva o motivo. Ele fica no histórico da loja.");
     const target = pending;
     void run(async () => {
-      await changeStoreStatus(store, target.status, reason.trim());
+      await changeStoreStatus(store, target.status, reason.trim(), code);
       setPending(null);
       setReason("");
       return target.status === "active"
@@ -386,6 +407,20 @@ function QuickActions({ store }: { store: CentralStore }) {
                 ? "A loja sai do ar e a equipe perde o acesso ao painel."
                 : "A vitrine volta a abrir para os clientes."}
           </p>
+          {pending.status === "suspended" && (
+            <select
+              aria-label="Motivo principal"
+              className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+              value={code}
+              onChange={(e) => setCode(e.target.value as SuspensionReason)}
+            >
+              {(Object.keys(SUSPENSION_LABEL) as SuspensionReason[]).map((k) => (
+                <option key={k} value={k}>
+                  Motivo principal: {SUSPENSION_LABEL[k]}
+                </option>
+              ))}
+            </select>
+          )}
           <Input
             value={reason}
             onChange={(e) => setReason(e.target.value)}
@@ -665,5 +700,41 @@ function DeleteStore({ store }: { store: CentralStore }) {
         </Button>
       )}
     </div>
+  );
+}
+
+/** Loja, assinatura e teste separados; todos os problemas atuais. */
+function StatusLines({
+  view,
+  internal,
+}: {
+  view: ReturnType<typeof storeStatus>;
+  internal: boolean;
+}) {
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+      <dt className="text-muted-foreground">Loja</dt>
+      <dd>
+        {view.store.label}
+        {internal ? " · interna (fora da receita)" : ""}
+        {view.store.reason ? ` · motivo: ${view.store.reason}` : ""}
+        {view.store.since ? ` · desde ${date(view.store.since)}` : ""}
+        {view.store.source ? ` · por ${view.store.source}` : ""}
+      </dd>
+      <dt className="text-muted-foreground">Assinatura</dt>
+      <dd>{view.subscription.label}</dd>
+      {view.trial?.endsAt && (
+        <>
+          <dt className="text-muted-foreground">Teste</dt>
+          <dd>até {date(view.trial.endsAt)}</dd>
+        </>
+      )}
+      {view.problems.length > 0 && (
+        <>
+          <dt className="text-muted-foreground">Problemas</dt>
+          <dd className="text-amber-800">{view.problems.join(" · ")}</dd>
+        </>
+      )}
+    </dl>
   );
 }
