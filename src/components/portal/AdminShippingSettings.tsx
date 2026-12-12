@@ -335,7 +335,15 @@ export function AdminShippingSettings() {
           <div key={title} className="flex flex-col rounded-xl border bg-card p-6 shadow-sm">
             <div className="mb-3 flex items-center justify-between gap-3">
               <h3 className="text-lg font-semibold">{title}</h3>
-              <Package className="h-8 w-8 text-muted-foreground" />
+              <img
+                src={
+                  title.startsWith("Correios")
+                    ? "/transportadoras/correios.svg"
+                    : "/transportadoras/loggi.png"
+                }
+                alt={title.startsWith("Correios") ? "Correios" : "Loggi"}
+                className="h-8 w-auto max-w-28 object-contain"
+              />
             </div>
             <p className="flex-1 text-sm text-muted-foreground">{text}</p>
             {d.carrier_transition ? (
