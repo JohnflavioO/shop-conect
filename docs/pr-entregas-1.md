@@ -55,3 +55,21 @@ Separado dos PRs de pagamento.
 - Semente da Bewê idempotente.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+---
+
+# Registro para o PR Entregas 2 (Melhor Envio por loja)
+- **Serviços:**
+  - Ao conectar, rodar uma cotação de teste e listar os serviços encontrados (Correios PAC, SEDEX, Loggi, Jadlog, Jamef e outros) para o lojista marcar quais ficam ativos.
+  - Serviço que aparecer depois, numa rota nova, nasce desligado.
+  - Interruptor de serviço conhecido continua visível mesmo quando uma rota não cota aquele serviço.
+- **OAuth:**
+  - O retorno amarra a conexão à loja e ao usuário que iniciou, com state assinado e de uso único, para recusar retorno forjado ou trocado entre lojas.
+  - O token é renovado antes de expirar.
+  - Se a autorização for revogada, a tela mostra "reconecte" e a loja para de cotar transportadora, sem cair na conta de outra loja.
+- **Conta global:**
+  - Antes de remover, confirmar de quem ela é.
+  - Se for da Bewê, transferir a conexão para a loja Bewê.
+  - Se for da plataforma, a Bewê conecta a dela, testa a cotação, e só então a global sai.
+  - A Bewê nunca fica sem cotar Correios na troca.
+- **Desconectar:** bloqueia cotações novas e não apaga histórico nem rastreio de pedidos já enviados.

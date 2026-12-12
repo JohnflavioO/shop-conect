@@ -9,6 +9,9 @@ import {
   Store,
   Trash2,
   Truck,
+  Bike,
+  Package,
+  Search,
 } from "lucide-react";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase";
@@ -154,6 +157,7 @@ export function AdminShippingSettings() {
     free_above: "",
   });
   const [zones, setZones] = useState<Zone[]>([]);
+  const [open, setOpen] = useState<"loja" | "pickup" | "local" | "teste" | null>(null);
   const [testCep, setTestCep] = useState("");
   const [testResult, setTestResult] = useState<{
     options: { service: string; price: number; estimated_date: string }[];
@@ -257,417 +261,516 @@ export function AdminShippingSettings() {
         </p>
       )}
 
-      <Card icon={MapPin} title="Loja e pacote padrão">
-        <div className="grid gap-3 sm:grid-cols-3">
-          {field(
-            "CEP de origem",
-            <Input
-              id="origin"
-              inputMode="numeric"
-              value={settings.origin_cep}
-              onChange={(e) => setSettings({ ...settings, origin_cep: e.target.value })}
-            />,
-            "origin",
-          )}
-          {field(
-            "Fuso horário",
-            <select
-              id="tz"
-              className="h-9 w-full rounded-md border bg-background px-2 text-sm"
-              value={settings.timezone}
-              onChange={(e) => setSettings({ ...settings, timezone: e.target.value })}
-            >
-              {[
-                "America/Sao_Paulo",
-                "America/Bahia",
-                "America/Fortaleza",
-                "America/Recife",
-                "America/Belem",
-                "America/Manaus",
-                "America/Cuiaba",
-                "America/Campo_Grande",
-                "America/Porto_Velho",
-                "America/Boa_Vista",
-                "America/Rio_Branco",
-                "America/Noronha",
-              ].map((tz) => (
-                <option key={tz} value={tz}>
-                  {tz.replace("America/", "").replace("_", " ")}
-                </option>
-              ))}
-            </select>,
-            "tz",
-          )}
-          {field(
-            "Dias de preparo",
-            <Input
-              id="prep"
-              type="number"
-              min={0}
-              value={settings.prep_days}
-              onChange={(e) => setSettings({ ...settings, prep_days: e.target.value })}
-            />,
-            "prep",
-          )}
-          {(
-            [
-              ["pkg_weight_kg", "Peso (kg)"],
-              ["pkg_height_cm", "Altura (cm)"],
-              ["pkg_width_cm", "Largura (cm)"],
-              ["pkg_length_cm", "Comprimento (cm)"],
-            ] as const
-          ).map(([k, label]) => (
-            <div key={k}>
-              {field(
-                label,
-                <Input
-                  id={k}
-                  type="number"
-                  min={0}
-                  step="0.1"
-                  value={settings[k]}
-                  onChange={(e) => setSettings({ ...settings, [k]: e.target.value })}
-                />,
-                k,
-              )}
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {(
+          [
+            {
+              key: "loja",
+              icon: MapPin,
+              title: "Origem e pacote",
+              text: "CEP de saída, fuso, dias de preparo e o pacote padrão dos produtos sem medidas.",
+              on: Boolean(d.settings.originCep && d.settings.pkg),
+            },
+            {
+              key: "pickup",
+              icon: Store,
+              title: "Retirada na loja",
+              text: "O cliente retira no seu endereço, sem frete. Defina horário e instruções.",
+              on: pickup.enabled,
+            },
+            {
+              key: "local",
+              icon: Bike,
+              title: "Motoboy",
+              text: "Entrega própria: informe as faixas de CEP, preço, prazo e horário de corte.",
+              on: local.enabled,
+            },
+            {
+              key: "teste",
+              icon: Search,
+              title: "Testar cotação",
+              text: "Veja o que o cliente vai receber para um CEP de exemplo.",
+              on: null,
+            },
+          ] as const
+        ).map((c) => (
+          <div
+            key={c.key}
+            className={`flex flex-col rounded-xl border bg-card p-6 shadow-sm ${open === c.key ? "ring-2 ring-primary" : ""}`}
+          >
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="text-lg font-semibold">{c.title}</h3>
+              <c.icon className="h-8 w-8 text-muted-foreground" />
             </div>
-          ))}
-        </div>
-        <Button
-          className="mt-4"
-          disabled={save.isPending}
-          onClick={() =>
-            save.mutate({
-              action: "save_settings",
-              ...settings,
-              prep_days: Number(settings.prep_days),
-            })
-          }
-        >
-          Salvar
-        </Button>
-      </Card>
+            <p className="flex-1 text-sm text-muted-foreground">{c.text}</p>
+            {c.on !== null && (
+              <p
+                className={`mt-3 text-xs font-medium ${c.on ? "text-emerald-700" : "text-muted-foreground"}`}
+              >
+                {c.on ? "● Ativo" : "○ Não configurado"}
+              </p>
+            )}
+            <Button
+              className="mt-4 w-full"
+              variant={c.on ? "outline" : "default"}
+              onClick={() => setOpen(open === c.key ? null : c.key)}
+            >
+              {open === c.key
+                ? "Fechar"
+                : c.on
+                  ? "Configurar"
+                  : c.key === "teste"
+                    ? "Testar"
+                    : "Instalar"}
+            </Button>
+          </div>
+        ))}
+        {(
+          [
+            ["Correios - PAC", "Envio econômico dos Correios para mercadorias."],
+            ["Correios - SEDEX", "Envio expresso dos Correios para mercadorias e documentos."],
+            ["Loggi", "Coleta e entrega expressa da Loggi."],
+          ] as const
+        ).map(([title, text]) => (
+          <div key={title} className="flex flex-col rounded-xl border bg-card p-6 shadow-sm">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <h3 className="text-lg font-semibold">{title}</h3>
+              <Package className="h-8 w-8 text-muted-foreground" />
+            </div>
+            <p className="flex-1 text-sm text-muted-foreground">{text}</p>
+            {d.carrier_transition ? (
+              <>
+                <p className="mt-3 text-xs font-medium text-emerald-700">
+                  {title.startsWith("Correios")
+                    ? "● Ativo em transição pela conta atual"
+                    : "● Aparece no checkout quando a conta atual cotar a rota"}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Até a loja conectar a própria conta do Melhor Envio.
+                </p>
+              </>
+            ) : null}
+            <Button className="mt-4 w-full" variant="outline" disabled>
+              {d.carrier_transition ? "Ativo (transição)" : "Em breve"}
+            </Button>
+          </div>
+        ))}
+      </div>
 
-      <Card icon={Store} title="Retirada na loja" enabled={pickup.enabled}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {field(
-            "Endereço de retirada",
-            <Input
-              id="pa"
-              value={pickup.pickup_address}
-              onChange={(e) => setPickup({ ...pickup, pickup_address: e.target.value })}
-            />,
-            "pa",
-          )}
-          {field(
-            "Horário",
-            <Input
-              id="ph"
-              placeholder="Seg a sex, 9h às 18h"
-              value={pickup.pickup_hours}
-              onChange={(e) => setPickup({ ...pickup, pickup_hours: e.target.value })}
-            />,
-            "ph",
-          )}
-          {field(
-            "Instruções",
-            <Input
-              id="pi"
-              value={pickup.pickup_instructions}
-              onChange={(e) => setPickup({ ...pickup, pickup_instructions: e.target.value })}
-            />,
-            "pi",
-          )}
-          {field(
-            "Dias extras de preparo",
-            <Input
-              id="pe"
-              type="number"
-              min={0}
-              value={pickup.extra_prep_days}
-              onChange={(e) => setPickup({ ...pickup, extra_prep_days: e.target.value })}
-            />,
-            "pe",
-          )}
-        </div>
-        <p className="mt-3 text-sm text-muted-foreground">O nome de quem retira é sempre pedido.</p>
-        <label className="mt-2 flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={settings.pickup_require_cpf}
-            onChange={(e) => setSettings({ ...settings, pickup_require_cpf: e.target.checked })}
-          />
-          Exigir CPF de quem retira
-        </label>
-        <label className="mt-1 flex items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={settings.pickup_require_plate}
-            onChange={(e) => setSettings({ ...settings, pickup_require_plate: e.target.checked })}
-          />
-          Exigir placa do veículo
-        </label>
-        <div className="mt-4 flex flex-wrap gap-2">
+      {open === "loja" && (
+        <Card icon={MapPin} title="Loja e pacote padrão">
+          <div className="grid gap-3 sm:grid-cols-3">
+            {field(
+              "CEP de origem",
+              <Input
+                id="origin"
+                inputMode="numeric"
+                value={settings.origin_cep}
+                onChange={(e) => setSettings({ ...settings, origin_cep: e.target.value })}
+              />,
+              "origin",
+            )}
+            {field(
+              "Fuso horário",
+              <select
+                id="tz"
+                className="h-9 w-full rounded-md border bg-background px-2 text-sm"
+                value={settings.timezone}
+                onChange={(e) => setSettings({ ...settings, timezone: e.target.value })}
+              >
+                {[
+                  "America/Sao_Paulo",
+                  "America/Bahia",
+                  "America/Fortaleza",
+                  "America/Recife",
+                  "America/Belem",
+                  "America/Manaus",
+                  "America/Cuiaba",
+                  "America/Campo_Grande",
+                  "America/Porto_Velho",
+                  "America/Boa_Vista",
+                  "America/Rio_Branco",
+                  "America/Noronha",
+                ].map((tz) => (
+                  <option key={tz} value={tz}>
+                    {tz.replace("America/", "").replace("_", " ")}
+                  </option>
+                ))}
+              </select>,
+              "tz",
+            )}
+            {field(
+              "Dias de preparo",
+              <Input
+                id="prep"
+                type="number"
+                min={0}
+                value={settings.prep_days}
+                onChange={(e) => setSettings({ ...settings, prep_days: e.target.value })}
+              />,
+              "prep",
+            )}
+            {(
+              [
+                ["pkg_weight_kg", "Peso (kg)"],
+                ["pkg_height_cm", "Altura (cm)"],
+                ["pkg_width_cm", "Largura (cm)"],
+                ["pkg_length_cm", "Comprimento (cm)"],
+              ] as const
+            ).map(([k, label]) => (
+              <div key={k}>
+                {field(
+                  label,
+                  <Input
+                    id={k}
+                    type="number"
+                    min={0}
+                    step="0.1"
+                    value={settings[k]}
+                    onChange={(e) => setSettings({ ...settings, [k]: e.target.value })}
+                  />,
+                  k,
+                )}
+              </div>
+            ))}
+          </div>
           <Button
+            className="mt-4"
             disabled={save.isPending}
-            onClick={() => {
+            onClick={() =>
               save.mutate({
                 action: "save_settings",
                 ...settings,
                 prep_days: Number(settings.prep_days),
-              });
-              save.mutate({
-                action: "save_pickup",
-                ...pickup,
-                extra_prep_days: Number(pickup.extra_prep_days),
-              });
-            }}
-          >
-            Salvar
-          </Button>
-          <Button
-            variant="outline"
-            disabled={save.isPending}
-            onClick={() =>
-              save.mutate({
-                action: "save_pickup",
-                ...pickup,
-                enabled: !pickup.enabled,
-                extra_prep_days: Number(pickup.extra_prep_days),
               })
             }
           >
-            {pickup.enabled ? "Desativar" : "Ativar"}
+            Salvar
           </Button>
-        </div>
-      </Card>
+        </Card>
+      )}
 
-      <Card icon={Truck} title="Entrega própria (motoboy)" enabled={local.enabled}>
-        <div className="grid gap-3 sm:grid-cols-3">
-          {field(
-            "Nome",
-            <Input
-              id="ln"
-              value={local.name}
-              onChange={(e) => setLocal({ ...local, name: e.target.value })}
-            />,
-            "ln",
-          )}
-          {field(
-            "Dias extras de preparo",
-            <Input
-              id="le"
-              type="number"
-              min={0}
-              value={local.extra_prep_days}
-              onChange={(e) => setLocal({ ...local, extra_prep_days: e.target.value })}
-            />,
-            "le",
-          )}
-          {field(
-            "Grátis acima de (R$)",
-            <Input
-              id="lf"
-              type="number"
-              min={0}
-              value={local.free_above}
-              onChange={(e) => setLocal({ ...local, free_above: e.target.value })}
-            />,
-            "lf",
-          )}
-        </div>
-        <div className="mt-4 space-y-3">
-          {zones.map((z, i) => (
-            <div key={i} className="rounded-lg border p-3">
-              <div className="grid gap-2 sm:grid-cols-4">
-                <Input
-                  placeholder="Nome da zona"
-                  value={z.name}
-                  onChange={(e) => zoneSet(i, { name: e.target.value })}
-                />
-                <Input
-                  placeholder="CEP inicial"
-                  inputMode="numeric"
-                  value={z.cep_start}
-                  onChange={(e) => zoneSet(i, { cep_start: e.target.value })}
-                />
-                <Input
-                  placeholder="CEP final"
-                  inputMode="numeric"
-                  value={z.cep_end}
-                  onChange={(e) => zoneSet(i, { cep_end: e.target.value })}
-                />
-                <Input
-                  placeholder="Preço (R$)"
-                  type="number"
-                  min={0}
-                  value={z.price}
-                  onChange={(e) => zoneSet(i, { price: e.target.value })}
-                />
-                <select
-                  className="h-9 rounded-md border bg-background px-2 text-sm"
-                  value={z.delivery_mode}
-                  onChange={(e) =>
-                    zoneSet(i, { delivery_mode: e.target.value as Zone["delivery_mode"] })
-                  }
-                >
-                  <option value="same_day">Hoje</option>
-                  <option value="next_day">Amanhã</option>
-                  <option value="days">Em N dias</option>
-                </select>
-                {z.delivery_mode === "days" && (
-                  <Input
-                    placeholder="Dias"
-                    type="number"
-                    min={1}
-                    value={z.delivery_days}
-                    onChange={(e) => zoneSet(i, { delivery_days: e.target.value })}
-                  />
-                )}
-                <Input
-                  placeholder="Corte (HH:MM)"
-                  value={z.cutoff}
-                  onChange={(e) => zoneSet(i, { cutoff: e.target.value })}
-                />
-                <Input
-                  placeholder="Pedido mínimo (R$)"
-                  type="number"
-                  min={0}
-                  value={z.min_order}
-                  onChange={(e) => zoneSet(i, { min_order: e.target.value })}
-                />
-                <Input
-                  placeholder="Grátis acima (R$)"
-                  type="number"
-                  min={0}
-                  value={z.free_above}
-                  onChange={(e) => zoneSet(i, { free_above: e.target.value })}
-                />
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
-                {DAYS.map((label, day) => (
-                  <label key={day} className="flex items-center gap-1">
-                    <input
-                      type="checkbox"
-                      checked={z.weekdays.includes(day)}
-                      onChange={(e) =>
-                        zoneSet(i, {
-                          weekdays: e.target.checked
-                            ? [...z.weekdays, day].sort()
-                            : z.weekdays.filter((w) => w !== day),
-                        })
-                      }
-                    />
-                    {label}
-                  </label>
-                ))}
-                <label className="flex items-center gap-1">
-                  <input
-                    type="checkbox"
-                    checked={z.active}
-                    onChange={(e) => zoneSet(i, { active: e.target.checked })}
-                  />
-                  Ativa
-                </label>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setZones((l) => l.filter((_, j) => j !== i))}
-                >
-                  <Trash2 className="h-4 w-4" /> Remover
-                </Button>
-              </div>
-            </div>
-          ))}
-          <Button
-            variant="outline"
-            onClick={() =>
-              setZones((l) => [
-                ...l,
-                {
-                  name: "",
-                  cep_start: "",
-                  cep_end: "",
-                  price: "",
-                  delivery_mode: "next_day",
-                  delivery_days: "",
-                  min_order: "",
-                  free_above: "",
-                  weekdays: [1, 2, 3, 4, 5],
-                  cutoff: "",
-                  active: true,
-                },
-              ])
-            }
-          >
-            <Plus className="h-4 w-4" /> Adicionar zona
-          </Button>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {[false, true].map((toggle) => (
+      {open === "pickup" && (
+        <Card icon={Store} title="Retirada na loja" enabled={pickup.enabled}>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {field(
+              "Endereço de retirada",
+              <Input
+                id="pa"
+                value={pickup.pickup_address}
+                onChange={(e) => setPickup({ ...pickup, pickup_address: e.target.value })}
+              />,
+              "pa",
+            )}
+            {field(
+              "Horário",
+              <Input
+                id="ph"
+                placeholder="Seg a sex, 9h às 18h"
+                value={pickup.pickup_hours}
+                onChange={(e) => setPickup({ ...pickup, pickup_hours: e.target.value })}
+              />,
+              "ph",
+            )}
+            {field(
+              "Instruções",
+              <Input
+                id="pi"
+                value={pickup.pickup_instructions}
+                onChange={(e) => setPickup({ ...pickup, pickup_instructions: e.target.value })}
+              />,
+              "pi",
+            )}
+            {field(
+              "Dias extras de preparo",
+              <Input
+                id="pe"
+                type="number"
+                min={0}
+                value={pickup.extra_prep_days}
+                onChange={(e) => setPickup({ ...pickup, extra_prep_days: e.target.value })}
+              />,
+              "pe",
+            )}
+          </div>
+          <p className="mt-3 text-sm text-muted-foreground">
+            O nome de quem retira é sempre pedido.
+          </p>
+          <label className="mt-2 flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={settings.pickup_require_cpf}
+              onChange={(e) => setSettings({ ...settings, pickup_require_cpf: e.target.checked })}
+            />
+            Exigir CPF de quem retira
+          </label>
+          <label className="mt-1 flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={settings.pickup_require_plate}
+              onChange={(e) => setSettings({ ...settings, pickup_require_plate: e.target.checked })}
+            />
+            Exigir placa do veículo
+          </label>
+          <div className="mt-4 flex flex-wrap gap-2">
             <Button
-              key={String(toggle)}
-              variant={toggle ? "outline" : "default"}
+              disabled={save.isPending}
+              onClick={() => {
+                save.mutate({
+                  action: "save_settings",
+                  ...settings,
+                  prep_days: Number(settings.prep_days),
+                });
+                save.mutate({
+                  action: "save_pickup",
+                  ...pickup,
+                  extra_prep_days: Number(pickup.extra_prep_days),
+                });
+              }}
+            >
+              Salvar
+            </Button>
+            <Button
+              variant="outline"
               disabled={save.isPending}
               onClick={() =>
                 save.mutate({
-                  action: "save_local",
-                  enabled: toggle ? !local.enabled : local.enabled,
-                  name: local.name,
-                  extra_prep_days: Number(local.extra_prep_days),
-                  free_above: local.free_above,
-                  zones: zones.map((z) => ({
-                    ...z,
-                    cutoff: z.cutoff || null,
-                  })),
+                  action: "save_pickup",
+                  ...pickup,
+                  enabled: !pickup.enabled,
+                  extra_prep_days: Number(pickup.extra_prep_days),
                 })
               }
             >
-              {toggle ? (local.enabled ? "Desativar" : "Ativar") : "Salvar"}
+              {pickup.enabled ? "Desativar" : "Ativar"}
             </Button>
-          ))}
-        </div>
-      </Card>
+          </div>
+        </Card>
+      )}
 
-      <Card icon={MapPin} title="Testar cotação">
-        <div className="flex flex-wrap gap-2">
-          <Input
-            className="max-w-48"
-            placeholder="CEP de exemplo"
-            inputMode="numeric"
-            value={testCep}
-            onChange={(e) => setTestCep(e.target.value)}
-          />
-          <Button variant="outline" disabled={test.isPending} onClick={() => test.mutate()}>
-            {test.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Testar"}
-          </Button>
-        </div>
-        {testResult && (
-          <ul className="mt-3 space-y-1 text-sm">
-            {testResult.options.map((o) => (
-              <li key={o.service}>
-                {o.service}: <strong>{o.price === 0 ? "Grátis" : brl(o.price)}</strong> · previsão{" "}
-                {dateBr(o.estimated_date)}
-              </li>
-            ))}
-            {testResult.notices.map((n) => (
-              <li key={n} className="text-amber-700">
-                {n}
-              </li>
-            ))}
-            {!testResult.options.length && !testResult.notices.length && (
-              <li className="text-muted-foreground">Nenhuma opção para este CEP.</li>
+      {open === "local" && (
+        <Card icon={Truck} title="Entrega própria (motoboy)" enabled={local.enabled}>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {field(
+              "Nome",
+              <Input
+                id="ln"
+                value={local.name}
+                onChange={(e) => setLocal({ ...local, name: e.target.value })}
+              />,
+              "ln",
             )}
-          </ul>
-        )}
-        <p className="mt-2 text-xs text-muted-foreground">Exemplo com R$ 100,00 em produtos.</p>
-      </Card>
+            {field(
+              "Dias extras de preparo",
+              <Input
+                id="le"
+                type="number"
+                min={0}
+                value={local.extra_prep_days}
+                onChange={(e) => setLocal({ ...local, extra_prep_days: e.target.value })}
+              />,
+              "le",
+            )}
+            {field(
+              "Grátis acima de (R$)",
+              <Input
+                id="lf"
+                type="number"
+                min={0}
+                value={local.free_above}
+                onChange={(e) => setLocal({ ...local, free_above: e.target.value })}
+              />,
+              "lf",
+            )}
+          </div>
+          <div className="mt-4 space-y-3">
+            {zones.map((z, i) => (
+              <div key={i} className="rounded-lg border p-3">
+                <div className="grid gap-2 sm:grid-cols-4">
+                  <Input
+                    placeholder="Nome da zona"
+                    value={z.name}
+                    onChange={(e) => zoneSet(i, { name: e.target.value })}
+                  />
+                  <Input
+                    placeholder="CEP inicial"
+                    inputMode="numeric"
+                    value={z.cep_start}
+                    onChange={(e) => zoneSet(i, { cep_start: e.target.value })}
+                  />
+                  <Input
+                    placeholder="CEP final"
+                    inputMode="numeric"
+                    value={z.cep_end}
+                    onChange={(e) => zoneSet(i, { cep_end: e.target.value })}
+                  />
+                  <Input
+                    placeholder="Preço (R$)"
+                    type="number"
+                    min={0}
+                    value={z.price}
+                    onChange={(e) => zoneSet(i, { price: e.target.value })}
+                  />
+                  <select
+                    className="h-9 rounded-md border bg-background px-2 text-sm"
+                    value={z.delivery_mode}
+                    onChange={(e) =>
+                      zoneSet(i, { delivery_mode: e.target.value as Zone["delivery_mode"] })
+                    }
+                  >
+                    <option value="same_day">Hoje</option>
+                    <option value="next_day">Amanhã</option>
+                    <option value="days">Em N dias</option>
+                  </select>
+                  {z.delivery_mode === "days" && (
+                    <Input
+                      placeholder="Dias"
+                      type="number"
+                      min={1}
+                      value={z.delivery_days}
+                      onChange={(e) => zoneSet(i, { delivery_days: e.target.value })}
+                    />
+                  )}
+                  <Input
+                    placeholder="Corte (HH:MM)"
+                    value={z.cutoff}
+                    onChange={(e) => zoneSet(i, { cutoff: e.target.value })}
+                  />
+                  <Input
+                    placeholder="Pedido mínimo (R$)"
+                    type="number"
+                    min={0}
+                    value={z.min_order}
+                    onChange={(e) => zoneSet(i, { min_order: e.target.value })}
+                  />
+                  <Input
+                    placeholder="Grátis acima (R$)"
+                    type="number"
+                    min={0}
+                    value={z.free_above}
+                    onChange={(e) => zoneSet(i, { free_above: e.target.value })}
+                  />
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-3 text-sm">
+                  {DAYS.map((label, day) => (
+                    <label key={day} className="flex items-center gap-1">
+                      <input
+                        type="checkbox"
+                        checked={z.weekdays.includes(day)}
+                        onChange={(e) =>
+                          zoneSet(i, {
+                            weekdays: e.target.checked
+                              ? [...z.weekdays, day].sort()
+                              : z.weekdays.filter((w) => w !== day),
+                          })
+                        }
+                      />
+                      {label}
+                    </label>
+                  ))}
+                  <label className="flex items-center gap-1">
+                    <input
+                      type="checkbox"
+                      checked={z.active}
+                      onChange={(e) => zoneSet(i, { active: e.target.checked })}
+                    />
+                    Ativa
+                  </label>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setZones((l) => l.filter((_, j) => j !== i))}
+                  >
+                    <Trash2 className="h-4 w-4" /> Remover
+                  </Button>
+                </div>
+              </div>
+            ))}
+            <Button
+              variant="outline"
+              onClick={() =>
+                setZones((l) => [
+                  ...l,
+                  {
+                    name: "",
+                    cep_start: "",
+                    cep_end: "",
+                    price: "",
+                    delivery_mode: "next_day",
+                    delivery_days: "",
+                    min_order: "",
+                    free_above: "",
+                    weekdays: [1, 2, 3, 4, 5],
+                    cutoff: "",
+                    active: true,
+                  },
+                ])
+              }
+            >
+              <Plus className="h-4 w-4" /> Adicionar zona
+            </Button>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {[false, true].map((toggle) => (
+              <Button
+                key={String(toggle)}
+                variant={toggle ? "outline" : "default"}
+                disabled={save.isPending}
+                onClick={() =>
+                  save.mutate({
+                    action: "save_local",
+                    enabled: toggle ? !local.enabled : local.enabled,
+                    name: local.name,
+                    extra_prep_days: Number(local.extra_prep_days),
+                    free_above: local.free_above,
+                    zones: zones.map((z) => ({
+                      ...z,
+                      cutoff: z.cutoff || null,
+                    })),
+                  })
+                }
+              >
+                {toggle ? (local.enabled ? "Desativar" : "Ativar") : "Salvar"}
+              </Button>
+            ))}
+          </div>
+        </Card>
+      )}
 
-      {d.carrier_transition && (
-        <p className="text-xs text-muted-foreground">
-          Transportadoras (Correios/Jamef) estão em transição: seguem cotando pela configuração
-          antiga até a loja conectar a própria conta.
-        </p>
+      {open === "teste" && (
+        <Card icon={MapPin} title="Testar cotação">
+          <div className="flex flex-wrap gap-2">
+            <Input
+              className="max-w-48"
+              placeholder="CEP de exemplo"
+              inputMode="numeric"
+              value={testCep}
+              onChange={(e) => setTestCep(e.target.value)}
+            />
+            <Button variant="outline" disabled={test.isPending} onClick={() => test.mutate()}>
+              {test.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : "Testar"}
+            </Button>
+          </div>
+          {testResult && (
+            <ul className="mt-3 space-y-1 text-sm">
+              {testResult.options.map((o) => (
+                <li key={o.service}>
+                  {o.service}: <strong>{o.price === 0 ? "Grátis" : brl(o.price)}</strong> · previsão{" "}
+                  {dateBr(o.estimated_date)}
+                </li>
+              ))}
+              {testResult.notices.map((n) => (
+                <li key={n} className="text-amber-700">
+                  {n}
+                </li>
+              ))}
+              {!testResult.options.length && !testResult.notices.length && (
+                <li className="text-muted-foreground">Nenhuma opção para este CEP.</li>
+              )}
+            </ul>
+          )}
+          <p className="mt-2 text-xs text-muted-foreground">Exemplo com R$ 100,00 em produtos.</p>
+        </Card>
       )}
     </div>
   );

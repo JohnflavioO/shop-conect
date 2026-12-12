@@ -1495,3 +1495,20 @@ describe("Entregas por loja (PR Entregas 1)", () => {
     expect(results).toEqual([true, true, true, false]);
   });
 });
+
+describe("Entregas: ninguém logado altera a configuração de outra loja", () => {
+  it("cliente e admin de outra loja não gravam configuração, método nem zona", async () => {
+    const BEWE = "00000000-0000-4000-8000-000000000001";
+    for (const who of [CUSTOMER, OTHER, ADMIN]) {
+      await expect(
+        as(who, "insert into public.store_shipping_settings (store_id, origin_cep) values ($1, '01001000')", [BEWE]),
+      ).rejects.toThrow(/permission denied/);
+      await expect(
+        as(who, "update public.store_shipping_methods set enabled = false where store_id = $1", [BEWE]),
+      ).rejects.toThrow(/permission denied/);
+      await expect(
+        as(who, "delete from public.store_delivery_zones where store_id = $1", [BEWE]),
+      ).rejects.toThrow(/permission denied/);
+    }
+  });
+});
