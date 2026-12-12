@@ -241,9 +241,8 @@ export const Route = createFileRoute("/api/orders")({
           const order = await db.from("orders").select("store_id").eq("id", orderId).maybeSingle();
           const storeId = (order.data as { store_id?: string } | null)?.store_id ?? "";
           const features = await db.rpc("store_features", { p_store: storeId }).maybeSingle();
-          const allowed = features.error
-            ? storeId === "00000000-0000-4000-8000-000000000001"
-            : (features.data as { loyalty?: boolean } | null)?.loyalty === true;
+          const allowed =
+            !features.error && (features.data as { loyalty?: boolean } | null)?.loyalty === true;
           if (!allowed)
             return Response.json(
               { error: "O programa de pontos não está disponível nesta loja." },

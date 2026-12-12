@@ -113,12 +113,14 @@ export type StoreFeatures = {
   template: Template;
   /** Template escolhido pelo lojista (guardado mesmo sem o plano liberar). */
   chosen: Template;
+  /** Comparação de produtos na vitrine (Venda+ ou liberação na Central). */
+  comparison: boolean;
 };
 export type Template = "classico" | "moderno" | "minimalista";
 
 export const MY_FEATURES_KEY = ["admin", "store-features"] as const;
 
-/** Recursos do plano da loja do painel. Sem a migração 20261224120000: só a Bewê tem o Clube. */
+/** Recursos da loja do painel: plano ou liberação explícita na Central. Erro = nenhum recurso. */
 export function useMyStoreFeatures() {
   return useQuery({
     queryKey: MY_FEATURES_KEY,
@@ -137,16 +139,24 @@ export function useMyStoreFeatures() {
         templates?: boolean;
         loyalty?: boolean;
         template?: string;
+        comparison?: boolean;
       } | null;
       const chosen = ((store.data as { template?: string } | null)?.template ??
         "classico") as Template;
       if (features.error || !f)
-        return { templates: false, loyalty: false, template: "classico", chosen: "classico" };
+        return {
+          templates: false,
+          loyalty: false,
+          template: "classico",
+          chosen: "classico",
+          comparison: false,
+        };
       return {
         templates: f.templates === true,
         loyalty: f.loyalty === true,
         template: (f.template ?? "classico") as Template,
         chosen,
+        comparison: f.comparison === true,
       };
     },
   });

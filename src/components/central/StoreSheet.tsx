@@ -29,6 +29,7 @@ import { storeAddress } from "@/lib/platformHost";
 import { brl, usePlans } from "@/lib/plans";
 import { storeSituation } from "@/lib/storeSituation";
 import { StoreSubscription } from "@/components/central/StoreSubscription";
+import { StoreFeatureGrants } from "@/components/central/StoreFeatureGrants";
 import type { CentralStore } from "@/components/central/CentralPage";
 
 export const BEWE_STORE_ID = "00000000-0000-4000-8000-000000000001";
@@ -183,6 +184,13 @@ function StoreSheetBody({ store }: { store: CentralStore }) {
           periodEnd={store.current_period_end}
           setupFee={store.setup_fee_status ?? "none"}
           onSaved={(detail) => logStoreAction(store.id, "Editou a assinatura", detail)}
+        />
+      </Block>
+
+      <Block title="Recursos liberados além do plano">
+        <StoreFeatureGrants
+          storeId={store.id}
+          onChanged={(detail) => logStoreAction(store.id, "Recursos", detail)}
         />
       </Block>
 

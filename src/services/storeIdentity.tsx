@@ -25,30 +25,35 @@ const BEWE: StoreIdentity = {
   name: "Bewê Acessórios",
   isBewe: true,
   template: "classico",
-  loyalty: true,
-  comparison: true,
+  loyalty: false,
+  comparison: false,
 };
 
-/** Template e Clube pelo plano (sem a migração 20261224120000: padrão, Clube só na Bewê). */
+/** Recursos pelo plano ou liberação da Central. Qualquer erro = nenhum recurso. */
 async function featuresOf(
   id: string,
 ): Promise<Pick<StoreIdentity, "template" | "loyalty" | "comparison">> {
   const fallback = {
     template: "classico" as const,
-    loyalty: id === BEWE_STORE_ID,
-    comparison: id === BEWE_STORE_ID,
+    loyalty: false,
+    comparison: false,
   };
   try {
     const { data, error } = await getSupabase()
       .rpc("store_features", { p_store: id })
       .maybeSingle();
-    const f = data as { templates?: boolean; template?: string; loyalty?: boolean } | null;
+    const f = data as {
+      templates?: boolean;
+      template?: string;
+      loyalty?: boolean;
+      comparison?: boolean;
+    } | null;
     if (error || !f) return fallback;
     return {
       template: (TEMPLATES.includes(f.template ?? "") ? f.template : "classico") as Template,
       loyalty: f.loyalty === true,
-      // Mesmo recurso que o Venda+ libera (o Essencial não tem).
-      comparison: f.templates === true,
+      // Plano (Venda+) ou liberação explícita na Central.
+      comparison: f.comparison === true,
     };
   } catch {
     return fallback;

@@ -3,7 +3,6 @@ import { ArrowLeftRight, Search, X } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { formatPrice, type CatalogProduct } from "@/services/catalog";
-import { catalogService } from "@/services";
 import { StoreName } from "@/services/storeIdentity";
 
 type Props = { product: CatalogProduct };
@@ -208,7 +207,16 @@ export function ProductComparison({ product }: Props) {
   const [selectedId, setSelectedId] = useState("");
   const productsQuery = useQuery({
     queryKey: ["catalog", "product-comparison"],
-    queryFn: catalogService.list,
+    // O servidor confere se a loja tem o recurso (Venda+ ou liberação na Central).
+    queryFn: async (): Promise<{ products: CatalogProduct[] }> => {
+      const response = await fetch("/api/public/comparacao");
+      const body = (await response.json().catch(() => ({}))) as {
+        products?: CatalogProduct[];
+        error?: string;
+      };
+      if (!response.ok) throw new Error(body.error || "Comparação indisponível.");
+      return { products: body.products ?? [] };
+    },
     enabled: open,
     staleTime: 60_000,
   });
