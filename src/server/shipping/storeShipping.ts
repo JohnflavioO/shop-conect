@@ -52,9 +52,9 @@ export async function ensureBeweSeed(db: SupabaseClient, env: Env = process.env)
       origin_cep: /^\d{8}$/.test(legacy.originCep) ? legacy.originCep : null,
       timezone: "America/Sao_Paulo",
       prep_days: 0,
-      // Comportamento atual da Bewê: retirada pede CPF e placa.
+      // Bewê: retirada pede CPF; placa não.
       pickup_require_cpf: true,
-      pickup_require_plate: true,
+      pickup_require_plate: false,
     },
     { onConflict: "store_id", ignoreDuplicates: true },
   );

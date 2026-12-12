@@ -381,7 +381,7 @@ describe("fechamento do pedido", () => {
 });
 
 describe("semente da Bewê", () => {
-  it("cria a configuração uma vez só, com CPF e placa exigidos", async () => {
+  it("cria a configuração uma vez só, com CPF exigido e placa não", async () => {
     const rows: Record<string, Record<string, unknown>[]> = {};
     const fake = {
       from: (table: string) => ({
@@ -413,7 +413,7 @@ describe("semente da Bewê", () => {
     expect(rows["store_shipping_settings"]![0]).toMatchObject({
       origin_cep: "88313000",
       pickup_require_cpf: true,
-      pickup_require_plate: true,
+      pickup_require_plate: false,
     });
     expect(rows["store_shipping_methods"]![0]).toMatchObject({ kind: "pickup", enabled: true });
   });

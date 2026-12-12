@@ -32,7 +32,7 @@ Separado dos PRs de pagamento.
 ## Bewê
 - Semente idempotente no primeiro acesso, a partir da configuração atual:
   - origem e dados da retirada;
-  - CPF e placa exigidos.
+  - CPF exigido; placa não (migration 20270101120000_bewe_retirada_sem_placa).
 - **TRANSIÇÃO — removida no PR Entregas 2.** A conta global do Melhor Envio cota transportadoras **só para a Bewê**, identificada pelo ID no banco (`BEWE_STORE_ID`), nunca por nome ou configuração.
 - Qualquer outra loja recebe “não configurado”, sem reserva. Há um teste que garante que uma segunda loja não cota pela conta global.
 - Só a tela da Bewê mostra um aviso discreto de transição. As outras lojas não têm card de transportadora neste PR.
