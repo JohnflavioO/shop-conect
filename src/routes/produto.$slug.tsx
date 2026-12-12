@@ -18,7 +18,6 @@ import { pointsForAmount } from "@/lib/loyalty";
 import { toast } from "sonner";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { ProductComparison } from "@/components/shop/ProductComparison";
-import { PurchaseAssurances } from "@/components/shop/PurchaseAssurances";
 import { ShippingEstimate } from "@/components/shop/ShippingEstimate";
 import { trackAddToCart, trackViewItem } from "@/lib/analytics";
 import { availabilityLabel, priceLabel, ProductImage } from "@/components/shop/ProductCard";
@@ -28,7 +27,7 @@ import { useCart } from "@/lib/cart";
 import { canSell } from "@/lib/cart";
 import { catalogService } from "@/services";
 import { formatPrice, slugifyProductName, type ProductColor } from "@/services/catalog";
-import { LoyaltyName, storeNameFrom } from "@/services/storeIdentity";
+import { LoyaltyName, storeNameFrom, useStoreIdentity } from "@/services/storeIdentity";
 
 const productQueryKey = (slug: string) => ["product", slug] as const;
 
@@ -157,6 +156,7 @@ export const Route = createFileRoute("/produto/$slug")({
 });
 
 function ProductPage() {
+  const store = useStoreIdentity();
   const { slug } = Route.useParams();
   const q = useQuery({ queryKey: productQueryKey(slug), queryFn: () => fetchProduct(slug) });
   const cart = useCart();
@@ -693,10 +693,11 @@ function ProductPage() {
                   </Button>
                 </div>
                 {canSell(p) && <ShippingEstimate productId={p.slug} qty={purchaseQty} />}
-                <PurchaseAssurances />
-                <div className="mt-3">
-                  <ProductComparison product={p} />
-                </div>
+                {store.comparison && (
+                  <div className="mt-3">
+                    <ProductComparison product={p} />
+                  </div>
+                )}
               </div>
             </div>
           </div>
