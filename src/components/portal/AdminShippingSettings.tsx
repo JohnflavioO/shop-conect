@@ -339,13 +339,19 @@ export function AdminShippingSettings() {
             </div>
             <p className="flex-1 text-sm text-muted-foreground">{text}</p>
             {d.carrier_transition ? (
-              <p className="mt-3 text-xs text-muted-foreground">
-                Em transição: segue cotando pela configuração antiga até a loja conectar a própria
-                conta.
-              </p>
+              <>
+                <p className="mt-3 text-xs font-medium text-emerald-700">
+                  {title.startsWith("Correios")
+                    ? "● Ativo em transição pela conta atual"
+                    : "● Aparece no checkout quando a conta atual cotar a rota"}
+                </p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Até a loja conectar a própria conta do Melhor Envio.
+                </p>
+              </>
             ) : null}
-            <Button className="mt-4 w-full" disabled>
-              Em breve
+            <Button className="mt-4 w-full" variant="outline" disabled>
+              {d.carrier_transition ? "Ativo (transição)" : "Em breve"}
             </Button>
           </div>
         ))}
