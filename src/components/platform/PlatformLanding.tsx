@@ -4,6 +4,7 @@ import { ArrowRight, Check, Menu, Minus, X } from "lucide-react";
 import { PLATFORM_NAME } from "@/lib/platformHost";
 import { brl, fetchPlans, type Plan } from "@/lib/plans";
 import { PlatformFooter } from "@/components/platform/PlatformFooter";
+import { TEMPLATES, TemplatePreviewCard } from "@/components/platform/TemplatePreviews";
 
 /**
  * Recursos anunciados só com prova em produção. Ligar cada um quando houver a prova combinada:
@@ -59,9 +60,9 @@ export function PlatformLanding() {
     <div className="platform-ui min-h-screen bg-white text-[#0b1220] antialiased">
       <Header />
       <main>
-        <Hero plans={list} trialDays={trialDays} />
+        <Hero trialDays={trialDays} />
+        <Templates plans={list} />
         <Resources />
-        <Templates />
         <Pricing plans={list} />
         <ClientLine />
         <Setup plans={list} />
@@ -150,112 +151,63 @@ function Header() {
   );
 }
 
-/**
- * Capturas de demonstração (loja de demonstração, nunca de cliente). Vazias até existirem:
- * a coluna da direita mostra então só fatos lidos da Central.
- */
-const DEMO_SHOTS: { panel?: string; storefront?: string } = {};
-const TEMPLATE_SHOTS: { name: string; plan: string; src: string }[] = [];
-
-function Hero({ plans, trialDays }: { plans: Plan[]; trialDays: number }) {
-  const from = plans.length ? Math.min(...plans.map((p) => p.price_monthly)) : null;
+function Hero({ trialDays }: { trialDays: number }) {
   return (
     <section className="border-b border-slate-200">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-12 md:py-20">
-        <div className="md:col-span-6 md:pt-4">
-          <h1 className="text-[34px] font-bold leading-[1.08] tracking-tight md:text-[48px]">
-            Venda além do Instagram e do WhatsApp.
-          </h1>
-          <p className="mt-5 max-w-md text-[17px] leading-relaxed text-slate-600">
-            Sua loja própria, com catálogo, endereço e pedidos organizados num painel.
+      <div className="mx-auto max-w-6xl px-5 py-12 md:py-20">
+        <h1 className="max-w-3xl text-[34px] font-bold leading-[1.08] tracking-tight md:text-[56px]">
+          Venda além do Instagram e do WhatsApp.
+        </h1>
+        <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-slate-600 md:text-lg">
+          Sua loja própria, com catálogo, endereço e pedidos organizados num painel.
+        </p>
+        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <PrimaryButton />
+          <p className="min-h-5 text-sm text-slate-600">
+            {trialDays > 0 && (
+              <>
+                <strong className="font-semibold text-[#0b1220]">{trialDays} dias grátis</strong>,
+                sem cartão no cadastro
+              </>
+            )}
           </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-            <PrimaryButton />
-            <p className="min-h-5 text-sm text-slate-600">
-              {trialDays > 0 && (
-                <>
-                  <strong className="font-semibold text-[#0b1220]">{trialDays} dias grátis</strong>,
-                  sem cartão no cadastro
-                </>
-              )}
-            </p>
-          </div>
-        </div>
-        <div className="md:col-span-6">
-          {DEMO_SHOTS.panel && DEMO_SHOTS.storefront ? (
-            <figure>
-              <div className="grid grid-cols-[2.2fr_1fr] items-start gap-3">
-                <Shot
-                  src={DEMO_SHOTS.panel}
-                  alt="Painel da loja de demonstração"
-                  width={1440}
-                  height={900}
-                />
-                <Shot
-                  src={DEMO_SHOTS.storefront}
-                  alt="Vitrine da loja de demonstração no celular"
-                  width={780}
-                  height={1688}
-                />
-              </div>
-              <figcaption className="mt-3 text-xs text-slate-500">Loja de demonstração</figcaption>
-            </figure>
-          ) : (
-            <dl className="grid grid-cols-2 border-t-2 border-[#0b1220] text-[15px]">
-              {[
-                ["Teste", trialDays > 0 ? `${trialDays} dias, sem cartão` : "—"],
-                ["Planos a partir de", from !== null ? `${brl(from)}/mês` : "—"],
-                ["Taxa sobre as vendas", "Nenhuma"],
-                ["Fidelidade", "Nenhuma"],
-              ].map(([k, v], i) => (
-                <div
-                  key={k}
-                  className={`border-b border-slate-200 py-5 ${i % 2 ? "pl-5" : "pr-5 border-r"}`}
-                >
-                  <dt className="text-sm text-slate-500">{k}</dt>
-                  <dd className="mt-1 text-xl font-bold tabular-nums">{v}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
         </div>
       </div>
     </section>
   );
 }
 
-function Templates() {
-  if (TEMPLATE_SHOTS.length < 3) return null;
+/** Faixa dos três templates: componentes reais da vitrine com produtos de exemplo. */
+function Templates({ plans }: { plans: Plan[] }) {
+  const withTemplates = plans
+    .filter((p) => p.allow_templates)
+    .sort((a, b) => a.price_monthly - b.price_monthly)[0];
+  const planOf = (id: string) =>
+    id === "classico"
+      ? "Todos os planos"
+      : withTemplates
+        ? `A partir do ${withTemplates.name}`
+        : "";
   return (
-    <section id="templates" className="scroll-mt-16 border-b border-slate-200">
-      <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
-        <h2 className="text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
-          Templates
+    <section id="templates" className="scroll-mt-16 border-b border-slate-200 bg-slate-50">
+      <div className="mx-auto max-w-6xl px-5 py-12 md:py-16">
+        <h2 className="text-[24px] font-bold leading-tight tracking-tight md:text-[30px]">
+          Três visuais para a mesma loja
         </h2>
-        <p className="mt-3 text-slate-600">
-          A mesma loja de demonstração, com os mesmos produtos, nos três visuais.
-        </p>
-        <div className="mt-10 grid gap-6 md:grid-cols-3">
-          {TEMPLATE_SHOTS.map((t) => (
-            <figure key={t.name}>
-              <Shot src={t.src} alt={`Template ${t.name}`} width={780} height={1688} />
+        <p className="mt-2 text-slate-600">Mesmos produtos de exemplo nos três templates.</p>
+        <div className="-mx-5 mt-8 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">
+          {TEMPLATES.map((t) => (
+            <figure key={t.id} className="w-[300px] shrink-0 snap-start md:w-auto">
+              <TemplatePreviewCard template={t.id} />
               <figcaption className="mt-3 text-sm">
-                <strong>{t.name}</strong> · {t.plan}
+                <strong>{t.name}</strong>
+                {planOf(t.id) && <span className="text-slate-500"> · {planOf(t.id)}</span>}
               </figcaption>
             </figure>
           ))}
         </div>
       </div>
     </section>
-  );
-}
-
-/** Captura real com moldura simples (borda fina), sem sombra flutuante. */
-function Shot(props: { src: string; alt: string; width: number; height: number }) {
-  return (
-    <div className="overflow-hidden rounded-md border border-slate-300 bg-slate-50">
-      <img {...props} decoding="async" className="block h-auto w-full" />
-    </div>
   );
 }
 
