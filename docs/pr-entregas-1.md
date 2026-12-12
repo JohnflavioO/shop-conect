@@ -16,7 +16,7 @@ Separado dos PRs de pagamento.
   - Retirada aparece mesmo sem CEP; carrinho com produtos de lojas diferentes é recusado.
   - Limite de 30 cotações por minuto por loja e IP.
   - Cotação de transportadora igual é reaproveitada por 10 minutos.
-  - Transportadora fora do ar ou lenta (tempo limite de 8 s) não derruba as outras opções.
+  - Transportadora fora do ar ou lenta (tempo limite de 15 s) não derruba as outras opções.
 - Fechamento do pedido:
   - Retirada e entrega própria: o servidor recalcula e o preço precisa bater exato.
   - Transportadora: token assinado amarrado à loja, opção, serviço, CEP, carrinho, preço e validade de 15 minutos.
@@ -32,7 +32,7 @@ Separado dos PRs de pagamento.
 ## Bewê
 - Semente idempotente no primeiro acesso, a partir da configuração atual:
   - origem e dados da retirada;
-  - CPF e placa exigidos.
+  - CPF exigido; placa não (migration 20270101120000_bewe_retirada_sem_placa).
 - **TRANSIÇÃO — removida no PR Entregas 2.** A conta global do Melhor Envio cota transportadoras **só para a Bewê**, identificada pelo ID no banco (`BEWE_STORE_ID`), nunca por nome ou configuração.
 - Qualquer outra loja recebe “não configurado”, sem reserva. Há um teste que garante que uma segunda loja não cota pela conta global.
 - Só a tela da Bewê mostra um aviso discreto de transição. As outras lojas não têm card de transportadora neste PR.
