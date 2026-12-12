@@ -1,0 +1,113 @@
+{
+  "categories": ["Organização", "Cozinha", "Casa", "Decoração"],
+  "products": [
+    {
+      "sku": "DEMO-CESTO",
+      "name": "Cesto de fibra trançada",
+      "category": "Organização",
+      "price": 69.9,
+      "stock": 28,
+      "image": "https://www.shopconect.com.br/demo/produtos/cesto-fibra.webp",
+      "description": "Cesto de fibra natural trançada à mão, para mantas, brinquedos ou roupas de cama."
+    },
+    {
+      "sku": "DEMO-POTES",
+      "name": "Potes de vidro para mantimentos",
+      "category": "Cozinha",
+      "price": 79.9,
+      "stock": 18,
+      "image": "https://www.shopconect.com.br/demo/produtos/potes-vidro.webp",
+      "description": "Conjunto de potes de vidro com tampa para grãos, farinhas e temperos."
+    },
+    {
+      "sku": "DEMO-TABUA",
+      "name": "Tábua de madeira",
+      "category": "Cozinha",
+      "price": 64.9,
+      "stock": 11,
+      "image": "https://www.shopconect.com.br/demo/produtos/tabua-madeira.webp",
+      "description": "Tábua de madeira maciça com cabo, para cortar ou servir."
+    },
+    {
+      "sku": "DEMO-MANTA",
+      "name": "Manta com franjas",
+      "category": "Casa",
+      "price": 129.9,
+      "stock": 19,
+      "image": "https://www.shopconect.com.br/demo/produtos/manta-azul.webp",
+      "description": "Manta de tecido macio com acabamento em franjas, para sofá ou cama.",
+      "colors": [
+        { "name": "Azul-marinho", "hex": "#1f2a44" },
+        { "name": "Grafite", "hex": "#3f4650" },
+        { "name": "Verde-oliva", "hex": "#5b6b3a" }
+      ]
+    },
+    {
+      "sku": "DEMO-ALMOFADA",
+      "name": "Capa de almofada 45x45",
+      "category": "Casa",
+      "price": 44.9,
+      "stock": 39,
+      "image": "https://www.shopconect.com.br/demo/produtos/almofada-branca.webp",
+      "description": "Capa de almofada 45 x 45 cm com zíper invisível.",
+      "colors": [
+        { "name": "Branca", "hex": "#f5f6f7" },
+        { "name": "Azul-claro", "hex": "#a9c4de" }
+      ]
+    },
+    {
+      "sku": "DEMO-VASO",
+      "name": "Vaso de cerâmica fosca",
+      "category": "Decoração",
+      "price": 54.9,
+      "stock": 16,
+      "image": "https://www.shopconect.com.br/demo/produtos/vaso-ceramica.webp",
+      "description": "Vaso de cerâmica com acabamento fosco, para flores secas ou como peça decorativa."
+    },
+    {
+      "sku": "DEMO-LUMINARIA",
+      "name": "Luminária de mesa articulada",
+      "category": "Decoração",
+      "price": 149.9,
+      "stock": 9,
+      "image": "https://www.shopconect.com.br/demo/produtos/luminaria-articulada.webp",
+      "description": "Luminária com braço articulado e cúpula de metal.",
+      "colors": [
+        { "name": "Preta", "hex": "#16181c" },
+        { "name": "Branca", "hex": "#f2f3f5" }
+      ]
+    },
+    {
+      "sku": "DEMO-CABIDE",
+      "name": "Cabide de madeira",
+      "category": "Organização",
+      "price": 12.9,
+      "stock": 60,
+      "image": "https://www.shopconect.com.br/demo/produtos/cabide-madeira.webp",
+      "description": "Cabide de madeira com barra para calças e gancho de metal."
+    }
+  ],
+  "orders": [
+    {
+      "customer": "Cliente Exemplo 1",
+      "status": "paid",
+      "hours_ago": 2,
+      "items": [{ "sku": "DEMO-MANTA", "qty": 1, "color": "Azul-marinho" }]
+    },
+    {
+      "customer": "Cliente Exemplo 2",
+      "status": "pending_payment",
+      "hours_ago": 5,
+      "items": [
+        { "sku": "DEMO-POTES", "qty": 1 },
+        { "sku": "DEMO-TABUA", "qty": 1 }
+      ]
+    },
+    {
+      "customer": "Cliente Exemplo 3",
+      "status": "paid",
+      "hours_ago": 26,
+      "items": [{ "sku": "DEMO-ALMOFADA", "qty": 2, "color": "Branca" }]
+    }
+  ]
+}

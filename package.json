@@ -14,7 +14,9 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check": "npm run lint && npm run typecheck && npm test && npm run build"
+    "check": "npm run lint && npm run typecheck && npm test && npm run build",
+    "demo:seed": "node scripts/demo/seed.mjs",
+    "demo:capture": "node scripts/demo/capture.mjs"
   },
   "overrides": {
     "rolldown": "1.2.1"
@@ -92,6 +94,7 @@
     "jsdom": "^20.0.3",
     "nitro": "3.0.260603-beta",
     "prettier": "^3.7.3",
+    "puppeteer-core": "^23.11.1",
     "typescript": "^5.8.3",
     "typescript-eslint": "^8.56.1",
     "vite": "8.1.5",

@@ -506,7 +506,7 @@ describe("base de lojas (fase 1.1)", () => {
 
 describe("regras por loja (fase 1.2)", () => {
   const BEWE = "00000000-0000-4000-8000-000000000001";
-  const LOJISTA = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const LOJISTA = "0dea0dea-0dea-40de-80de-0dea0dea0dea";
   let loja: string;
 
   beforeAll(async () => {
@@ -1727,5 +1727,70 @@ describe("Central 1: motivo gravado, histórico, eventos da Stone e adiamentos",
     const r = rows.find((x) => x.id === loja)!;
     expect(r).toMatchObject({ internal: false, has_payment: false, has_shipping: false });
     expect(Number(r.contracted_price)).toBe(100);
+  });
+});
+
+describe("Loja Modelo (demonstração)", () => {
+  const catalog = JSON.parse(
+    readFileSync(path.resolve(__dirname, "../../scripts/demo/catalog.json"), "utf8"),
+  ) as { products: unknown[]; orders: unknown[]; categories: unknown[] };
+  const OWNER = "0dea0dea-0dea-40de-80de-0dea0dea0dea";
+  const seed = () =>
+    one<{ id: string }>("select public.platform_seed_demo_store($1, $2::jsonb) as id", [
+      OWNER,
+      JSON.stringify(catalog),
+    ]);
+  const counts = (store: string) =>
+    one<{ products: number; orders: number; categories: number }>(
+      `select (select count(*)::int from public.products where store_id = $1) as products,
+              (select count(*)::int from public.orders where store_id = $1) as orders,
+              (select count(*)::int from public.product_categories where store_id = $1) as categories`,
+      [store],
+    );
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${OWNER}', 'demo@loja-modelo.test') on conflict do nothing`);
+    await db.query("insert into public.plans (name, price_monthly) values ('Venda+', 139)");
+  });
+
+  it("seed rodando duas vezes não duplica", async () => {
+    const a = (await seed())!.id;
+    const first = await counts(a);
+    const b = (await seed())!.id;
+    expect(b).toBe(a);
+    expect(await counts(b)).toEqual(first);
+    expect(first).toEqual({
+      products: catalog.products.length,
+      orders: catalog.orders.length,
+      categories: catalog.categories.length,
+    });
+  });
+
+  it("é interna, de demonstração, Venda+ em cortesia, com o usuário de teste como dono", async () => {
+    const s = await one<{ internal: boolean; demo: boolean; status: string; plan: string; role: string }>(
+      `select s.internal, s.demo, sub.status, p.name as plan, m.role
+         from public.stores s join public.store_subscriptions sub on sub.store_id = s.id
+         join public.plans p on p.id = sub.plan_id
+         join public.store_members m on m.store_id = s.id and m.user_id = $1
+        where s.slug = 'demo'`,
+      [OWNER],
+    );
+    expect(s).toEqual({ internal: true, demo: true, status: "courtesy", plan: "Venda+", role: "owner" });
+  });
+
+  it("checkout da demonstração é recusado", async () => {
+    const store = (await one<{ id: string }>("select id from public.stores where slug = 'demo'"))!.id;
+    await expect(
+      db.query(
+        "insert into public.orders (store_id, user_id, idempotency_key, total) values ($1, $2, gen_random_uuid(), 10)",
+        [store, OWNER],
+      ),
+    ).rejects.toThrow(/demonstração/);
+  });
+
+  it("só o servidor roda o seed", async () => {
+    await expect(
+      as(OTHER, "select public.platform_seed_demo_store($1, '{}'::jsonb)", [OWNER]),
+    ).rejects.toThrow();
   });
 });

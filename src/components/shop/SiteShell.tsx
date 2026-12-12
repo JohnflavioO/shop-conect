@@ -179,6 +179,11 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
   return (
     <div className="sc-shop flex min-h-screen flex-col" data-template={store.template}>
+      {store.demo && (
+        <p className="bg-[#0b1220] px-4 py-1.5 text-center text-xs text-white">
+          Loja de demonstração da Shopconect: os produtos não estão à venda.
+        </p>
+      )}
       <div className="sc-topbar bg-graphite text-graphite-foreground">
         <p className="mx-auto flex max-w-7xl items-center justify-center gap-2 px-4 py-2 text-center text-xs font-medium tracking-wide sm:text-[13px]">
           <ShieldCheck className="size-4 shrink-0" aria-hidden="true" />

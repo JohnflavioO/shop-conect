@@ -117,6 +117,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             : `${store.name}: compra segura e entrega para todo o Brasil.`,
         },
         { name: "theme-color", content: platform ? "#0b1220" : bewe ? "#3b2a20" : "#111827" },
+        // Loja de demonstração fica fora dos buscadores.
+        ...(store?.demo ? [{ name: "robots", content: "noindex, nofollow" }] : []),
       ],
       links: [
         { rel: "preconnect", href: "https://fonts.googleapis.com" },

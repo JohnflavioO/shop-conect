@@ -167,6 +167,13 @@ export const Route = createFileRoute("/api/orders")({
         const storeId = (firstProduct as { store_id?: string } | null)?.store_id ?? "";
         if (!storeId)
           return Response.json({ error: "Revise os produtos do carrinho." }, { status: 400 });
+        // Loja de demonstração não vende (o banco também recusa o pedido).
+        const storeRow = await db.from("stores").select("demo").eq("id", storeId).maybeSingle();
+        if ((storeRow.data as { demo?: boolean } | null)?.demo === true)
+          return Response.json(
+            { error: "Esta é uma loja de demonstração e não vende." },
+            { status: 403 },
+          );
         // Entregas da LOJA: CPF e placa na retirada só quando a loja exige.
         let shippingConfig: StoreShipping;
         try {

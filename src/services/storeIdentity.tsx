@@ -16,6 +16,8 @@ export type StoreIdentity = {
   loyalty: boolean;
   /** Comparar produtos: a partir do Venda+ (o Essencial não tem). */
   comparison: boolean;
+  /** Loja de demonstração da plataforma: não vende e fica fora dos buscadores. */
+  demo?: boolean;
 };
 
 export const STORE_IDENTITY_KEY = ["store-identity"] as const;
@@ -67,13 +69,19 @@ export async function fetchStoreIdentity(): Promise<StoreIdentity> {
   const features = await featuresOf(id);
   if (id === BEWE_STORE_ID) return { ...BEWE, ...features };
   try {
-    const { data } = await getSupabase().from("stores").select("name").eq("id", id).maybeSingle();
+    const { data } = await getSupabase()
+      .from("stores")
+      .select("name,demo")
+      .eq("id", id)
+      .maybeSingle();
     const name = (data as { name?: unknown } | null)?.name;
+    const demo = (data as { demo?: unknown } | null)?.demo === true;
     return {
       id,
       name: typeof name === "string" && name.trim() ? name.trim() : "Loja",
       isBewe: false,
       ...features,
+      ...(demo ? { demo: true } : {}),
     };
   } catch {
     return { id, name: "Loja", isBewe: false, ...features };
