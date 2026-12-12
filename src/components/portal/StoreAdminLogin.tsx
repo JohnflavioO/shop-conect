@@ -1,18 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useMutation } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import {
-  AlertCircle,
-  ArrowLeft,
-  BarChart3,
-  Loader2,
-  LockKeyhole,
-  Package,
-  Palette,
-  ShoppingBag,
-  Truck,
-  type LucideIcon,
-} from "lucide-react";
+import { AlertCircle, Loader2, LockKeyhole } from "lucide-react";
 import { PasswordField } from "@/components/auth/PasswordField";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -20,12 +9,6 @@ import { Label } from "@/components/ui/label";
 import { authService } from "@/services";
 import { myAdminStoreId } from "@/lib/currentStore";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
-
-const HIGHLIGHTS: { icon: LucideIcon; text: string }[] = [
-  { icon: BarChart3, text: "Vendas, pedidos e estoque em um só lugar" },
-  { icon: Package, text: "Produtos, promoções e cupons em poucos cliques" },
-  { icon: Palette, text: "A cara da sua loja do seu jeito" },
-];
 
 /** Entrada única dos lojistas (shopconect.com.br/painel): a loja vem da conta. */
 export function StoreAdminLogin() {
@@ -58,251 +41,125 @@ export function StoreAdminLogin() {
   }, [navigate]);
 
   return (
-    <main className="platform-site grid min-h-screen bg-white text-slate-900 antialiased lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
-      {/* Lado da marca: só em telas largas. */}
-      <aside className="relative hidden overflow-hidden bg-[#0b1220] px-14 py-12 text-white lg:flex lg:flex-col">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-40 -top-40 size-[560px] rounded-full bg-[#1fcf96]/15 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -bottom-48 -left-32 size-[520px] rounded-full bg-sky-500/10 blur-3xl"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 opacity-[0.06] [background-image:linear-gradient(#fff_1px,transparent_1px),linear-gradient(90deg,#fff_1px,transparent_1px)] [background-size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black_40%,transparent_75%)]"
-        />
-
-        <a
-          href="https://www.shopconect.com.br"
-          className="relative self-start"
-          aria-label="Shopconect"
-        >
-          <img
-            src="/shopconect/logo-shopconect.png"
-            alt="Shopconect"
-            width={1058}
-            height={236}
-            className="h-12 w-auto drop-shadow-[0_6px_24px_rgba(31,207,150,0.25)]"
-          />
-        </a>
-
-        <PanelPreview />
-
-        <div className="relative">
-          <h2 className="max-w-md text-[34px] font-bold leading-tight tracking-tight">
-            O painel da sua loja, <span className="text-[#1fcf96]">pronto para vender.</span>
-          </h2>
-          <ul className="mt-7 grid gap-3">
-            {HIGHLIGHTS.map(({ icon: Icon, text }) => (
-              <li key={text} className="flex items-center gap-3 text-[15px] text-slate-300">
-                <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-white/[0.07] text-[#1fcf96] ring-1 ring-white/10">
-                  <Icon className="size-[18px]" />
-                </span>
-                {text}
-              </li>
-            ))}
-          </ul>
-          <p className="mt-10 text-xs text-slate-500">
-            © {new Date().getFullYear()} Shopconect · Plataforma de lojas virtuais
-          </p>
-        </div>
-      </aside>
-
-      {/* Formulário. */}
-      <section className="flex flex-col bg-slate-50/60">
-        {/* Topo no celular: o logo pede fundo escuro (o "shop" é branco). */}
-        <div className="flex items-center justify-between bg-[#0b1220] px-6 py-5 lg:hidden">
-          <a href="https://www.shopconect.com.br" aria-label="Shopconect">
+    <div className="platform-ui min-h-screen bg-white text-[#0b1220] antialiased">
+      <header className="border-b border-white/10 bg-[#0b1220] text-white">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
+          <a href="/" aria-label="Shopconect, início">
             <img
               src="/shopconect/logo-shopconect.png"
               alt="Shopconect"
               width={1058}
               height={236}
-              className="h-8 w-auto"
+              className="h-7 w-auto"
             />
           </a>
           <a
-            href="/"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-slate-300 hover:text-white"
+            href="/criar-loja"
+            className="inline-flex h-9 items-center rounded-md bg-[#1fcf96] px-4 text-sm font-semibold text-[#0b1220] hover:bg-[#19b884]"
           >
-            <ArrowLeft className="size-4" /> Shopconect
+            Criar minha loja
           </a>
         </div>
-        <div className="hidden justify-end px-12 pt-8 lg:flex">
-          <a
-            href="/"
-            className="inline-flex items-center gap-1.5 rounded-full border bg-white px-3 py-1.5 text-sm font-medium text-slate-600 shadow-xs transition hover:text-slate-900"
+      </header>
+      <main className="mx-auto grid max-w-6xl gap-12 px-5 py-12 md:grid-cols-12 md:py-20">
+        <section className="md:col-span-5">
+          <h1 className="text-[30px] font-bold leading-tight tracking-tight">Entrar no painel</h1>
+          <p className="mt-2 text-slate-600">
+            Use o e-mail e a senha da sua conta. O painel abre direto na sua loja.
+          </p>
+          <form
+            className="mt-8 space-y-5"
+            onSubmit={(event) => {
+              event.preventDefault();
+              mutation.mutate();
+            }}
           >
-            <ArrowLeft className="size-4" /> Site da Shopconect
-          </a>
-        </div>
-
-        <div className="mx-auto my-auto w-full max-w-[420px] px-6 py-10 sm:px-0">
-          <div className="rounded-2xl border bg-white p-7 shadow-[0_20px_60px_-30px_rgba(11,18,32,0.35)] sm:p-9">
-            <span className="mb-7 grid size-14 place-items-center rounded-2xl bg-[#0b1220] shadow-[0_10px_30px_-10px_rgba(31,207,150,0.55)] ring-1 ring-[#1fcf96]/30">
-              <img
-                src="/shopconect-icone.svg"
-                alt=""
-                width={30}
-                height={30}
-                className="size-[30px]"
-              />
-            </span>
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-emerald-700">
-              Painel do lojista
-            </p>
-            <h1 className="mt-1 text-3xl font-bold tracking-tight">Entre na sua loja</h1>
-            <p className="mt-2 text-slate-500">
-              Use o e-mail e a senha da sua conta. Abrimos o painel da sua loja.
-            </p>
-
-            <form
-              className="mt-8 space-y-5"
-              onSubmit={(event) => {
-                event.preventDefault();
-                mutation.mutate();
-              }}
-            >
-              <div className="space-y-2">
-                <Label htmlFor="admin-email">E-mail</Label>
-                <Input
-                  id="admin-email"
-                  type="email"
-                  autoComplete="username"
-                  required
-                  disabled={mutation.isPending}
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  className="h-11 bg-white focus-visible:ring-[#1fcf96]/40"
-                  placeholder="voce@sualoja.com.br"
-                />
-              </div>
-              <div className="space-y-2">
-                <PasswordField
-                  id="admin-password"
-                  label="Senha"
-                  autoComplete="current-password"
-                  required
-                  disabled={mutation.isPending}
-                  value={password}
-                  onChange={setPassword}
-                  className="bg-white focus-visible:ring-[#1fcf96]/40"
-                  placeholder="Sua senha"
-                  showGenerator={false}
-                  showStrength={false}
-                />
-              </div>
-              <div className="-mt-2 text-right">
-                <Link
-                  to="/recuperar-senha"
-                  className="text-sm font-medium text-emerald-700 underline-offset-4 hover:underline"
-                >
-                  Esqueci minha senha
-                </Link>
-              </div>
-              {mutation.isError && (
-                <div
-                  role="alert"
-                  className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
-                >
-                  <AlertCircle className="mt-0.5 size-4 shrink-0" />
-                  {mutation.error.message}
-                </div>
-              )}
-              <Button
-                type="submit"
-                className="h-11 w-full bg-[#0b1220] font-semibold text-white hover:bg-[#16233b]"
+            <div className="space-y-2">
+              <Label htmlFor="admin-email">E-mail</Label>
+              <Input
+                id="admin-email"
+                type="email"
+                autoComplete="username"
+                required
                 disabled={mutation.isPending}
-              >
-                {mutation.isPending ? (
-                  <>
-                    <Loader2 className="size-4 animate-spin" /> Entrando…
-                  </>
-                ) : (
-                  <>
-                    <LockKeyhole className="size-4" /> Entrar
-                  </>
-                )}
-              </Button>
-            </form>
-
-            <p className="mt-8 text-center text-sm text-slate-500">
-              Ainda não tem loja?{" "}
-              <a
-                href="https://www.shopconect.com.br/criar-loja"
-                className="font-semibold text-emerald-700 hover:underline"
-              >
-                Crie a sua na Shopconect
-              </a>
-            </p>
-          </div>
-        </div>
-
-        <p className="flex items-center justify-center gap-1.5 pb-6 text-xs text-slate-400">
-          <LockKeyhole className="size-3" /> Acesso protegido · cada conta abre só o painel da
-          própria loja
-        </p>
-      </section>
-    </main>
-  );
-}
-
-/** Ilustração do painel (dados de exemplo) no lado da marca. */
-function PanelPreview() {
-  const bars = [38, 52, 44, 68, 58, 82, 74];
-  return (
-    <div aria-hidden="true" className="relative my-auto py-12">
-      <div className="relative mx-auto max-w-[400px]">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-5 shadow-2xl backdrop-blur">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-400">
-              Vendas da semana
-            </p>
-            <span className="rounded-full bg-[#1fcf96]/15 px-2 py-0.5 text-[11px] font-semibold text-[#1fcf96]">
-              +24%
-            </span>
-          </div>
-          <p className="mt-2 text-3xl font-bold tracking-tight">R$ 8.420</p>
-          <div className="mt-5 flex h-24 items-end gap-2">
-            {bars.map((h, i) => (
-              <span
-                key={i}
-                className={`flex-1 rounded-t-md ${i === bars.length - 2 ? "bg-[#1fcf96]" : "bg-white/15"}`}
-                style={{ height: `${h}%` }}
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                className="h-11 bg-white focus-visible:ring-[#1fcf96]/40"
+                placeholder="voce@sualoja.com.br"
               />
-            ))}
-          </div>
-          <div className="mt-2 flex justify-between text-[10px] text-slate-500">
-            {["S", "T", "Q", "Q", "S", "S", "D"].map((d, i) => (
-              <span key={i} className="flex-1 text-center">
-                {d}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        <div className="absolute -left-8 -top-14 flex items-center gap-3 rounded-xl border border-white/10 bg-[#111a2e]/95 px-4 py-3 shadow-xl">
-          <span className="grid size-8 place-items-center rounded-lg bg-[#1fcf96] text-[#0b1220]">
-            <ShoppingBag className="size-4" />
-          </span>
-          <div>
-            <p className="text-xs font-semibold">Novo pedido #1043</p>
-            <p className="text-[11px] text-slate-400">Pix aprovado · R$ 189,90</p>
-          </div>
-        </div>
-
-        <div className="absolute -bottom-8 -right-8 flex items-center gap-3 rounded-xl border border-white/10 bg-[#111a2e]/95 px-4 py-3 shadow-xl">
-          <span className="grid size-8 place-items-center rounded-lg bg-white/10 text-[#1fcf96]">
-            <Truck className="size-4" />
-          </span>
-          <div>
-            <p className="text-xs font-semibold">12 pedidos enviados</p>
-            <p className="text-[11px] text-slate-400">frete calculado na hora</p>
-          </div>
-        </div>
-      </div>
+            </div>
+            <div className="space-y-2">
+              <PasswordField
+                id="admin-password"
+                label="Senha"
+                autoComplete="current-password"
+                required
+                disabled={mutation.isPending}
+                value={password}
+                onChange={setPassword}
+                className="bg-white focus-visible:ring-[#1fcf96]/40"
+                placeholder="Sua senha"
+                showGenerator={false}
+                showStrength={false}
+              />
+            </div>
+            <div className="-mt-2 text-right">
+              <Link
+                to="/recuperar-senha"
+                className="text-sm font-medium text-[#0a7d57] underline-offset-4 hover:underline"
+              >
+                Esqueci minha senha
+              </Link>
+            </div>
+            {mutation.isError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700"
+              >
+                <AlertCircle className="mt-0.5 size-4 shrink-0" />
+                {mutation.error.message}
+              </div>
+            )}
+            <Button
+              type="submit"
+              className="h-11 w-full bg-[#0b1220] font-semibold text-white hover:bg-[#1e293b]"
+              disabled={mutation.isPending}
+            >
+              {mutation.isPending ? (
+                <>
+                  <Loader2 className="size-4 animate-spin" /> Entrando…
+                </>
+              ) : (
+                <>
+                  <LockKeyhole className="size-4" /> Entrar
+                </>
+              )}
+            </Button>
+          </form>
+          <p className="mt-8 border-t border-slate-200 pt-5 text-sm text-slate-600">
+            Ainda não tem loja?{" "}
+            <a
+              href="/criar-loja"
+              className="font-semibold text-[#0a7d57] underline-offset-4 hover:underline"
+            >
+              Crie a sua
+            </a>
+          </p>
+        </section>
+        <aside className="border-t border-slate-200 pt-8 md:col-span-6 md:col-start-7 md:border-l md:border-t-0 md:pl-12 md:pt-0">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.12em] text-[#0a7d57]">
+            No painel
+          </h2>
+          <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200 text-[15px] text-slate-700">
+            <li className="py-3">Pedidos e clientes da loja</li>
+            <li className="py-3">Produtos, estoque e cupons</li>
+            <li className="py-3">Logo, cores, banners e domínio</li>
+          </ul>
+          <p className="mt-5 text-sm text-slate-500">
+            Cada conta abre só o painel da própria loja.
+          </p>
+        </aside>
+      </main>
     </div>
   );
 }

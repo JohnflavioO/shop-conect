@@ -26,10 +26,26 @@ export const fetchLandingPlans = async () =>
 const NAV = [
   { href: "#recursos", label: "Recursos" },
   { href: "#planos", label: "Planos" },
-  { href: "#bewe", label: "Bewê" },
   { href: "#duvidas", label: "Dúvidas" },
 ];
 const BEWE_URL = "https://bewe.shopconect.com.br";
+
+/** Uma linha discreta: loja real na plataforma, sem portfólio. */
+function ClientLine() {
+  return (
+    <p className="mx-auto max-w-6xl border-b border-slate-200 px-5 py-5 text-sm text-slate-600">
+      Loja no ar na Shopconect: Bewê Acessórios, óculos e acessórios ·{" "}
+      <a
+        href={BEWE_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="font-medium text-[#0a7d57] underline underline-offset-4"
+      >
+        visitar a loja
+      </a>
+    </p>
+  );
+}
 
 export function PlatformLanding() {
   const plans = useQuery({
@@ -40,14 +56,15 @@ export function PlatformLanding() {
   const list = plans.data ?? [];
   const trialDays = Math.max(0, ...list.map((p) => p.trial_days));
   return (
-    <div className="min-h-screen bg-white text-[#0b1220] antialiased">
+    <div className="platform-ui min-h-screen bg-white text-[#0b1220] antialiased">
       <Header />
       <main>
-        <Hero trialDays={trialDays} />
+        <Hero plans={list} trialDays={trialDays} />
         <Resources />
+        <Templates />
         <Pricing plans={list} />
+        <ClientLine />
         <Setup plans={list} />
-        <BeweCase />
         <Faq plans={list} trialDays={trialDays} />
         <FinalCta trialDays={trialDays} />
       </main>
@@ -133,47 +150,101 @@ function Header() {
   );
 }
 
-function Hero({ trialDays }: { trialDays: number }) {
+/**
+ * Capturas de demonstração (loja de demonstração, nunca de cliente). Vazias até existirem:
+ * a coluna da direita mostra então só fatos lidos da Central.
+ */
+const DEMO_SHOTS: { panel?: string; storefront?: string } = {};
+const TEMPLATE_SHOTS: { name: string; plan: string; src: string }[] = [];
+
+function Hero({ plans, trialDays }: { plans: Plan[]; trialDays: number }) {
+  const from = plans.length ? Math.min(...plans.map((p) => p.price_monthly)) : null;
   return (
     <section className="border-b border-slate-200">
       <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-12 md:py-20">
-        <div className="md:col-span-5 md:pt-6">
-          <h1 className="text-[32px] font-bold leading-[1.1] tracking-tight md:text-[46px]">
-            Sua loja própria para vender além do Instagram e do WhatsApp.
+        <div className="md:col-span-6 md:pt-4">
+          <h1 className="text-[34px] font-bold leading-[1.08] tracking-tight md:text-[48px]">
+            Venda além do Instagram e do WhatsApp.
           </h1>
-          <p className="mt-5 text-[17px] leading-relaxed text-slate-600">
-            Monte o catálogo, divulgue o endereço da loja e receba os pedidos organizados num
-            painel, sem programar.
+          <p className="mt-5 max-w-md text-[17px] leading-relaxed text-slate-600">
+            Sua loja própria, com catálogo, endereço e pedidos organizados num painel.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
             <PrimaryButton />
-            {trialDays > 0 && (
-              <p className="text-sm text-slate-600">
-                <strong className="font-semibold text-[#0b1220]">{trialDays} dias grátis</strong>,
-                sem cartão no cadastro
-              </p>
-            )}
+            <p className="min-h-5 text-sm text-slate-600">
+              {trialDays > 0 && (
+                <>
+                  <strong className="font-semibold text-[#0b1220]">{trialDays} dias grátis</strong>,
+                  sem cartão no cadastro
+                </>
+              )}
+            </p>
           </div>
         </div>
-        <figure className="md:col-span-7">
-          <div className="grid grid-cols-[1fr_2.2fr] items-start gap-3 sm:gap-4">
-            <Shot
-              src="/shopconect/capturas/bewe-celular.png"
-              alt="Vitrine da Bewê no celular"
-              width={780}
-              height={1688}
-            />
-            <Shot
-              src="/shopconect/capturas/bewe-computador.png"
-              alt="Vitrine da Bewê no computador"
-              width={1440}
-              height={900}
-            />
-          </div>
-          <figcaption className="mt-3 text-xs text-slate-500">
-            Loja real feita na Shopconect: bewe.shopconect.com.br
-          </figcaption>
-        </figure>
+        <div className="md:col-span-6">
+          {DEMO_SHOTS.panel && DEMO_SHOTS.storefront ? (
+            <figure>
+              <div className="grid grid-cols-[2.2fr_1fr] items-start gap-3">
+                <Shot
+                  src={DEMO_SHOTS.panel}
+                  alt="Painel da loja de demonstração"
+                  width={1440}
+                  height={900}
+                />
+                <Shot
+                  src={DEMO_SHOTS.storefront}
+                  alt="Vitrine da loja de demonstração no celular"
+                  width={780}
+                  height={1688}
+                />
+              </div>
+              <figcaption className="mt-3 text-xs text-slate-500">Loja de demonstração</figcaption>
+            </figure>
+          ) : (
+            <dl className="grid grid-cols-2 border-t-2 border-[#0b1220] text-[15px]">
+              {[
+                ["Teste", trialDays > 0 ? `${trialDays} dias, sem cartão` : "—"],
+                ["Planos a partir de", from !== null ? `${brl(from)}/mês` : "—"],
+                ["Taxa sobre as vendas", "Nenhuma"],
+                ["Fidelidade", "Nenhuma"],
+              ].map(([k, v], i) => (
+                <div
+                  key={k}
+                  className={`border-b border-slate-200 py-5 ${i % 2 ? "pl-5" : "pr-5 border-r"}`}
+                >
+                  <dt className="text-sm text-slate-500">{k}</dt>
+                  <dd className="mt-1 text-xl font-bold tabular-nums">{v}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Templates() {
+  if (TEMPLATE_SHOTS.length < 3) return null;
+  return (
+    <section id="templates" className="scroll-mt-16 border-b border-slate-200">
+      <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
+        <h2 className="text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
+          Templates
+        </h2>
+        <p className="mt-3 text-slate-600">
+          A mesma loja de demonstração, com os mesmos produtos, nos três visuais.
+        </p>
+        <div className="mt-10 grid gap-6 md:grid-cols-3">
+          {TEMPLATE_SHOTS.map((t) => (
+            <figure key={t.name}>
+              <Shot src={t.src} alt={`Template ${t.name}`} width={780} height={1688} />
+              <figcaption className="mt-3 text-sm">
+                <strong>{t.name}</strong> · {t.plan}
+              </figcaption>
+            </figure>
+          ))}
+        </div>
       </div>
     </section>
   );
@@ -194,16 +265,18 @@ const GROUPS: { title: string; lead: string; items: string[] }[] = [
     lead: "O cliente encontra o produto, escolhe a variação e fecha o pedido na sua loja.",
     items: [
       "Catálogo com fotos, variações e estoque",
-      "Busca e categorias",
+      "Busca, categorias e favoritos",
       "Cupons de desconto",
       ...(PROVEN.storePayments ? ["Pix e cartão pela conta do lojista"] : []),
     ],
   },
   {
-    title: "Entregar",
-    lead: "O cliente vê as opções de entrega antes de pagar.",
+    title: "Atender",
+    lead: "O cliente vê como recebe o pedido antes de pagar e acompanha cada etapa.",
     items: [
       "Retirada na loja, com aviso de pedido pronto",
+      "Pedidos e clientes num lugar só",
+      "Conta do cliente com o histórico de pedidos",
       ...(PROVEN.localDelivery ? ["Entrega própria por CEP"] : []),
       ...(PROVEN.carriers ? ["Correios e Loggi com cotação automática"] : []),
     ],
@@ -211,11 +284,7 @@ const GROUPS: { title: string; lead: string; items: string[] }[] = [
   {
     title: "Gerir",
     lead: "Tudo num painel só, no computador ou no celular.",
-    items: [
-      "Pedidos e clientes em um lugar",
-      "Logo, cores e banners da loja",
-      "Endereço .shopconect.com.br ou domínio próprio",
-    ],
+    items: ["Logo, cores e banners da loja", "Endereço .shopconect.com.br ou domínio próprio"],
   },
 ];
 
@@ -333,6 +402,7 @@ function Pricing({ plans }: { plans: Plan[] }) {
                   <td key={p.id} className="px-4 pt-6">
                     <a
                       href="/criar-loja"
+                      aria-label={`Começar com o plano ${p.name}`}
                       className="text-sm font-semibold text-[#0a7d57] underline-offset-4 hover:underline"
                     >
                       Começar com o {p.name}
@@ -376,44 +446,6 @@ function Setup({ plans }: { plans: Plan[] }) {
             </dd>
           </div>
         </dl>
-      </div>
-    </section>
-  );
-}
-
-function BeweCase() {
-  return (
-    <section id="bewe" className="scroll-mt-16 bg-[#0b1220] text-white">
-      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:grid-cols-12 md:py-20">
-        <div className="md:col-span-4">
-          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#1fcf96]">
-            Loja na Shopconect
-          </p>
-          <h2 className="mt-3 text-[28px] font-bold leading-tight tracking-tight">
-            Bewê Acessórios
-          </h2>
-          <ul className="mt-6 space-y-3 border-t border-white/15 pt-5 text-[15px] text-slate-300">
-            <li>Óculos e acessórios, com loja no ar em bewe.shopconect.com.br.</li>
-            <li>Catálogo por categorias, com busca e favoritos.</li>
-            <li>Retirada na loja como opção de entrega.</li>
-          </ul>
-          <a
-            href={BEWE_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-7 inline-flex items-center gap-2 text-[15px] font-semibold text-white underline underline-offset-4"
-          >
-            Visitar a loja <ArrowRight className="size-4" aria-hidden="true" />
-          </a>
-        </div>
-        <div className="md:col-span-8">
-          <Shot
-            src="/shopconect/capturas/bewe-computador.png"
-            alt="Página inicial da loja Bewê"
-            width={1440}
-            height={900}
-          />
-        </div>
       </div>
     </section>
   );
@@ -485,7 +517,7 @@ function FinalCta({ trialDays }: { trialDays: number }) {
     <section className="bg-[#0b1220] text-white">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 border-t border-white/10 px-5 py-14 md:flex-row md:items-center md:justify-between">
         <h2 className="text-[26px] font-bold leading-tight tracking-tight">
-          Sua loja no ar ainda hoje.
+          Monte sua loja no seu ritmo.
           {trialDays > 0 && (
             <span className="mt-1 block text-base font-normal text-slate-300">
               {trialDays} dias grátis, sem cartão.

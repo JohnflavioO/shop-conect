@@ -13,7 +13,7 @@ export function LegalPage({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-white text-[#0b1220]">
+    <div className="platform-ui min-h-screen bg-white text-[#0b1220]">
       <header className="sticky top-0 z-30 bg-[#0b1220] text-white">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5">
           <a href="/" aria-label={`${PLATFORM_NAME}, início`}>
@@ -40,7 +40,7 @@ export function LegalPage({
       </header>
       <main className="mx-auto max-w-3xl px-5 py-12 md:py-16">
         <h1 className="text-[32px] font-bold leading-tight tracking-tight">{title}</h1>
-        <p className="mt-2 text-sm text-slate-500">Atualizada em {updated}</p>
+        <p className="mt-2 text-sm text-slate-500">Última atualização: {updated}</p>
         <div className="legal mt-10 space-y-5 text-[16px] leading-relaxed text-slate-700 [&_h2]:mt-10 [&_h2]:border-t [&_h2]:border-slate-200 [&_h2]:pt-6 [&_h2]:text-xl [&_h2]:font-bold [&_h2]:text-[#0b1220] [&_li]:ml-5 [&_li]:list-disc [&_a]:text-[#0a7d57] [&_a]:underline">
           {children}
         </div>
