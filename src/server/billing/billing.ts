@@ -328,6 +328,7 @@ async function syncSubscription(
       card_brand: snap.cardBrand,
       card_last_digits: snap.cardLastDigits,
       billing_synced_at: new Date().toISOString(),
+      last_change_source: "webhook",
     })
     .eq("store_id", storeId);
   if (saved.error) throw new Error(`store_subscriptions.update: ${saved.error.message}`);
@@ -368,6 +369,36 @@ async function applySetupOrder(db: Db, order: Json) {
   return { storeId, reason: null };
 }
 
+/** Valor em centavos do aviso, quando vier (sem nenhum outro dado do cliente). */
+function eventAmount(data: unknown): number | null {
+  if (!isRecord(data)) return null;
+  const v = data["amount"] ?? data["paid_amount"];
+  return typeof v === "number" && Number.isInteger(v) && v >= 0 ? v : null;
+}
+
+/** Registro append-only dos avisos: uma linha por etapa; repetir o aviso não duplica. */
+async function logEvent(
+  db: Db,
+  row: {
+    event_id: string;
+    stage: "received" | "processed" | "failed";
+    type: string;
+    store_id?: string | null;
+    subscription_id?: string | null;
+    amount_cents?: number | null;
+    detail?: string | null;
+  },
+) {
+  // Falha ao registrar não derruba o processamento (o billing_events segue como antes).
+  await db
+    .from("billing_event_log")
+    .upsert(row, { onConflict: "event_id,stage", ignoreDuplicates: true })
+    .then(
+      () => undefined,
+      () => undefined,
+    );
+}
+
 /** Processa um aviso da Stone. Avisos repetidos são ignorados; falha real devolve 500 (a Stone reenvia). */
 export async function processEvent(
   db: Db,
@@ -384,6 +415,13 @@ export async function processEvent(
     ? extractSubscriptionId(type, payload["data"])
     : null;
   if (!orderId && !subscriptionId) return { status: 200, body: { ok: true, ignored: true } };
+  await logEvent(db, {
+    event_id: eventId,
+    stage: "received",
+    type,
+    subscription_id: subscriptionId,
+    amount_cents: eventAmount(payload["data"]),
+  });
 
   const known = await db
     .from("billing_events")
@@ -410,6 +448,14 @@ export async function processEvent(
         error: result.reason,
       })
       .eq("id", eventId);
+    await logEvent(db, {
+      event_id: eventId,
+      stage: "processed",
+      type,
+      store_id: result.storeId,
+      subscription_id: subscriptionId,
+      detail: result.reason,
+    });
     return { status: 200, body: { ok: true, reason: result.reason } };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -417,6 +463,13 @@ export async function processEvent(
       .from("billing_events")
       .update({ error: message.slice(0, 500) })
       .eq("id", eventId);
+    await logEvent(db, {
+      event_id: eventId,
+      stage: "failed",
+      type,
+      subscription_id: subscriptionId,
+      detail: message.slice(0, 500),
+    });
     throw error;
   }
 }

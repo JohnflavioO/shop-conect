@@ -1615,3 +1615,117 @@ describe("Comparação de produtos por plano e liberações por loja", () => {
     );
   });
 });
+
+describe("Central 1: motivo gravado, histórico, eventos da Stone e adiamentos", () => {
+  let plano = "";
+  let loja = "";
+  beforeAll(async () => {
+    plano = (await one<{ id: string }>(
+      "insert into public.plans (name, price_monthly) values ('Plano Central T', 100) returning id",
+    ))!.id;
+    loja = (await one<{ id: string }>(
+      "insert into public.stores (slug, name) values ('loja-fila-atencao', 'Loja Fila Central') returning id",
+    ))!.id;
+    await db.query(
+      "insert into public.store_subscriptions (store_id, plan_id, status) values ($1, $2, 'trialing') on conflict (store_id) do update set plan_id = excluded.plan_id, status = excluded.status, contracted_price = null",
+      [loja, plano],
+    );
+  });
+
+  it("a Bewê é loja interna; as outras não", async () => {
+    const r = await db.query<{ internal: boolean }>(
+      "select internal from public.stores where id in ($1, $2) order by internal",
+      [loja, "00000000-0000-4000-8000-000000000001"],
+    );
+    expect(r.rows.map((x) => x.internal)).toEqual([false, true]);
+  });
+
+  it("valor contratado: guardado ao assinar e mantido se o preço do plano mudar", async () => {
+    await db.query("update public.plans set price_monthly = 150 where id = $1", [plano]);
+    const s = await one<{ contracted_price: string }>(
+      "select contracted_price from public.store_subscriptions where store_id = $1",
+      [loja],
+    );
+    expect(Number(s!.contracted_price)).toBe(100);
+  });
+
+  it("suspender exige motivo e grava motivo, origem, quem e quando; histórico registra", async () => {
+    await expect(
+      as(OTHER, "select public.platform_set_store_status($1, 'suspended')", [loja]),
+    ).rejects.toThrow(/motivo/);
+    await expect(
+      as(ADMIN, "select public.platform_set_store_status($1, 'suspended', 'manual')", [loja]),
+    ).rejects.toThrow(/restrito/);
+    await as(OTHER, "select public.platform_set_store_status($1, 'suspended', 'trial_ended', 'sem resposta')", [loja]);
+    const s = await one<{ suspension_reason: string; suspension_source: string; suspended_by: string; suspended_at: string | null }>(
+      "select suspension_reason, suspension_source, suspended_by, suspended_at from public.stores where id = $1",
+      [loja],
+    );
+    expect(s).toMatchObject({ suspension_reason: "trial_ended", suspension_source: "manual", suspended_by: OTHER });
+    expect(s!.suspended_at).not.toBeNull();
+    const h = await one<{ from_status: string; to_status: string; reason: string; source: string; actor_id: string }>(
+      "select from_status, to_status, reason, source, actor_id from public.store_status_history where store_id = $1 and scope = 'store' order by id desc limit 1",
+      [loja],
+    );
+    expect(h).toMatchObject({ from_status: "active", to_status: "suspended", reason: "trial_ended", source: "manual", actor_id: OTHER });
+    await as(OTHER, "select public.platform_set_store_status($1, 'active')", [loja]);
+    const back = await one<{ suspension_reason: string | null }>(
+      "select suspension_reason from public.stores where id = $1",
+      [loja],
+    );
+    expect(back!.suspension_reason).toBeNull();
+  });
+
+  it("histórico da assinatura começa no estado atual e registra a mudança com a origem", async () => {
+    const base = await one<{ n: number }>(
+      "select count(*)::int as n from public.store_status_history where source = 'baseline'",
+    );
+    expect(base!.n).toBeGreaterThan(0);
+    await db.query(
+      "update public.store_subscriptions set status = 'active', last_change_source = 'webhook' where store_id = $1",
+      [loja],
+    );
+    const h = await one<{ from_status: string; to_status: string; source: string }>(
+      "select from_status, to_status, source from public.store_status_history where store_id = $1 and scope = 'subscription' order by id desc limit 1",
+      [loja],
+    );
+    expect(h).toEqual({ from_status: "trialing", to_status: "active", source: "webhook" });
+  });
+
+  it("evento da Stone guardado uma vez só e nunca alterado", async () => {
+    const ins = "insert into public.billing_event_log (event_id, stage, type, amount_cents) values ('hook_1', 'received', 'charge.paid', 10000) on conflict do nothing";
+    await db.query(ins);
+    await db.query(ins);
+    const n = await one<{ n: number }>(
+      "select count(*)::int as n from public.billing_event_log where event_id = 'hook_1'",
+    );
+    expect(n!.n).toBe(1);
+    await expect(db.query("update public.billing_event_log set type = 'x' where event_id = 'hook_1'")).rejects.toThrow(
+      /somente inclusão/,
+    );
+    await expect(db.query("delete from public.billing_event_log where event_id = 'hook_1'")).rejects.toThrow(
+      /somente inclusão/,
+    );
+    await expect(as(ADMIN, "select * from public.billing_event_log")).resolves.toEqual([]);
+  });
+
+  it("adiamento: só o super admin cria, com motivo; lojista não vê", async () => {
+    await as(OTHER, "insert into public.central_attention_snoozes (store_id, kind, reason, until) values ($1, 'no_products', 'Lojista avisou', now() + interval '3 days')", [loja]);
+    const mine = await as<{ created_by: string }>(OTHER, "select created_by from public.central_attention_snoozes");
+    expect(mine[0]!.created_by).toBe(OTHER);
+    await expect(as(ADMIN, "select * from public.central_attention_snoozes")).resolves.toEqual([]);
+    await expect(
+      as(ADMIN, "insert into public.central_attention_snoozes (store_id, kind, reason, until) values ($1, 'x1', 'abc', now())", [loja]),
+    ).rejects.toThrow();
+  });
+
+  it("visão da Central traz interna, motivo, valor contratado e conexões", async () => {
+    const rows = await as<{ id: string; internal: boolean; contracted_price: string; has_payment: boolean; has_shipping: boolean }>(
+      OTHER,
+      "select id, internal, contracted_price, has_payment, has_shipping from public.platform_stores_overview()",
+    );
+    const r = rows.find((x) => x.id === loja)!;
+    expect(r).toMatchObject({ internal: false, has_payment: false, has_shipping: false });
+    expect(Number(r.contracted_price)).toBe(100);
+  });
+});
