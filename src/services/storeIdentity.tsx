@@ -14,6 +14,8 @@ export type StoreIdentity = {
   template: Template;
   /** A loja tem o Clube de pontos. */
   loyalty: boolean;
+  /** Comparar produtos: a partir do Venda+ (o Essencial não tem). */
+  comparison: boolean;
 };
 
 export const STORE_IDENTITY_KEY = ["store-identity"] as const;
@@ -24,20 +26,29 @@ const BEWE: StoreIdentity = {
   isBewe: true,
   template: "classico",
   loyalty: true,
+  comparison: true,
 };
 
 /** Template e Clube pelo plano (sem a migração 20261224120000: padrão, Clube só na Bewê). */
-async function featuresOf(id: string): Promise<Pick<StoreIdentity, "template" | "loyalty">> {
-  const fallback = { template: "classico" as const, loyalty: id === BEWE_STORE_ID };
+async function featuresOf(
+  id: string,
+): Promise<Pick<StoreIdentity, "template" | "loyalty" | "comparison">> {
+  const fallback = {
+    template: "classico" as const,
+    loyalty: id === BEWE_STORE_ID,
+    comparison: id === BEWE_STORE_ID,
+  };
   try {
     const { data, error } = await getSupabase()
       .rpc("store_features", { p_store: id })
       .maybeSingle();
-    const f = data as { template?: string; loyalty?: boolean } | null;
+    const f = data as { templates?: boolean; template?: string; loyalty?: boolean } | null;
     if (error || !f) return fallback;
     return {
       template: (TEMPLATES.includes(f.template ?? "") ? f.template : "classico") as Template,
       loyalty: f.loyalty === true,
+      // Mesmo recurso que o Venda+ libera (o Essencial não tem).
+      comparison: f.templates === true,
     };
   } catch {
     return fallback;
@@ -71,7 +82,16 @@ export function useStoreIdentity(): StoreIdentity {
     queryFn: fetchStoreIdentity,
     staleTime: 5 * 60_000,
   });
-  return data ?? { id: "", name: "", isBewe: false, template: "classico", loyalty: false };
+  return (
+    data ?? {
+      id: "",
+      name: "",
+      isBewe: false,
+      template: "classico",
+      loyalty: false,
+      comparison: false,
+    }
+  );
 }
 
 /** Nome da loja para os títulos das páginas (a raiz devolve a identidade no loader). */
