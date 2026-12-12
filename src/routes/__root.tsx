@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { allowedOnPlatform, onPlatformHost } from "@/lib/platformHost";
+import { allowedOnPlatform, onPlatformHost, PLATFORM_ALIASES } from "@/lib/platformHost";
 import {
   Outlet,
   Link,
@@ -146,6 +146,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   // Domínio da plataforma (Shopconect): só a landing e a Central; o resto volta para o início.
   loader: async ({ context, location }) => {
     if (onPlatformHost()) {
+      // Atalhos diretos: lojista entra pelo painel e cria a loja em /criar-loja.
+      const alias = PLATFORM_ALIASES[location.pathname.replace(/\/+$/, "")];
+      if (alias) throw redirect({ href: alias });
       if (!allowedOnPlatform(location.pathname)) throw redirect({ to: "/" });
       return { platform: true };
     }

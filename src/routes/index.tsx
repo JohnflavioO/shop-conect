@@ -1,6 +1,10 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { onPlatformHost } from "@/lib/platformHost";
-import { PlatformLanding } from "@/components/platform/PlatformLanding";
+import {
+  fetchLandingPlans,
+  LANDING_PLANS_KEY,
+  PlatformLanding,
+} from "@/components/platform/PlatformLanding";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, ChevronLeft, ChevronRight, Package } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -16,24 +20,36 @@ import { BannerLink, type HeroSlide } from "@/components/shop/homeParts";
 import { storeNameFrom, useStoreIdentity } from "@/services/storeIdentity";
 
 const PLATFORM_META = [
-  { title: "Shopconect | Sua loja online, pronta para vender" },
+  { title: "Shopconect | Loja própria para vender além do Instagram e do WhatsApp" },
   {
     name: "description",
     content:
-      "Crie sua loja virtual com catálogo, Pix e cartão, frete calculado e painel completo. Shopconect, plataforma de lojas online.",
+      "Crie sua loja online com catálogo, cupons, retirada na loja e painel de pedidos. 14 dias grátis, sem cartão.",
   },
-  { property: "og:title", content: "Shopconect | Sua loja online, pronta para vender" },
+  { property: "og:title", content: "Shopconect | Sua loja própria, pronta para vender" },
   {
     property: "og:description",
-    content: "Catálogo, Pix e cartão, frete calculado e painel completo para a sua loja virtual.",
+    content: "Catálogo, cupons, retirada na loja e painel de pedidos. 14 dias grátis, sem cartão.",
   },
   { property: "og:type", content: "website" },
-  { name: "twitter:card", content: "summary" },
+  {
+    property: "og:image",
+    content: "https://www.shopconect.com.br/shopconect/capturas/bewe-computador.png",
+  },
+  { name: "twitter:card", content: "summary_large_image" },
 ];
 
 export const Route = createFileRoute("/")({
   // No domínio da plataforma, a página inicial é a landing da Shopconect.
-  loader: () => ({ platform: onPlatformHost() }),
+  // Planos já no HTML do servidor: a tabela não chega atrasada deslocando a página.
+  loader: async ({ context }) => {
+    const platform = onPlatformHost();
+    if (platform)
+      await context.queryClient
+        .ensureQueryData({ queryKey: LANDING_PLANS_KEY, queryFn: fetchLandingPlans })
+        .catch(() => undefined);
+    return { platform };
+  },
   head: (ctx) => {
     if ((ctx.loaderData as { platform?: boolean } | undefined)?.platform)
       return { meta: PLATFORM_META };

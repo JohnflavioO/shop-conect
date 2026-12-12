@@ -1,237 +1,249 @@
-import {
-  ArrowRight,
-  BadgePercent,
-  Check,
-  CreditCard,
-  Globe,
-  LayoutDashboard,
-  MessageCircle,
-  Palette,
-  Package,
-  Sparkles,
-  Truck,
-  type LucideIcon,
-} from "lucide-react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowRight, Check, Menu, Minus, X } from "lucide-react";
 import { PLATFORM_NAME } from "@/lib/platformHost";
-import { brl, usePlans } from "@/lib/plans";
+import { brl, fetchPlans, type Plan } from "@/lib/plans";
+import { PlatformFooter } from "@/components/platform/PlatformFooter";
+
+/**
+ * Recursos anunciados só com prova em produção. Ligar cada um quando houver a prova combinada:
+ * pagamentos = venda real confirmada por loja; clube/comparação = funcionando em qualquer loja do
+ * plano; motoboy = zona real testada de ponta a ponta; transportadoras = cotação real (Entregas 2).
+ */
+export const PROVEN = {
+  storePayments: false,
+  loyalty: false,
+  comparison: false,
+  localDelivery: false,
+  carriers: false,
+} as const;
+
+/** Planos ativos da Central, carregados no servidor (a tabela não desloca a página). */
+export const LANDING_PLANS_KEY = ["platform", "landing-plans"] as const;
+export const fetchLandingPlans = async () =>
+  (await fetchPlans()).filter((p) => p.is_active && p.price_monthly > 0);
 
 const NAV = [
   { href: "#recursos", label: "Recursos" },
-  { href: "#como-funciona", label: "Como funciona" },
   { href: "#planos", label: "Planos" },
-  { href: "#lojas", label: "Lojas" },
+  { href: "#bewe", label: "Bewê" },
   { href: "#duvidas", label: "Dúvidas" },
 ];
-
-const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
-  {
-    icon: Globe,
-    title: "Sua loja, seu endereço",
-    text: "Endereço próprio para a loja e a opção de conectar o domínio que você já tem.",
-  },
-  {
-    icon: CreditCard,
-    title: "Pix e cartão",
-    text: "Pagamento online com confirmação automática do pedido e baixa no estoque.",
-  },
-  {
-    icon: Truck,
-    title: "Retirada na loja",
-    text: "O cliente escolhe retirar o pedido na loja e vê quando ele fica pronto, antes de pagar.",
-  },
-  {
-    icon: Package,
-    title: "Catálogo completo",
-    text: "Produtos com várias fotos, cores, estoque, categorias e SKU automático.",
-  },
-  {
-    icon: BadgePercent,
-    title: "Cupons e promoções",
-    text: "Descontos por produto, por categoria ou por código, com período definido.",
-  },
-  {
-    icon: Palette,
-    title: "Com a cara da sua marca",
-    text: "Cores, banners da página inicial e notificações na vitrine do seu jeito.",
-  },
-  {
-    icon: MessageCircle,
-    title: "WhatsApp e redes",
-    text: "Botão de WhatsApp para atendimento e links das redes sociais no rodapé.",
-  },
-];
-
-const STEPS = [
-  { title: "Crie sua loja", text: "Escolha o nome e o endereço. A loja fica pronta na hora." },
-  {
-    title: "Cadastre os produtos",
-    text: "Fotos, preços, cores e estoque pelo painel, no computador ou no celular.",
-  },
-  {
-    title: "Comece a vender",
-    text: "Divulgue o link, receba os pedidos e acompanhe tudo em um só lugar.",
-  },
-];
-
-const FAQ = [
-  {
-    q: "Preciso saber programar?",
-    a: "Não. Tudo é feito pelo painel: produtos, banners, cores, cupons e pedidos.",
-  },
-  {
-    q: "Posso usar o meu próprio domínio?",
-    a: "Sim. A loja ganha um endereço da plataforma e você pode conectar o seu domínio quando quiser.",
-  },
-  {
-    q: "Como recebo os pagamentos?",
-    a: "Pelo Pix ou cartão, direto na sua conta da operadora de pagamento. O pedido é confirmado sozinho.",
-  },
-  {
-    q: "Funciona no celular?",
-    a: "Sim. A loja e o painel foram feitos para funcionar bem no celular e no computador.",
-  },
-];
+const BEWE_URL = "https://bewe.shopconect.com.br";
 
 export function PlatformLanding() {
+  const plans = useQuery({
+    queryKey: LANDING_PLANS_KEY,
+    queryFn: fetchLandingPlans,
+    staleTime: 5 * 60_000,
+  });
+  const list = plans.data ?? [];
+  const trialDays = Math.max(0, ...list.map((p) => p.trial_days));
   return (
-    <div className="platform-site min-h-screen bg-white text-slate-900 antialiased">
+    <div className="min-h-screen bg-white text-[#0b1220] antialiased">
       <Header />
-      <Hero />
-      <Features />
-      <HowItWorks />
-      <Pricing />
-      <Showcase />
-      <Faq />
-      <Cta />
-      <Footer />
+      <main>
+        <Hero trialDays={trialDays} />
+        <Resources />
+        <Pricing plans={list} />
+        <Setup plans={list} />
+        <BeweCase />
+        <Faq plans={list} trialDays={trialDays} />
+        <FinalCta trialDays={trialDays} />
+      </main>
+      <PlatformFooter />
     </div>
   );
 }
 
-/** Logo oficial (texto "shop" branco): usar sobre fundo escuro. */
-function Logo() {
+function PrimaryButton() {
   return (
-    <a href="/" aria-label={`${PLATFORM_NAME}, início`}>
-      <img
-        src="/shopconect/logo-shopconect.png"
-        alt={PLATFORM_NAME}
-        width={1058}
-        height={236}
-        className="h-8 w-auto"
-      />
+    <a
+      href="/criar-loja"
+      className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-[#1fcf96] px-5 text-[15px] font-semibold text-[#0b1220] transition-colors hover:bg-[#19b884]"
+    >
+      Criar minha loja <ArrowRight className="size-4" aria-hidden="true" />
     </a>
   );
 }
 
 function Header() {
+  const [open, setOpen] = useState(false);
   return (
-    <header className="absolute inset-x-0 top-0 z-20">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-        <Logo />
-        <nav aria-label="Principal" className="hidden items-center gap-8 md:flex">
-          {NAV.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="text-sm font-medium text-slate-300 transition-colors hover:text-white"
-            >
-              {item.label}
+    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b1220] text-white">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
+        <a href="/" aria-label={`${PLATFORM_NAME}, início`} className="shrink-0">
+          <img
+            src="/shopconect/logo-shopconect.png"
+            alt={PLATFORM_NAME}
+            width={1058}
+            height={236}
+            className="h-7 w-auto"
+          />
+        </a>
+        <nav aria-label="Principal" className="hidden items-center gap-7 md:flex">
+          {NAV.map((i) => (
+            <a key={i.href} href={i.href} className="text-sm text-slate-300 hover:text-white">
+              {i.label}
             </a>
           ))}
         </nav>
-        <a
-          href="/criar-loja"
-          className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-300"
-        >
-          Quero minha loja
-        </a>
+        <div className="flex items-center gap-2">
+          <a href="/painel" className="px-2 text-sm font-medium text-white hover:underline">
+            Entrar
+          </a>
+          <a
+            href="/criar-loja"
+            className="hidden h-9 items-center rounded-md bg-[#1fcf96] px-4 text-sm font-semibold text-[#0b1220] hover:bg-[#19b884] sm:inline-flex"
+          >
+            Criar minha loja
+          </a>
+          <button
+            type="button"
+            className="grid size-9 place-items-center md:hidden"
+            aria-label={open ? "Fechar menu" : "Abrir menu"}
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+          </button>
+        </div>
       </div>
+      {open && (
+        <nav aria-label="Menu" className="border-t border-white/10 px-5 py-2 md:hidden">
+          {NAV.map((i) => (
+            <a
+              key={i.href}
+              href={i.href}
+              onClick={() => setOpen(false)}
+              className="block py-2.5 text-[15px] text-slate-200"
+            >
+              {i.label}
+            </a>
+          ))}
+          <a
+            href="/criar-loja"
+            className="my-2 flex h-11 items-center justify-center rounded-md bg-[#1fcf96] font-semibold text-[#0b1220]"
+          >
+            Criar minha loja
+          </a>
+        </nav>
+      )}
     </header>
   );
 }
 
-function Hero() {
+function Hero({ trialDays }: { trialDays: number }) {
   return (
-    <section className="relative overflow-hidden bg-[#0b1220] pt-32 pb-20 text-white md:pt-40 md:pb-28">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-full bg-emerald-500/20 blur-3xl"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"
-      />
-      <div className="relative mx-auto max-w-3xl px-6">
-        <div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300">
-            <Sparkles className="size-3.5" /> Plataforma de lojas virtuais
-          </span>
-          <h1 className="mt-6 text-4xl font-bold leading-[1.08] tracking-tight md:text-6xl">
-            Sua loja online, pronta para <span className="text-emerald-400">vender</span>.
+    <section className="border-b border-slate-200">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-12 md:grid-cols-12 md:py-20">
+        <div className="md:col-span-5 md:pt-6">
+          <h1 className="text-[32px] font-bold leading-[1.1] tracking-tight md:text-[46px]">
+            Sua loja própria para vender além do Instagram e do WhatsApp.
           </h1>
-          <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-300">
-            Catálogo, Pix e cartão, retirada na loja e um painel completo para cuidar de tudo. Você
-            foca nos produtos; a {PLATFORM_NAME} cuida da loja.
+          <p className="mt-5 text-[17px] leading-relaxed text-slate-600">
+            Monte o catálogo, divulgue o endereço da loja e receba os pedidos organizados num
+            painel, sem programar.
           </p>
-          <div className="mt-9 flex flex-wrap gap-3">
-            <a
-              href="/criar-loja"
-              className="inline-flex items-center gap-2 rounded-full bg-emerald-400 px-6 py-3 text-sm font-semibold text-slate-950 shadow-[0_8px_30px_rgba(52,211,153,0.35)] transition-colors hover:bg-emerald-300"
-            >
-              Quero minha loja <ArrowRight className="size-4" />
-            </a>
-            <a
-              href="#recursos"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-white/10"
-            >
-              Ver recursos
-            </a>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <PrimaryButton />
+            {trialDays > 0 && (
+              <p className="text-sm text-slate-600">
+                <strong className="font-semibold text-[#0b1220]">{trialDays} dias grátis</strong>,
+                sem cartão no cadastro
+              </p>
+            )}
           </div>
-          <ul className="mt-9 flex flex-wrap gap-x-6 gap-y-2 text-sm text-slate-400">
-            {["Sem instalar nada", "Funciona no celular", "Painel em português"].map((t) => (
-              <li key={t} className="flex items-center gap-1.5">
-                <Check className="size-4 text-emerald-400" /> {t}
-              </li>
-            ))}
-          </ul>
         </div>
+        <figure className="md:col-span-7">
+          <div className="grid grid-cols-[1fr_2.2fr] items-start gap-3 sm:gap-4">
+            <Shot
+              src="/shopconect/capturas/bewe-celular.png"
+              alt="Vitrine da Bewê no celular"
+              width={780}
+              height={1688}
+            />
+            <Shot
+              src="/shopconect/capturas/bewe-computador.png"
+              alt="Vitrine da Bewê no computador"
+              width={1440}
+              height={900}
+            />
+          </div>
+          <figcaption className="mt-3 text-xs text-slate-500">
+            Loja real feita na Shopconect: bewe.shopconect.com.br
+          </figcaption>
+        </figure>
       </div>
     </section>
   );
 }
 
-function SectionTitle({ eyebrow, title, text }: { eyebrow: string; title: string; text: string }) {
+/** Captura real com moldura simples (borda fina), sem sombra flutuante. */
+function Shot(props: { src: string; alt: string; width: number; height: number }) {
   return (
-    <div className="mx-auto max-w-2xl text-center">
-      <p className="text-sm font-semibold uppercase tracking-[0.14em] text-emerald-600">
-        {eyebrow}
-      </p>
-      <h2 className="mt-3 text-3xl font-bold tracking-tight md:text-4xl">{title}</h2>
-      <p className="mt-4 text-lg text-slate-600">{text}</p>
+    <div className="overflow-hidden rounded-md border border-slate-300 bg-slate-50">
+      <img {...props} decoding="async" className="block h-auto w-full" />
     </div>
   );
 }
 
-function Features() {
+const GROUPS: { title: string; lead: string; items: string[] }[] = [
+  {
+    title: "Vender",
+    lead: "O cliente encontra o produto, escolhe a variação e fecha o pedido na sua loja.",
+    items: [
+      "Catálogo com fotos, variações e estoque",
+      "Busca e categorias",
+      "Cupons de desconto",
+      ...(PROVEN.storePayments ? ["Pix e cartão pela conta do lojista"] : []),
+    ],
+  },
+  {
+    title: "Entregar",
+    lead: "O cliente vê as opções de entrega antes de pagar.",
+    items: [
+      "Retirada na loja, com aviso de pedido pronto",
+      ...(PROVEN.localDelivery ? ["Entrega própria por CEP"] : []),
+      ...(PROVEN.carriers ? ["Correios e Loggi com cotação automática"] : []),
+    ],
+  },
+  {
+    title: "Gerir",
+    lead: "Tudo num painel só, no computador ou no celular.",
+    items: [
+      "Pedidos e clientes em um lugar",
+      "Logo, cores e banners da loja",
+      "Endereço .shopconect.com.br ou domínio próprio",
+    ],
+  },
+];
+
+function Resources() {
   return (
-    <section id="recursos" className="scroll-mt-8 py-24">
-      <div className="mx-auto max-w-6xl px-6">
-        <SectionTitle
-          eyebrow="Recursos"
-          title="Tudo o que a sua loja precisa"
-          text="Do cadastro do produto ao pedido pago, sem depender de vários sistemas."
-        />
-        <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map(({ icon: Icon, title, text }) => (
+    <section id="recursos" className="scroll-mt-16 border-b border-slate-200">
+      <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
+        <h2 className="max-w-2xl text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
+          Do cadastro do produto ao pedido entregue.
+        </h2>
+        <div className="mt-10 grid border-t border-slate-200 md:grid-cols-3">
+          {GROUPS.map((g, i) => (
             <div
-              key={title}
-              className="rounded-2xl border border-slate-200 p-6 transition-shadow hover:shadow-lg hover:shadow-slate-200/60"
+              key={g.title}
+              className={`py-7 md:px-7 ${i > 0 ? "border-t border-slate-200 md:border-l md:border-t-0" : "md:pl-0"}`}
             >
-              <span className="flex size-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                <Icon className="size-5" />
-              </span>
-              <h3 className="mt-5 font-semibold">{title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{text}</p>
+              <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-[#0a7d57]">
+                {g.title}
+              </h3>
+              <p className="mt-3 text-[17px] font-medium leading-snug">{g.lead}</p>
+              <ul className="mt-5 space-y-2.5 text-[15px] text-slate-700">
+                {g.items.map((t) => (
+                  <li key={t} className="flex gap-2.5">
+                    <Check className="mt-0.5 size-4 shrink-0 text-[#0a7d57]" aria-hidden="true" />
+                    {t}
+                  </li>
+                ))}
+              </ul>
             </div>
           ))}
         </div>
@@ -240,161 +252,226 @@ function Features() {
   );
 }
 
-function HowItWorks() {
+type Row = { label: string; value: (p: Plan) => string | boolean };
+const ROWS: Row[] = [
+  { label: "Mensalidade", value: (p) => `${brl(p.price_monthly)}/mês` },
+  { label: "Produtos", value: (p) => (p.max_products ? `até ${p.max_products}` : "sem limite") },
+  {
+    label: "Template da vitrine",
+    value: (p) => (p.allow_templates ? "Clássico, Moderno ou Minimalista" : "Clássico"),
+  },
+  { label: "Endereço .shopconect.com.br", value: () => true },
+  { label: "Domínio próprio", value: () => true },
+  ...(PROVEN.loyalty ? [{ label: "Clube de pontos", value: (p: Plan) => p.allow_loyalty }] : []),
+  ...(PROVEN.comparison
+    ? [{ label: "Comparação de produtos", value: (p: Plan) => p.allow_comparison }]
+    : []),
+  {
+    label: "Teste grátis",
+    value: (p) => (p.trial_days > 0 ? `${p.trial_days} dias, sem cartão` : false),
+  },
+  {
+    label: "Implantação assistida (opcional)",
+    value: (p) => (p.setup_fee > 0 ? `${brl(p.setup_fee)}, até 2x no cartão` : false),
+  },
+];
+
+function Cell({ v }: { v: string | boolean }) {
+  if (v === true)
+    return <Check className="size-4 text-[#0a7d57]" aria-label="Incluído" role="img" />;
+  if (v === false)
+    return <Minus className="size-4 text-slate-400" aria-label="Não incluído" role="img" />;
+  return <span>{v}</span>;
+}
+
+function Pricing({ plans }: { plans: Plan[] }) {
+  if (plans.length === 0) return null;
   return (
-    <section id="como-funciona" className="scroll-mt-8 bg-slate-50 py-24">
-      <div className="mx-auto max-w-6xl px-6">
-        <SectionTitle
-          eyebrow="Como funciona"
-          title="Da ideia à primeira venda em três passos"
-          text="Sem instalação, sem servidor e sem complicação técnica."
-        />
-        <ol className="mt-14 grid gap-6 md:grid-cols-3">
-          {STEPS.map((step, i) => (
-            <li key={step.title} className="relative rounded-2xl bg-white p-7 shadow-sm">
-              <span className="text-5xl font-bold text-emerald-100">0{i + 1}</span>
-              <h3 className="mt-3 text-lg font-semibold">{step.title}</h3>
-              <p className="mt-2 text-slate-600">{step.text}</p>
-            </li>
-          ))}
-        </ol>
+    <section id="planos" className="scroll-mt-16 border-b border-slate-200 bg-slate-50">
+      <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
+        <h2 className="text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
+          Planos
+        </h2>
+        <p className="mt-3 max-w-2xl text-slate-600">
+          Sem fidelidade e sem porcentagem sobre as suas vendas. Troque de plano quando precisar.
+        </p>
+        <div className="-mx-5 mt-10 overflow-x-auto px-5">
+          <table className="w-full min-w-[520px] border-collapse text-left text-[15px]">
+            <thead>
+              <tr className="border-b-2 border-[#0b1220]">
+                <th scope="col" className="w-2/5 py-4 pr-4">
+                  <span className="sr-only">Recurso</span>
+                </th>
+                {plans.map((p) => (
+                  <th key={p.id} scope="col" className="px-4 py-4 align-bottom">
+                    <span className="block text-lg font-bold">{p.name}</span>
+                    {p.description && (
+                      <span className="mt-1 block text-sm font-normal leading-snug text-slate-600">
+                        {p.description}
+                      </span>
+                    )}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {ROWS.map((r) => (
+                <tr key={r.label} className="border-b border-slate-200">
+                  <th scope="row" className="py-3.5 pr-4 font-normal text-slate-600">
+                    {r.label}
+                  </th>
+                  {plans.map((p) => (
+                    <td key={p.id} className="px-4 py-3.5 font-medium tabular-nums">
+                      <Cell v={r.value(p)} />
+                    </td>
+                  ))}
+                </tr>
+              ))}
+              <tr>
+                <td />
+                {plans.map((p) => (
+                  <td key={p.id} className="px-4 pt-6">
+                    <a
+                      href="/criar-loja"
+                      className="text-sm font-semibold text-[#0a7d57] underline-offset-4 hover:underline"
+                    >
+                      Começar com o {p.name}
+                    </a>
+                  </td>
+                ))}
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
     </section>
   );
 }
 
-/** Planos ativos cadastrados na Central; sem planos, a seção some. */
-function Pricing() {
-  const plans = usePlans();
-  const active = plans.data?.filter((p) => p.is_active) ?? [];
-  if (active.length === 0) return null;
+function Setup({ plans }: { plans: Plan[] }) {
+  const fee = plans.find((p) => p.setup_fee > 0)?.setup_fee;
+  if (!fee) return null;
   return (
-    <section id="planos" className="scroll-mt-8 py-24">
-      <div className="mx-auto max-w-6xl px-6">
-        <SectionTitle
-          eyebrow="Planos"
-          title="Um plano para cada fase do seu negócio"
-          text="Comece com o teste grátis e troque de plano quando precisar."
-        />
-        <ul
-          className={`mx-auto mt-14 grid gap-6 ${active.length === 1 ? "max-w-sm" : active.length === 2 ? "max-w-3xl md:grid-cols-2" : "md:grid-cols-3"}`}
-        >
-          {active.map((plan) => (
-            <li
-              key={plan.id}
-              className="flex flex-col rounded-2xl border border-slate-200 bg-white p-7 shadow-sm"
-            >
-              <h3 className="text-lg font-semibold">{plan.name}</h3>
-              <p className="mt-3 text-4xl font-bold tracking-tight">
-                {brl(plan.price_monthly)}
-                <span className="text-base font-medium text-slate-500">/mês</span>
-              </p>
-              {plan.description && <p className="mt-3 text-slate-600">{plan.description}</p>}
-              <ul className="mt-5 space-y-2 text-sm text-slate-700">
-                <li className="flex gap-2">
-                  <Check className="size-4 shrink-0 text-emerald-600" />
-                  {plan.max_products ? `Até ${plan.max_products} produtos` : "Produtos ilimitados"}
-                </li>
-                {plan.trial_days > 0 && (
-                  <li className="flex gap-2">
-                    <Check className="size-4 shrink-0 text-emerald-600" />
-                    {plan.trial_days} dias grátis para testar
-                  </li>
-                )}
-                <li className="flex gap-2">
-                  <Check className="size-4 shrink-0 text-emerald-600" />
-                  Endereço próprio .shopconect.com.br
-                </li>
-              </ul>
-              <a
-                href="/criar-loja"
-                className="mt-7 inline-flex h-11 items-center justify-center rounded-full bg-slate-950 font-semibold text-white transition-colors hover:bg-emerald-600"
-              >
-                Começar agora
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-function Showcase() {
-  return (
-    <section id="lojas" className="scroll-mt-8 py-24">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 md:grid-cols-2">
-        <div>
-          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-emerald-600">
-            Lojas na {PLATFORM_NAME}
-          </p>
-          <h2 className="mt-3 text-3xl font-bold tracking-tight md:text-4xl">
-            Feita para marcas que querem crescer
+    <section id="implantacao" className="scroll-mt-16 border-b border-slate-200">
+      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 md:grid-cols-12">
+        <div className="md:col-span-5">
+          <h2 className="text-[28px] font-bold leading-tight tracking-tight">
+            Implantação assistida
           </h2>
-          <p className="mt-4 text-lg text-slate-600">
-            A Bewê Acessórios foi a primeira loja da plataforma: catálogo com cores, banners,
-            cupons, programa de pontos e atendimento pelo WhatsApp, tudo gerenciado pelo painel.
+          <p className="mt-3 text-[17px] text-slate-600">
+            Opcional. A equipe monta a loja com você para ela já abrir pronta para vender.
           </p>
-          <ul className="mt-6 space-y-3 text-slate-700">
-            {[
-              "Vitrine com as cores e a identidade da marca",
-              "Pedidos, estoque e pagamentos no mesmo painel",
-              "Clientes acompanham pedidos e pontos na própria conta",
-            ].map((t) => (
-              <li key={t} className="flex items-start gap-2">
-                <Check className="mt-0.5 size-5 shrink-0 text-emerald-500" /> {t}
-              </li>
-            ))}
-          </ul>
         </div>
-        <div className="relative overflow-hidden rounded-3xl border border-slate-200 bg-[#f6efe8] p-10 shadow-xl shadow-slate-200/60">
-          <img
-            src="/bewe-logo-oficial.png"
-            alt="Bewê Acessórios"
-            className="mx-auto h-28 w-auto object-contain"
-            loading="lazy"
-          />
-          <p className="mt-6 text-center text-sm font-medium text-[#6b4a38]">
-            Acessórios para compor o seu estilo
-          </p>
-          <div className="mt-6 grid grid-cols-3 gap-3">
-            {["Óculos", "Bolsas", "Bijuterias"].map((c) => (
-              <span
-                key={c}
-                className="rounded-full bg-white/80 py-2 text-center text-xs font-semibold text-[#6b4a38]"
-              >
-                {c}
-              </span>
-            ))}
+        <dl className="grid gap-x-8 gap-y-5 text-[15px] md:col-span-7 md:grid-cols-2">
+          <div className="border-t border-slate-200 pt-4">
+            <dt className="text-slate-500">Valor</dt>
+            <dd className="mt-1 text-2xl font-bold tabular-nums">{brl(fee)}</dd>
+            <dd className="text-sm text-slate-600">pagamento único, em até 2x no cartão</dd>
           </div>
+          <div className="border-t border-slate-200 pt-4">
+            <dt className="text-slate-500">O que inclui</dt>
+            <dd className="mt-1 text-slate-700">
+              Configuração da loja, ajuda no cadastro dos produtos e orientação para conectar o
+              domínio.
+            </dd>
+          </div>
+        </dl>
+      </div>
+    </section>
+  );
+}
+
+function BeweCase() {
+  return (
+    <section id="bewe" className="scroll-mt-16 bg-[#0b1220] text-white">
+      <div className="mx-auto grid max-w-6xl gap-10 px-5 py-16 md:grid-cols-12 md:py-20">
+        <div className="md:col-span-4">
+          <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#1fcf96]">
+            Loja na Shopconect
+          </p>
+          <h2 className="mt-3 text-[28px] font-bold leading-tight tracking-tight">
+            Bewê Acessórios
+          </h2>
+          <ul className="mt-6 space-y-3 border-t border-white/15 pt-5 text-[15px] text-slate-300">
+            <li>Óculos e acessórios, com loja no ar em bewe.shopconect.com.br.</li>
+            <li>Catálogo por categorias, com busca e favoritos.</li>
+            <li>Retirada na loja como opção de entrega.</li>
+          </ul>
+          <a
+            href={BEWE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-7 inline-flex items-center gap-2 text-[15px] font-semibold text-white underline underline-offset-4"
+          >
+            Visitar a loja <ArrowRight className="size-4" aria-hidden="true" />
+          </a>
+        </div>
+        <div className="md:col-span-8">
+          <Shot
+            src="/shopconect/capturas/bewe-computador.png"
+            alt="Página inicial da loja Bewê"
+            width={1440}
+            height={900}
+          />
         </div>
       </div>
     </section>
   );
 }
 
-function Faq() {
+function Faq({ plans, trialDays }: { plans: Plan[]; trialDays: number }) {
+  const limits = plans
+    .map((p) => `${p.name}: ${p.max_products ? `até ${p.max_products} produtos` : "sem limite"}`)
+    .join("; ");
+  const items: { q: string; a: string }[] = [
+    {
+      q: "Preciso de CNPJ?",
+      a: "Não. Você assina a Shopconect com CPF ou CNPJ. Para receber pagamentos, vale a regra do provedor de pagamento que você usar.",
+    },
+    {
+      q: "Quais são as taxas e os prazos dos pagamentos?",
+      a: "São os do provedor de pagamento da sua conta. A Shopconect não cobra porcentagem sobre as vendas: você paga só o plano e, se quiser, a implantação.",
+    },
+    {
+      q: "Consigo entregar para fora da minha cidade?",
+      a: PROVEN.carriers
+        ? "Sim. A loja calcula o frete das transportadoras pelo CEP do cliente."
+        : "Hoje a opção de entrega disponível para todas as lojas é a retirada na loja. O cálculo de frete por transportadora está em construção.",
+    },
+    {
+      q: "Como funciona o teste grátis?",
+      a:
+        trialDays > 0
+          ? `São ${trialDays} dias, sem cartão no cadastro. Ao fim do teste, a loja precisa de um plano ativo para continuar no ar; os produtos cadastrados ficam guardados.`
+          : "O plano começa no cadastro.",
+    },
+    { q: "Posso cancelar quando quiser?", a: "Sim, sem multa e sem fidelidade." },
+    { q: "Como é o suporte?", a: "Pelo e-mail suporte@shopconect.com.br e pelo WhatsApp." },
+    {
+      q: "Já vendo em outra plataforma. Dá para migrar?",
+      a: "Ainda não há importação automática de outra plataforma. Na implantação assistida, a equipe ajuda a cadastrar os seus produtos.",
+    },
+    ...(limits ? [{ q: "Quantos produtos posso cadastrar?", a: `${limits}.` }] : []),
+  ];
   return (
-    <section id="duvidas" className="scroll-mt-8 bg-slate-50 py-24">
-      <div className="mx-auto max-w-3xl px-6">
-        <SectionTitle
-          eyebrow="Dúvidas"
-          title="Perguntas frequentes"
-          text="O essencial para começar com tranquilidade."
-        />
-        <div className="mt-12 space-y-3">
-          {FAQ.map((item) => (
-            <details
-              key={item.q}
-              className="group rounded-2xl border border-slate-200 bg-white p-5 open:shadow-sm"
-            >
-              <summary className="flex cursor-pointer list-none items-center justify-between font-semibold">
-                {item.q}
-                <span className="ml-4 text-xl text-emerald-500 transition-transform group-open:rotate-45">
+    <section id="duvidas" className="scroll-mt-16 border-b border-slate-200">
+      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 md:grid-cols-12 md:py-20">
+        <h2 className="text-[28px] font-bold leading-tight tracking-tight md:col-span-4">
+          Perguntas frequentes
+        </h2>
+        <div className="border-t border-slate-200 md:col-span-8">
+          {items.map((i) => (
+            <details key={i.q} className="group border-b border-slate-200">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[16px] font-semibold">
+                {i.q}
+                <span
+                  aria-hidden="true"
+                  className="text-xl font-normal text-slate-400 transition-transform group-open:rotate-45"
+                >
                   +
                 </span>
               </summary>
-              <p className="mt-3 text-slate-600">{item.a}</p>
+              <p className="pb-5 text-[15px] leading-relaxed text-slate-600">{i.a}</p>
             </details>
           ))}
         </div>
@@ -403,42 +480,20 @@ function Faq() {
   );
 }
 
-function Cta() {
+function FinalCta({ trialDays }: { trialDays: number }) {
   return (
-    <section id="comecar" className="scroll-mt-8 py-24">
-      <div className="mx-auto max-w-6xl px-6">
-        <div className="relative overflow-hidden rounded-3xl bg-[#0b1220] px-8 py-16 text-center text-white md:px-16">
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -bottom-32 left-1/2 h-80 w-[700px] -translate-x-1/2 rounded-full bg-emerald-500/25 blur-3xl"
-          />
-          <h2 className="relative text-3xl font-bold tracking-tight md:text-4xl">
-            Pronto para abrir a sua loja?
-          </h2>
-          <p className="relative mx-auto mt-4 max-w-xl text-lg text-slate-300">
-            Crie a sua loja em poucos minutos e teste grátis antes de pagar.
-          </p>
-          <a
-            href="/criar-loja"
-            className="relative mt-8 inline-flex items-center gap-2 rounded-full bg-emerald-400 px-6 py-3 text-sm font-semibold text-slate-950 transition-colors hover:bg-emerald-300"
-          >
-            <Sparkles className="size-4" /> Criar minha loja
-          </a>
-        </div>
+    <section className="bg-[#0b1220] text-white">
+      <div className="mx-auto flex max-w-6xl flex-col gap-6 border-t border-white/10 px-5 py-14 md:flex-row md:items-center md:justify-between">
+        <h2 className="text-[26px] font-bold leading-tight tracking-tight">
+          Sua loja no ar ainda hoje.
+          {trialDays > 0 && (
+            <span className="mt-1 block text-base font-normal text-slate-300">
+              {trialDays} dias grátis, sem cartão.
+            </span>
+          )}
+        </h2>
+        <PrimaryButton />
       </div>
     </section>
-  );
-}
-
-function Footer() {
-  return (
-    <footer className="bg-[#0b1220]">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-6 py-8 text-sm text-slate-400 md:flex-row">
-        <Logo />
-        <p>
-          © {new Date().getFullYear()} {PLATFORM_NAME}. Uma plataforma Studio On Design.
-        </p>
-      </div>
-    </footer>
   );
 }

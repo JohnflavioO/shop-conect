@@ -21,12 +21,16 @@ import { Route as CriarLojaRouteImport } from './routes/criar-loja'
 import { Route as CriarSenhaRouteImport } from './routes/criar-senha'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as FavoritosRouteImport } from './routes/favoritos'
+import { Route as LgpdCookiesRouteImport } from './routes/lgpd-cookies'
 import { Route as MeusPedidosRouteImport } from './routes/meus-pedidos'
 import { Route as MeusPontosRouteImport } from './routes/meus-pontos'
 import { Route as PagamentoRetornoRouteImport } from './routes/pagamento-retorno'
 import { Route as PainelRouteImport } from './routes/painel'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
+import { Route as SobreRouteImport } from './routes/sobre'
+import { Route as TermosRouteImport } from './routes/termos'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
 import { Route as AdminSecaoRouteImport } from './routes/admin.$secao'
 import { Route as AdminBannersRouteImport } from './routes/admin.banners'
@@ -123,6 +127,11 @@ const FavoritosRoute = FavoritosRouteImport.update({
   path: '/favoritos',
   getParentRoute: () => rootRouteImport,
 } as any)
+const LgpdCookiesRoute = LgpdCookiesRouteImport.update({
+  id: '/lgpd-cookies',
+  path: '/lgpd-cookies',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MeusPedidosRoute = MeusPedidosRouteImport.update({
   id: '/meus-pedidos',
   path: '/meus-pedidos',
@@ -143,6 +152,11 @@ const PainelRoute = PainelRouteImport.update({
   path: '/painel',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RecuperarSenhaRoute = RecuperarSenhaRouteImport.update({
   id: '/recuperar-senha',
   path: '/recuperar-senha',
@@ -151,6 +165,16 @@ const RecuperarSenhaRoute = RecuperarSenhaRouteImport.update({
 const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
   id: '/redefinir-senha',
   path: '/redefinir-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SobreRoute = SobreRouteImport.update({
+  id: '/sobre',
+  path: '/sobre',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermosRoute = TermosRouteImport.update({
+  id: '/termos',
+  path: '/termos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -351,12 +375,16 @@ export interface FileRoutesByFullPath {
   '/criar-senha': typeof CriarSenhaRoute
   '/entrar': typeof EntrarRoute
   '/favoritos': typeof FavoritosRoute
+  '/lgpd-cookies': typeof LgpdCookiesRoute
   '/meus-pedidos': typeof MeusPedidosRoute
   '/meus-pontos': typeof MeusPontosRoute
   '/pagamento-retorno': typeof PagamentoRetornoRoute
   '/painel': typeof PainelRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/sobre': typeof SobreRoute
+  '/termos': typeof TermosRoute
   '/admin/$secao': typeof AdminSecaoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
@@ -404,12 +432,16 @@ export interface FileRoutesByTo {
   '/criar-senha': typeof CriarSenhaRoute
   '/entrar': typeof EntrarRoute
   '/favoritos': typeof FavoritosRoute
+  '/lgpd-cookies': typeof LgpdCookiesRoute
   '/meus-pedidos': typeof MeusPedidosRoute
   '/meus-pontos': typeof MeusPontosRoute
   '/pagamento-retorno': typeof PagamentoRetornoRoute
   '/painel': typeof PainelRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/sobre': typeof SobreRoute
+  '/termos': typeof TermosRoute
   '/admin/$secao': typeof AdminSecaoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
@@ -460,12 +492,16 @@ export interface FileRoutesById {
   '/criar-senha': typeof CriarSenhaRoute
   '/entrar': typeof EntrarRoute
   '/favoritos': typeof FavoritosRoute
+  '/lgpd-cookies': typeof LgpdCookiesRoute
   '/meus-pedidos': typeof MeusPedidosRoute
   '/meus-pontos': typeof MeusPontosRoute
   '/pagamento-retorno': typeof PagamentoRetornoRoute
   '/painel': typeof PainelRoute
+  '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/sobre': typeof SobreRoute
+  '/termos': typeof TermosRoute
   '/admin/$secao': typeof AdminSecaoRoute
   '/admin/banners': typeof AdminBannersRoute
   '/admin/configuracoes': typeof AdminConfiguracoesRoute
@@ -517,12 +553,16 @@ export interface FileRouteTypes {
     | '/criar-senha'
     | '/entrar'
     | '/favoritos'
+    | '/lgpd-cookies'
     | '/meus-pedidos'
     | '/meus-pontos'
     | '/pagamento-retorno'
     | '/painel'
+    | '/privacidade'
     | '/recuperar-senha'
     | '/redefinir-senha'
+    | '/sobre'
+    | '/termos'
     | '/admin/$secao'
     | '/admin/banners'
     | '/admin/configuracoes'
@@ -570,12 +610,16 @@ export interface FileRouteTypes {
     | '/criar-senha'
     | '/entrar'
     | '/favoritos'
+    | '/lgpd-cookies'
     | '/meus-pedidos'
     | '/meus-pontos'
     | '/pagamento-retorno'
     | '/painel'
+    | '/privacidade'
     | '/recuperar-senha'
     | '/redefinir-senha'
+    | '/sobre'
+    | '/termos'
     | '/admin/$secao'
     | '/admin/banners'
     | '/admin/configuracoes'
@@ -625,12 +669,16 @@ export interface FileRouteTypes {
     | '/criar-senha'
     | '/entrar'
     | '/favoritos'
+    | '/lgpd-cookies'
     | '/meus-pedidos'
     | '/meus-pontos'
     | '/pagamento-retorno'
     | '/painel'
+    | '/privacidade'
     | '/recuperar-senha'
     | '/redefinir-senha'
+    | '/sobre'
+    | '/termos'
     | '/admin/$secao'
     | '/admin/banners'
     | '/admin/configuracoes'
@@ -681,12 +729,16 @@ export interface RootRouteChildren {
   CriarSenhaRoute: typeof CriarSenhaRoute
   EntrarRoute: typeof EntrarRoute
   FavoritosRoute: typeof FavoritosRoute
+  LgpdCookiesRoute: typeof LgpdCookiesRoute
   MeusPedidosRoute: typeof MeusPedidosRoute
   MeusPontosRoute: typeof MeusPontosRoute
   PagamentoRetornoRoute: typeof PagamentoRetornoRoute
   PainelRoute: typeof PainelRoute
+  PrivacidadeRoute: typeof PrivacidadeRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
+  SobreRoute: typeof SobreRoute
+  TermosRoute: typeof TermosRoute
   ApiCobrancaRoute: typeof ApiCobrancaRoute
   ApiLoyaltyRoute: typeof ApiLoyaltyRoute
   ApiOrdersRoute: typeof ApiOrdersRouteWithChildren
@@ -798,6 +850,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FavoritosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/lgpd-cookies': {
+      id: '/lgpd-cookies'
+      path: '/lgpd-cookies'
+      fullPath: '/lgpd-cookies'
+      preLoaderRoute: typeof LgpdCookiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/meus-pedidos': {
       id: '/meus-pedidos'
       path: '/meus-pedidos'
@@ -826,6 +885,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PainelRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/recuperar-senha': {
       id: '/recuperar-senha'
       path: '/recuperar-senha'
@@ -838,6 +904,20 @@ declare module '@tanstack/react-router' {
       path: '/redefinir-senha'
       fullPath: '/redefinir-senha'
       preLoaderRoute: typeof RedefinirSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sobre': {
+      id: '/sobre'
+      path: '/sobre'
+      fullPath: '/sobre'
+      preLoaderRoute: typeof SobreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/termos': {
+      id: '/termos'
+      path: '/termos'
+      fullPath: '/termos'
+      preLoaderRoute: typeof TermosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -1162,12 +1242,16 @@ const rootRouteChildren: RootRouteChildren = {
   CriarSenhaRoute: CriarSenhaRoute,
   EntrarRoute: EntrarRoute,
   FavoritosRoute: FavoritosRoute,
+  LgpdCookiesRoute: LgpdCookiesRoute,
   MeusPedidosRoute: MeusPedidosRoute,
   MeusPontosRoute: MeusPontosRoute,
   PagamentoRetornoRoute: PagamentoRetornoRoute,
   PainelRoute: PainelRoute,
+  PrivacidadeRoute: PrivacidadeRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
+  SobreRoute: SobreRoute,
+  TermosRoute: TermosRoute,
   ApiCobrancaRoute: ApiCobrancaRoute,
   ApiLoyaltyRoute: ApiLoyaltyRoute,
   ApiOrdersRoute: ApiOrdersRouteWithChildren,
