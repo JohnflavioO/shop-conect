@@ -33,6 +33,16 @@ export function onPlatformHost(): boolean {
   return isPlatformHost(currentHost() ?? "");
 }
 
+/** Páginas institucionais da plataforma. */
+export const LEGAL_PAGES = ["/sobre", "/termos", "/privacidade", "/lgpd-cookies"];
+
+/** Endereços curtos da plataforma que levam à página certa (sem cair na landing). */
+export const PLATFORM_ALIASES: Record<string, string> = {
+  "/entrar": "/painel",
+  "/login": "/painel",
+  "/cadastro": "/criar-loja",
+};
+
 /** Caminhos que existem no domínio da plataforma; o resto volta para a landing. */
 export function allowedOnPlatform(pathname: string): boolean {
   return (
@@ -47,7 +57,8 @@ export function allowedOnPlatform(pathname: string): boolean {
     pathname.startsWith("/admin/") ||
     pathname === "/recuperar-senha" ||
     pathname === "/redefinir-senha" ||
-    pathname === "/criar-senha"
+    pathname === "/criar-senha" ||
+    LEGAL_PAGES.includes(pathname)
   );
 }
 
