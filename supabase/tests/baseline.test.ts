@@ -930,7 +930,8 @@ describe("Venda+, templates e exclusão de loja", () => {
     await db.query("update public.store_subscriptions set plan_id = $1 where store_id = $2", [essencial.id, BEWE]);
     try {
       expect(await as("anon", "select templates, loyalty, template from public.store_features($1)", [BEWE])).toEqual([
-        { templates: false, loyalty: false, template: "classico" },
+        // Clube vem da liberação explícita registrada (loja vitrine), não do ID da loja.
+        { templates: false, loyalty: true, template: "classico" },
       ]);
       // Limite de produtos vale para a Bewê também.
       await expect(saveProduct(ADMIN, "Passou do limite", 10)).rejects.toThrow(/permite até 1 produtos/);
@@ -1510,5 +1511,107 @@ describe("Entregas: ninguém logado altera a configuração de outra loja", () =
         as(who, "delete from public.store_delivery_zones where store_id = $1", [BEWE]),
       ).rejects.toThrow(/permission denied/);
     }
+  });
+});
+
+describe("Comparação de produtos por plano e liberações por loja", () => {
+  const BEWE = "00000000-0000-4000-8000-000000000001";
+  let essencial = "";
+  let vendaMais = "";
+  let loja = "";
+  const features = (store: string) =>
+    as<{ comparison: boolean; loyalty: boolean; templates: boolean }>(
+      "anon",
+      "select comparison, loyalty, templates from public.store_features($1)",
+      [store],
+    ).then((r) => r[0]!);
+
+  beforeAll(async () => {
+    essencial = (await one<{ id: string }>(
+      "insert into public.plans (name, price_monthly, allow_comparison) values ('Essencial Comp T', 59.9, false) returning id",
+    ))!.id;
+    vendaMais = (await one<{ id: string }>(
+      "insert into public.plans (name, price_monthly, allow_comparison, allow_templates, allow_loyalty) values ('Venda+ Comp T', 139, true, true, true) returning id",
+    ))!.id;
+    loja = (await one<{ id: string }>(
+      "insert into public.stores (slug, name) values ('loja-comparar', 'Loja Comparar') returning id",
+    ))!.id;
+    await db.query(
+      "insert into public.store_subscriptions (store_id, plan_id) values ($1, $2) on conflict (store_id) do update set plan_id = excluded.plan_id",
+      [loja, essencial],
+    );
+  });
+
+  it("Essencial sem liberação não tem comparação", async () => {
+    expect((await features(loja)).comparison).toBe(false);
+  });
+
+  it("Venda+ tem comparação", async () => {
+    await db.query("update public.store_subscriptions set plan_id = $1 where store_id = $2", [vendaMais, loja]);
+    expect((await features(loja)).comparison).toBe(true);
+  });
+
+  it("loja que desce de plano perde o acesso sem perder produtos nem configurações", async () => {
+    await db.query("update public.store_subscriptions set plan_id = $1 where store_id = $2", [vendaMais, loja]);
+    await db.query(
+      "insert into public.products (store_id, name, slug, status) values ($1, 'Produto guardado', 'produto-guardado-comp', 'draft')",
+      [loja],
+    ).catch(() => undefined);
+    const antes = (await one<{ n: number }>("select count(*)::int n from public.products where store_id = $1", [loja]))!.n;
+    await db.query("update public.store_subscriptions set plan_id = $1 where store_id = $2", [essencial, loja]);
+    expect((await features(loja)).comparison).toBe(false);
+    expect((await one<{ n: number }>("select count(*)::int n from public.products where store_id = $1", [loja]))!.n).toBe(antes);
+  });
+
+  it("Essencial com liberação explícita tem comparação; revogar tira; vencida não vale", async () => {
+    await db.query("update public.store_subscriptions set plan_id = $1 where store_id = $2", [essencial, loja]);
+    const { id } = (await as<{ id: string }>(
+      OTHER,
+      "select public.platform_grant_feature($1, 'comparison', 'Teste de liberação') as id",
+      [loja],
+    ))[0]!;
+    const g = await one<{ granted_by: string; reason: string }>(
+      "select granted_by, reason from public.store_feature_grants where id = $1",
+      [id],
+    );
+    expect(g).toMatchObject({ granted_by: OTHER, reason: "Teste de liberação" });
+    expect((await features(loja)).comparison).toBe(true);
+    await as(OTHER, "select public.platform_revoke_feature($1)", [id]);
+    expect((await features(loja)).comparison).toBe(false);
+    // A revogação fica no histórico.
+    expect((await one<{ revoked_by: string }>("select revoked_by from public.store_feature_grants where id = $1", [id]))!.revoked_by).toBe(OTHER);
+    await db.query(
+      "insert into public.store_feature_grants (store_id, feature, reason, granted_at, expires_at) values ($1, 'comparison', 'vencida', now() - interval '2 days', now() - interval '1 day')",
+      [loja],
+    );
+    expect((await features(loja)).comparison).toBe(false);
+  });
+
+  it("só o super admin libera; lojista e cliente não leem nem liberam", async () => {
+    for (const who of [CUSTOMER, ADMIN]) {
+      await expect(
+        as(who, "select public.platform_grant_feature($1, 'comparison', 'pirata')", [loja]),
+      ).rejects.toThrow(/administrador da plataforma/);
+      expect(await as(who, "select * from public.store_feature_grants")).toEqual([]);
+    }
+  });
+
+  it("a Bewê tem comparação e Clube por liberação registrada, não por exceção", async () => {
+    const grants = await db.query<{ feature: string; reason: string }>(
+      "select feature, reason from public.store_feature_grants where store_id = $1 and revoked_at is null order by feature",
+      [BEWE],
+    );
+    expect(grants.rows.map((r) => r.feature)).toEqual(["comparison", "loyalty"]);
+    // Revogando, a Bewê segue a regra do plano dela como qualquer loja.
+    await db.query("update public.store_feature_grants set revoked_at = now() where store_id = $1 and feature = 'comparison'", [BEWE]);
+    const plan = await one<{ allow_comparison: boolean | null }>(
+      "select p.allow_comparison from public.store_subscriptions s left join public.plans p on p.id = s.plan_id where s.store_id = $1",
+      [BEWE],
+    );
+    expect((await features(BEWE)).comparison).toBe(plan?.allow_comparison === true);
+    await db.query(
+      "update public.store_feature_grants set revoked_at = null where store_id = $1 and feature = 'comparison' and reason like 'Loja vitrine%'",
+      [BEWE],
+    );
   });
 });

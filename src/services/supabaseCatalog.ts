@@ -140,9 +140,9 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
     return r.data;
   };
   return {
-    listPublished: async (): Promise<SupabaseCatalogProduct[]> => {
+    listPublished: async (storeId?: string): Promise<SupabaseCatalogProduct[]> => {
       const client = sb();
-      const store = await currentStoreId();
+      const store = storeId ?? (await currentStoreId());
       const [data, setting] = await Promise.all([
         withStockFallback(
           (s) =>

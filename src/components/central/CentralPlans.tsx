@@ -71,7 +71,8 @@ export function CentralPlans() {
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               Templates: {plan.allow_templates ? "escolha livre" : "padrão"} · Clube de pontos:{" "}
-              {plan.allow_loyalty ? "incluído" : "não incluído"}
+              {plan.allow_loyalty ? "incluído" : "não incluído"} · Comparação de produtos:{" "}
+              {plan.allow_comparison ? "incluída" : "não incluída"}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {plan.setup_fee > 0
@@ -113,6 +114,7 @@ function PlanForm({
   const [active, setActive] = useState(plan?.is_active ?? true);
   const [allowTemplates, setAllowTemplates] = useState(plan?.allow_templates ?? false);
   const [allowLoyalty, setAllowLoyalty] = useState(plan?.allow_loyalty ?? false);
+  const [allowComparison, setAllowComparison] = useState(plan?.allow_comparison ?? false);
   const [saving, setSaving] = useState(false);
 
   const submit = async (event: FormEvent) => {
@@ -141,6 +143,7 @@ function PlanForm({
       setup_fee: fee,
       allow_templates: allowTemplates,
       allow_loyalty: allowLoyalty,
+      allow_comparison: allowComparison,
       // Preço novo: o plano precisa ser publicado de novo na Stone (quem já assinou fica no antigo).
       ...(plan && plan.price_monthly !== priceValue ? { pagarme_plan_id: null } : {}),
     };
@@ -239,6 +242,14 @@ function PlanForm({
           onChange={(e) => setAllowLoyalty(e.target.checked)}
         />
         Inclui o Clube de pontos
+      </label>
+      <label className="flex items-center gap-2 text-sm font-medium md:col-span-2">
+        <input
+          type="checkbox"
+          checked={allowComparison}
+          onChange={(e) => setAllowComparison(e.target.checked)}
+        />
+        Comparação de produtos
       </label>
       <div className="flex gap-2 md:col-span-4">
         <Button type="submit" disabled={saving}>

@@ -26,6 +26,7 @@ import {
 import { fallbackTheme, STORE_THEME_KEY } from "@/services/storeTheme";
 import { Button } from "@/components/ui/button";
 import { TemplatePicker } from "@/components/portal/TemplatePicker";
+import { ComparisonFeatureCard } from "@/components/portal/ComparisonFeatureCard";
 
 const MIGRATION = "20261210120000_tema_da_loja.sql";
 const isMissingTable = (error: { code?: string; message?: string } | null) =>
@@ -124,6 +125,7 @@ export function AdminAppearanceSettings() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <TemplatePicker />
+      <ComparisonFeatureCard />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
         <section className="space-y-5 rounded-xl border bg-card p-5 shadow-sm">
           <div className="flex items-start gap-3">

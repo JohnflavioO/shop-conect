@@ -18,6 +18,8 @@ export type Plan = {
   allow_templates: boolean;
   /** O plano inclui o Clube de pontos. */
   allow_loyalty: boolean;
+  /** O plano inclui a comparação de produtos na vitrine. */
+  allow_comparison: boolean;
 };
 
 export const PLANS_KEY = ["central", "plans"] as const;
@@ -31,7 +33,7 @@ export async function fetchPlans(): Promise<Plan[]> {
   const { data, error } = await getSupabase()
     .from("plans")
     .select(
-      "id,name,description,price_monthly,max_products,trial_days,is_active,sort_order,setup_fee,pagarme_plan_id,allow_templates,allow_loyalty",
+      "id,name,description,price_monthly,max_products,trial_days,is_active,sort_order,setup_fee,pagarme_plan_id,allow_templates,allow_loyalty,allow_comparison",
     )
     .order("sort_order")
     .order("price_monthly");
