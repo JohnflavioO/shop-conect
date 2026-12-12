@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { adminStoreId } from "@/lib/currentStore";
 import { Link } from "@tanstack/react-router";
 import { AdminPaymentSettings } from "@/components/portal/AdminPaymentSettings";
+import { AdminShippingSettings } from "@/components/portal/AdminShippingSettings";
 import { AdminUsersSection } from "@/components/portal/AdminUsersSection";
 import { AccountSettings } from "@/components/portal/AccountSettings";
 import { AdminLoyaltySection } from "@/components/portal/AdminLoyaltySection";
@@ -42,7 +43,7 @@ import {
   Share2,
   type LucideIcon,
 } from "lucide-react";
-import { Coins, Gift, Globe } from "lucide-react";
+import { Coins, Gift, Globe, Truck } from "lucide-react";
 import { portalService } from "@/services";
 import { createSupabaseCatalog } from "@/services/supabaseCatalog";
 import { getSupabase } from "@/lib/supabase";
@@ -160,6 +161,13 @@ export const portals = {
         icon: Globe,
         group: "Administração",
         description: "Ligue o endereço da sua loja a um domínio seu, como minhaloja.com.br.",
+      },
+      {
+        slug: "entregas",
+        label: "Entregas",
+        icon: Truck,
+        group: "Administração",
+        description: "Retirada, entrega própria por CEP e prazos da loja.",
       },
       {
         slug: "meios-de-pagamento",
@@ -518,6 +526,7 @@ export function PortalSectionView({ portal, slug }: { portal: PortalKey; slug: s
   const label = section?.label ?? slug;
 
   if (portal === "admin" && slug === "meios-de-pagamento") return <AdminPaymentSettings />;
+  if (portal === "admin" && slug === "entregas") return <AdminShippingSettings />;
   if (portal === "admin" && slug === "dominio") return <AdminDomainSettings />;
   if (portal === "admin" && slug === "usuarios") return <AdminUsersSection />;
   if (portal === "admin" && slug === "permissoes") return <AdminPermissionsSection />;

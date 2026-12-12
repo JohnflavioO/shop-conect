@@ -1383,3 +1383,115 @@ describe("Mercado Pago: renovação de token", () => {
     ).toEqual({ n: 0 });
   });
 });
+
+describe("Entregas por loja (PR Entregas 1)", () => {
+  const BEWE = "00000000-0000-4000-8000-000000000001";
+  let lojaB = "";
+  let lojaC = "";
+  const zone = (name: string, start: string, end: string, active = true) => ({
+    name,
+    cep_start: start,
+    cep_end: end,
+    price: 10,
+    delivery_mode: "next_day",
+    weekdays: [1, 2, 3, 4, 5],
+    active,
+  });
+  const saveLocal = (store: string, zones: object[]) =>
+    one<{ id: string }>(
+      "select public.store_shipping_save_local($1, true, 'Motoboy', 0, null, $2::jsonb, null) as id",
+      [store, JSON.stringify(zones)],
+    ).then((r) => r!.id);
+
+  beforeAll(async () => {
+    lojaB = (await one<{ id: string }>(
+      "insert into public.stores (slug, name) values ('loja-entrega-b', 'Entrega B') returning id",
+    ))!.id;
+    lojaC = (await one<{ id: string }>(
+      "insert into public.stores (slug, name) values ('loja-entrega-c', 'Entrega C') returning id",
+    ))!.id;
+  });
+
+  it("cliente logado e visitante não leem nem gravam entregas", async () => {
+    for (const table of [
+      "store_shipping_settings",
+      "store_shipping_methods",
+      "store_delivery_zones",
+      "store_shipping_audit",
+      "shipping_quote_cache",
+    ]) {
+      await expect(as(CUSTOMER, `select * from public.${table}`), table).rejects.toThrow(/permission denied/);
+      await expect(as("anon", `select * from public.${table}`), table).rejects.toThrow(/permission denied/);
+    }
+    await expect(
+      as(CUSTOMER, "select public.store_shipping_save_local($1, true, 'x', 0, null, '[]'::jsonb, null)", [lojaB]),
+    ).rejects.toThrow(/permission denied/);
+  });
+
+  it("zonas ativas sobrepostas na mesma loja são recusadas; em lojas diferentes, não", async () => {
+    await saveLocal(lojaB, [zone("Centro", "88300000", "88309999"), zone("Norte", "88310000", "88319999")]);
+    await expect(
+      saveLocal(lojaB, [zone("Centro", "88300000", "88309999"), zone("Pega", "88305000", "88312000")]),
+    ).rejects.toThrow(/DELIVERY_ZONE_OVERLAP/);
+    // Nada mudou: as duas zonas antigas continuam.
+    expect((await one<{ n: number }>("select count(*)::int n from public.store_delivery_zones where store_id = $1", [lojaB]))!.n).toBe(2);
+    // Zona desativada pode cobrir a mesma faixa.
+    await saveLocal(lojaB, [zone("Centro", "88300000", "88309999"), zone("Velha", "88300000", "88309999", false)]);
+    // Outra loja usa a mesma faixa sem problema.
+    await saveLocal(lojaC, [zone("Centro C", "88300000", "88309999")]);
+  });
+
+  it("zona não pode apontar para método de outra loja", async () => {
+    const methodB = (await one<{ id: string }>(
+      "select id from public.store_shipping_methods where store_id = $1 and kind = 'local_delivery'",
+      [lojaB],
+    ))!.id;
+    await expect(
+      one(
+        `insert into public.store_delivery_zones (store_id, method_id, name, cep_start, cep_end, price, delivery_mode)
+         values ($1, $2, 'Intrusa', '01000000', '01099999', 5, 'same_day')`,
+        [lojaC, methodB],
+      ),
+    ).rejects.toThrow(/foreign key/);
+  });
+
+  it("retirada: pedido novo sem CPF/placa vale; pedido antigo com os três continua valendo", async () => {
+    const novo = await one<{ id: string }>(
+      `insert into public.orders (store_id, user_id, idempotency_key, total, shipping_provider, pickup_contact_name)
+       values ($1, $2, gen_random_uuid(), 10, 'pickup', 'Maria') returning id`,
+      [lojaB, CUSTOMER],
+    );
+    expect(novo!.id).toBeTruthy();
+    const antigo = await one<{ id: string }>(
+      `insert into public.orders (store_id, user_id, idempotency_key, total, shipping_provider,
+         pickup_contact_name, pickup_contact_cpf, pickup_vehicle_plate)
+       values ($1, $2, gen_random_uuid(), 10, 'pickup', 'João', '12345678901', 'ABC1D23') returning id`,
+      [BEWE, CUSTOMER],
+    );
+    expect(antigo!.id).toBeTruthy();
+    await expect(
+      one(
+        `insert into public.orders (store_id, user_id, idempotency_key, total, shipping_provider, pickup_contact_cpf)
+         values ($1, $2, gen_random_uuid(), 10, 'pickup', '12345678901')`,
+        [lojaB, CUSTOMER],
+      ),
+    ).rejects.toThrow(/orders_pickup_authorization_complete/);
+    await expect(
+      one(
+        `insert into public.orders (store_id, user_id, idempotency_key, total, shipping_provider,
+           pickup_contact_name, pickup_vehicle_plate)
+         values ($1, $2, gen_random_uuid(), 10, 'pickup', 'Ana', 'placa!')`,
+        [lojaB, CUSTOMER],
+      ),
+    ).rejects.toThrow(/orders_pickup_authorization_complete/);
+  });
+
+  it("limite de cotações por chave", async () => {
+    const results: boolean[] = [];
+    for (let i = 0; i < 4; i++)
+      results.push(
+        (await one<{ ok: boolean }>("select public.shipping_quote_allow('t:1', 3, 60) as ok"))!.ok,
+      );
+    expect(results).toEqual([true, true, true, false]);
+  });
+});

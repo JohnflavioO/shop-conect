@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { ArrowRight, CheckCircle2, Coins, LockKeyhole, UserRound } from "lucide-react";
 import {
   Dialog,
@@ -115,8 +115,12 @@ function Checkout() {
       provider: string;
       service: string;
       price: number;
+      kind?: "pickup" | "local_delivery" | "carrier";
       delivery_days: number | null;
+      estimated_date?: string;
       description: string;
+      requires_cpf?: boolean;
+      requires_plate?: boolean;
       quote_token: string;
     }>
   >([]);
@@ -127,10 +131,12 @@ function Checkout() {
     quote_token: string;
   } | null>(null);
   const [pickupAuthorization, setPickupAuthorization] = useState({ name: "", cpf: "", plate: "" });
+  const [shippingNotices, setShippingNotices] = useState<string[]>([]);
   const [shippingProviders, setShippingProviders] = useState<{
     melhor_envio?: string;
     pickup?: string;
   }>({});
+  const loyaltyDiscountRef = useRef(0);
   const shippingMutation = useMutation({
     mutationFn: async () => {
       const sb = getSupabase();
@@ -145,6 +151,7 @@ function Checkout() {
         },
         body: JSON.stringify({
           cep: delivery.cep,
+          discount: loyaltyDiscountRef.current,
           items: sumByProduct(items.map((i) => ({ id: i.slug, qty: i.qty }))).map((i) => ({
             product_id: i.id,
             qty: i.qty,
@@ -155,6 +162,7 @@ function Checkout() {
         options?: typeof shippingOptions;
         products_subtotal?: number;
         providers?: { melhor_envio?: string; pickup?: string };
+        notices?: string[];
         error?: string;
       };
       if (!response.ok) throw new Error(result.error || "Não foi possível calcular o frete.");
@@ -166,6 +174,7 @@ function Checkout() {
         Number.isFinite(result.products_subtotal) ? Number(result.products_subtotal) : null,
       );
       setShippingProviders(result.providers || {});
+      setShippingNotices(result.notices || []);
       setSelectedShipping(null);
     },
   });
@@ -197,6 +206,8 @@ function Checkout() {
   const loyaltyPoints = usePoints && loyaltyQuote ? loyaltyQuote.maxPoints : 0;
   const loyaltyDiscount = usePoints && loyaltyQuote ? loyaltyQuote.maxDiscount : 0;
   const loyaltyRate = loyalty.data?.settings?.points_per_real ?? 0;
+  // Frete grátis / pedido mínimo usam o subtotal já com desconto.
+  loyaltyDiscountRef.current = loyaltyDiscount;
   const m = useMutation({
     mutationFn: async () => {
       const supabase = getSupabase();
@@ -209,37 +220,38 @@ function Checkout() {
       const cleaned = Object.fromEntries(
         Object.entries(delivery).map(([k, v]) => [k, typeof v === "string" ? v.trim() : ""]),
       ) as typeof delivery;
+      if (!selectedShipping)
+        throw new Error("Calcule e selecione o frete antes de continuar para o pagamento.");
+      const pickup = selectedShipping.provider === "pickup";
+      const chosenOption = shippingOptions.find(
+        (option) => option.quote_token === selectedShipping.quote_token,
+      );
+      // Retirada não exige endereço; entrega exige endereço completo e telefone.
       const missing = [
         "name",
         "document",
         "phone",
         "email",
-        "cep",
-        "street",
-        "number",
-        "district",
-        "city",
-        "state",
+        ...(pickup ? [] : ["cep", "street", "number", "district", "city", "state"]),
       ].find((k) => !cleaned[k as keyof typeof cleaned]);
       if (missing)
         throw new Error("Preencha todos os campos obrigatórios de entrega e identificação.");
-      if (!selectedShipping)
-        throw new Error("Calcule e selecione o frete antes de continuar para o pagamento.");
-      const pickup = selectedShipping.provider === "pickup";
       const pickupData = {
         name: pickupAuthorization.name.trim(),
         cpf: pickupAuthorization.cpf.replace(/\D/g, ""),
         plate: pickupAuthorization.plate.trim().toUpperCase(),
       };
+      const needCpf = pickup && chosenOption?.requires_cpf === true;
+      const needPlate = pickup && chosenOption?.requires_plate === true;
+      if (pickup && !pickupData.name)
+        throw new Error("Para retirar o pedido, informe o nome completo de quem vai retirar.");
+      if (needCpf && pickupData.cpf.length !== 11)
+        throw new Error("Para retirar o pedido, informe um CPF válido.");
       if (
-        pickup &&
-        (!pickupData.name ||
-          pickupData.cpf.length !== 11 ||
-          !/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$|^[A-Z]{3}-?[0-9]{4}$/.test(pickupData.plate))
+        needPlate &&
+        !/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$|^[A-Z]{3}-?[0-9]{4}$/.test(pickupData.plate)
       )
-        throw new Error(
-          "Para retirar o pedido, informe nome completo, CPF válido e placa do veículo.",
-        );
+        throw new Error("Para retirar o pedido, informe a placa do veículo.");
       if (!data.session?.user)
         throw new Error(
           "Não foi possível iniciar sua sessão de compra. Entre ou crie uma conta para continuar.",
@@ -264,9 +276,19 @@ function Checkout() {
         cleaned as typeof delivery,
         idempotencyKey,
         selectedShipping,
-        pickup ? pickupData : null,
+        pickup
+          ? {
+              name: pickupData.name,
+              cpf: needCpf ? pickupData.cpf : "",
+              plate: needPlate ? pickupData.plate : "",
+            }
+          : null,
         loyaltyPoints,
       );
+    },
+    // Cotação vencida, carrinho alterado ou opção desativada: cota de novo e mostra o novo preço.
+    onError: (error) => {
+      if ((error as { status?: number }).status === 409 && delivery.cep) shippingMutation.mutate();
     },
     onSuccess: (result) => {
       trackAddPaymentInfo(analyticsItems(), result.total, pricing.currency);
@@ -521,7 +543,7 @@ function Checkout() {
                         </Label>
                         <Input
                           id={key}
-                          required={required}
+                          required={required && selectedShipping?.provider !== "pickup"}
                           maxLength={key === "state" ? 2 : undefined}
                           autoComplete={
                             key === "cep"
@@ -551,7 +573,7 @@ function Checkout() {
                     <div>
                       <h2 className="font-display text-lg font-semibold">Frete e entrega</h2>
                       <p className="text-sm text-muted-foreground">
-                        Calcule o valor para o CEP informado antes de pagar.
+                        Informe o CEP para ver entregas; sem CEP aparece só a retirada.
                       </p>
                     </div>
                     <Button
@@ -561,14 +583,14 @@ function Checkout() {
                       disabled={
                         !profile.data?.authenticated ||
                         shippingMutation.isPending ||
-                        delivery.cep.replace(/[^0-9]/g, "").length !== 8
+                        ![0, 8].includes(delivery.cep.replace(/[^0-9]/g, "").length)
                       }
                       onClick={() => shippingMutation.mutate()}
                     >
                       {!profile.data?.authenticated
                         ? "Entre para consultar o frete"
                         : shippingMutation.isPending
-                          ? "Consultando transportadoras…"
+                          ? "Consultando opções…"
                           : "Consultar opções de frete"}
                     </Button>
                   </div>
@@ -622,21 +644,23 @@ function Checkout() {
                           <span className="min-w-0 flex-1">
                             <span className="block font-semibold">
                               {option.provider === "pickup"
-                                ? "Retirada no local"
-                                : option.service.toLowerCase().includes("package")
-                                  ? "Jadlog — Entrega padrão"
-                                  : option.service.toLowerCase().includes(".com")
-                                    ? "Jadlog — Entrega para e-commerce"
-                                    : option.service.replace(/^\./, "")}
+                                ? option.service || "Retirada no local"
+                                : option.kind === "local_delivery"
+                                  ? option.service
+                                  : `${option.provider} ${option.service.replace(/^\./, "")}`}
                             </span>
                             <span className="mt-0.5 block text-xs text-muted-foreground">
-                              {option.provider === "pickup"
-                                ? "Retirada no local"
-                                : "Transportadora Jadlog"}
+                              {option.description}
                             </span>
-                            {option.delivery_days ? (
+                            {option.estimated_date ? (
                               <span className="mt-1 block text-xs text-muted-foreground">
-                                Prazo estimado: {option.delivery_days} dia(s) útil(eis)
+                                {option.kind === "pickup"
+                                  ? "Pronto para retirar em "
+                                  : "Previsão: "}
+                                {new Date(`${option.estimated_date}T12:00:00`).toLocaleDateString(
+                                  "pt-BR",
+                                  { weekday: "short", day: "2-digit", month: "2-digit" },
+                                )}
                               </span>
                             ) : null}
                           </span>
@@ -737,8 +761,7 @@ function Checkout() {
                     <div className="mt-4 rounded-xl border border-amber-300/70 bg-amber-50/60 p-4 dark:bg-amber-950/20">
                       <h3 className="font-semibold">Autorização de retirada</h3>
                       <p className="mt-1 text-sm text-muted-foreground">
-                        O acesso ao local exige identificação prévia. Informe os dados da pessoa que
-                        fará a retirada e do veículo.
+                        Informe quem vai retirar o pedido.
                       </p>
                       <div className="mt-3 grid gap-3 sm:grid-cols-2">
                         <div className="sm:col-span-2">
@@ -754,44 +777,52 @@ function Checkout() {
                             required
                           />
                         </div>
-                        <div>
-                          <Label htmlFor="pickup-cpf">CPF do responsável</Label>
-                          <Input
-                            id="pickup-cpf"
-                            inputMode="numeric"
-                            maxLength={14}
-                            placeholder="000.000.000-00"
-                            value={pickupAuthorization.cpf}
-                            onChange={(e) =>
-                              setPickupAuthorization((p) => ({
-                                ...p,
-                                cpf: e.target.value.replace(/\D/g, "").slice(0, 11),
-                              }))
-                            }
-                            className="mt-1"
-                            required
-                          />
-                        </div>
-                        <div>
-                          <Label htmlFor="pickup-plate">Placa do veículo</Label>
-                          <Input
-                            id="pickup-plate"
-                            maxLength={7}
-                            placeholder="ABC1D23"
-                            value={pickupAuthorization.plate}
-                            onChange={(e) =>
-                              setPickupAuthorization((p) => ({
-                                ...p,
-                                plate: e.target.value
-                                  .toUpperCase()
-                                  .replace(/[^A-Z0-9]/g, "")
-                                  .slice(0, 7),
-                              }))
-                            }
-                            className="mt-1"
-                            required
-                          />
-                        </div>
+                        {shippingOptions.find(
+                          (o) => o.quote_token === selectedShipping?.quote_token,
+                        )?.requires_cpf && (
+                          <div>
+                            <Label htmlFor="pickup-cpf">CPF do responsável</Label>
+                            <Input
+                              id="pickup-cpf"
+                              inputMode="numeric"
+                              maxLength={14}
+                              placeholder="000.000.000-00"
+                              value={pickupAuthorization.cpf}
+                              onChange={(e) =>
+                                setPickupAuthorization((p) => ({
+                                  ...p,
+                                  cpf: e.target.value.replace(/\D/g, "").slice(0, 11),
+                                }))
+                              }
+                              className="mt-1"
+                              required
+                            />
+                          </div>
+                        )}
+                        {shippingOptions.find(
+                          (o) => o.quote_token === selectedShipping?.quote_token,
+                        )?.requires_plate && (
+                          <div>
+                            <Label htmlFor="pickup-plate">Placa do veículo</Label>
+                            <Input
+                              id="pickup-plate"
+                              maxLength={7}
+                              placeholder="ABC1D23"
+                              value={pickupAuthorization.plate}
+                              onChange={(e) =>
+                                setPickupAuthorization((p) => ({
+                                  ...p,
+                                  plate: e.target.value
+                                    .toUpperCase()
+                                    .replace(/[^A-Z0-9]/g, "")
+                                    .slice(0, 7),
+                                }))
+                              }
+                              className="mt-1"
+                              required
+                            />
+                          </div>
+                        )}
                       </div>
                       <p className="mt-3 text-xs text-muted-foreground">
                         Esses dados serão enviados à equipe do local de retirada para autorização de
@@ -799,23 +830,13 @@ function Checkout() {
                       </p>
                     </div>
                   )}
-                  {shippingMutation.isSuccess && (
-                    <div className="mt-4 rounded-lg bg-muted/50 p-3 text-sm">
-                      <p className="font-medium">Disponibilidade dos transportadores</p>
-                      <p className="mt-1 text-muted-foreground">
-                        Melhor Envio:{" "}
-                        {shippingProviders.melhor_envio === "ready"
-                          ? "consultado"
-                          : "não conectado"}{" "}
-                        · Retirada:{" "}
-                        {shippingProviders.pickup === "ready" ? "disponível" : "indisponível"}
-                      </p>
-                      {shippingOptions.every((option) => option.provider === "pickup") && (
-                        <p className="mt-2 text-destructive">
-                          Nenhuma transportadora retornou cotação. A retirada está disponível, mas o
-                          envio para endereço ainda não pode ser selecionado.
+                  {shippingMutation.isSuccess && shippingNotices.length > 0 && (
+                    <div className="mt-4 space-y-1 rounded-lg bg-muted/50 p-3 text-sm">
+                      {shippingNotices.map((notice) => (
+                        <p key={notice} className="text-muted-foreground">
+                          {notice}
                         </p>
-                      )}
+                      ))}
                     </div>
                   )}
                   {!shippingOptions.length && !shippingMutation.isPending && (

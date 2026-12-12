@@ -1,11 +1,17 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
-import { createHmac, timingSafeEqual } from "node:crypto";
 import { checkoutFor, type CheckoutProvider } from "@/server/payments/checkout-provider";
 import { paymentPlatformEnv } from "@/server/payments/infinitepay-config";
 import { resolveCheckoutAccount } from "@/server/payments/storeConnections";
 import { sumByProduct } from "@/lib/quoteItems";
 import { loyaltyError } from "@/lib/loyalty";
+import {
+  checkClosingOption,
+  loadStoreShipping,
+  readQuote,
+  shippingSnapshot,
+  type StoreShipping,
+} from "@/server/shipping/storeShipping";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const clean = (value: unknown, max = 200) =>
@@ -93,7 +99,7 @@ export const Route = createFileRoute("/api/orders")({
             { error: "Selecione uma modalidade de frete calculada antes de pagar." },
             { status: 400 },
           );
-        const isPickup = selectedShipping?.provider === "pickup";
+        const isPickup = selectedShipping.provider === "pickup";
         const pickupAuthorization = {
           name: clean(body?.pickup_authorization?.name, 120),
           cpf: clean(body?.pickup_authorization?.cpf, 20).replace(/\D/g, ""),
@@ -101,68 +107,48 @@ export const Route = createFileRoute("/api/orders")({
             .toUpperCase()
             .replace(/[^A-Z0-9]/g, ""),
         };
-        if (
-          isPickup &&
-          (!pickupAuthorization.name ||
-            pickupAuthorization.cpf.length !== 11 ||
-            !/^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$|^[A-Z]{3}[0-9]{4}$/.test(pickupAuthorization.plate))
-        ) {
+        if (isPickup && !pickupAuthorization.name)
           return Response.json(
-            {
-              error:
-                "Para retirada no local, informe nome completo, CPF válido e placa do veículo.",
-            },
+            { error: "Para retirada, informe o nome completo de quem vai retirar." },
             { status: 400 },
           );
-        }
         if (!isPickup && body?.pickup_authorization)
           return Response.json(
-            {
-              error: "Dados de autorização de retirada não se aplicam a envio por transportadora.",
-            },
+            { error: "Dados de retirada não se aplicam a esta forma de entrega." },
             { status: 400 },
           );
-        const quoteParts = selectedShipping.quote_token.split(".");
-        const [quotePayload, quoteSignature] = quoteParts;
-        if (quoteParts.length !== 2 || !quotePayload || !quoteSignature)
-          return Response.json({ error: "Cotação inválida. Calcule novamente." }, { status: 400 });
-        const quoteSecret = process.env["SHIPPING_QUOTE_SECRET"] || serviceRoleKey;
-        const expected = Buffer.from(
-          createHmac("sha256", quoteSecret).update(quotePayload).digest("base64url"),
+        // Assinatura confere aqui; loja, preço, carrinho e validade conferem depois.
+        const quote = readQuote(
+          selectedShipping.quote_token,
+          process.env["SHIPPING_QUOTE_SECRET"] || serviceRoleKey,
         );
-        const supplied = Buffer.from(quoteSignature);
-        if (expected.length !== supplied.length || !timingSafeEqual(expected, supplied))
-          return Response.json({ error: "Cotação inválida. Calcule novamente." }, { status: 400 });
-        let quote: ShippingQuote;
-        try {
-          quote = JSON.parse(
-            Buffer.from(quotePayload, "base64url").toString("utf8"),
-          ) as ShippingQuote;
-        } catch {
-          return Response.json({ error: "Cotação inválida." }, { status: 400 });
-        }
+        if (
+          !quote ||
+          quote.provider !== selectedShipping.provider ||
+          quote.service !== selectedShipping.service
+        )
+          return Response.json(
+            { error: "Cotação inválida. Calcule o frete de novo.", code: "quote_invalid" },
+            { status: 400 },
+          );
         // A cotação é por produto: cores do mesmo produto somam.
         const requested = sumByProduct(
           items.map((item) => ({ id: String(item.product_id), qty: Number(item.qty) })),
         );
-        const quoted = Array.isArray(quote.items)
-          ? (quote.items as QuoteItem[])
-              .map((item) => ({ id: item.id, qty: item.qty }))
-              .sort((a, b) => a.id.localeCompare(b.id))
-          : [];
         const cep = clean(body?.address?.cep, 12).replace(/[^0-9]/g, "");
+        // Entrega (própria ou transportadora) exige endereço completo; retirada não.
         if (
-          quote.exp < Date.now() ||
-          quote.cep !== cep ||
-          quote.provider !== selectedShipping.provider ||
-          quote.service !== selectedShipping.service ||
-          JSON.stringify(requested) !== JSON.stringify(quoted) ||
-          !Number.isFinite(quote.price) ||
-          quote.price < 0
+          !isPickup &&
+          (cep.length !== 8 ||
+            !clean(body?.address?.street) ||
+            !clean(body?.address?.number) ||
+            !clean(body?.address?.district) ||
+            !clean(body?.address?.city) ||
+            clean(body?.address?.state).length !== 2)
         )
           return Response.json(
-            { error: "Cotação expirada ou diferente do carrinho. Calcule novamente." },
-            { status: 409 },
+            { error: "Para entrega, informe o endereço completo com CEP." },
+            { status: 400 },
           );
         const idempotencyKey =
           typeof body?.idempotency_key === "string" && UUID.test(body.idempotency_key)
@@ -181,6 +167,33 @@ export const Route = createFileRoute("/api/orders")({
         const storeId = (firstProduct as { store_id?: string } | null)?.store_id ?? "";
         if (!storeId)
           return Response.json({ error: "Revise os produtos do carrinho." }, { status: 400 });
+        // Entregas da LOJA: CPF e placa na retirada só quando a loja exige.
+        let shippingConfig: StoreShipping;
+        try {
+          shippingConfig = await loadStoreShipping(db, storeId);
+        } catch {
+          return Response.json(
+            { error: "Entregas indisponíveis no momento. Tente de novo em instantes." },
+            { status: 503 },
+          );
+        }
+        if (isPickup) {
+          const { pickupRequireCpf, pickupRequirePlate } = shippingConfig.settings;
+          const cpfOk = /^[0-9]{11}$/.test(pickupAuthorization.cpf);
+          const plateOk = /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$|^[A-Z]{3}[0-9]{4}$/.test(
+            pickupAuthorization.plate,
+          );
+          if ((pickupRequireCpf && !cpfOk) || (pickupAuthorization.cpf && !cpfOk))
+            return Response.json(
+              { error: "Para retirada, informe um CPF válido de quem vai retirar." },
+              { status: 400 },
+            );
+          if ((pickupRequirePlate && !plateOk) || (pickupAuthorization.plate && !plateOk))
+            return Response.json(
+              { error: "Para retirada, informe a placa do veículo." },
+              { status: 400 },
+            );
+        }
         let payment: CheckoutProvider;
         try {
           const resolved = await resolveCheckoutAccount(db, storeId);
@@ -277,10 +290,25 @@ export const Route = createFileRoute("/api/orders")({
             { error: "O carrinho tem produtos de outra loja. Revise o carrinho." },
             { status: 409 },
           );
-        const shippingAmount = Number(quote.price.toFixed(2));
-        const updatedTotal = Number(
-          (Number(order.total) - Number(order.shipping_amount ?? 0) + shippingAmount).toFixed(2),
+        // Subtotal dos produtos já com desconto, antes do frete.
+        const subtotalAfterDiscount = Number(
+          (Number(order.total) - Number(order.shipping_amount ?? 0)).toFixed(2),
         );
+        const closing = checkClosingOption({
+          token: quote,
+          storeId,
+          cep,
+          items: requested,
+          config: shippingConfig,
+          subtotal: subtotalAfterDiscount,
+        });
+        if (!closing.ok)
+          return Response.json(
+            { error: closing.error, code: closing.code, price: closing.price },
+            { status: closing.status },
+          );
+        const shippingAmount = Number(closing.trustedPrice.toFixed(2));
+        const updatedTotal = Number((subtotalAfterDiscount + shippingAmount).toFixed(2));
         const { data: savedShipping, error: shippingSaveError } = await db
           .from("orders")
           .update({
@@ -288,6 +316,13 @@ export const Route = createFileRoute("/api/orders")({
             shipping_provider: quote.provider,
             shipping_service: quote.service,
             shipping_quote_token: selectedShipping.quote_token,
+            shipping_method_id: closing.option.methodId,
+            shipping_snapshot: shippingSnapshot({
+              option: closing.option,
+              config: shippingConfig,
+              originCep: shippingConfig.settings.originCep,
+              destinationCep: cep,
+            }),
             total: updatedTotal,
             provider_checkout_url: null,
             payment_link_created_at: null,
@@ -398,8 +433,8 @@ export const Route = createFileRoute("/api/orders")({
             shipping_city: address.city,
             shipping_state: address.state,
             pickup_contact_name: isPickup ? pickupAuthorization.name : null,
-            pickup_contact_cpf: isPickup ? pickupAuthorization.cpf : null,
-            pickup_vehicle_plate: isPickup ? pickupAuthorization.plate : null,
+            pickup_contact_cpf: isPickup ? pickupAuthorization.cpf || null : null,
+            pickup_vehicle_plate: isPickup ? pickupAuthorization.plate || null : null,
           })
           .eq("id", order.id)
           .eq("user_id", auth.user.id);
@@ -465,14 +500,3 @@ export const Route = createFileRoute("/api/orders")({
     },
   },
 });
-
-/** Cotação de frete assinada (HMAC) devolvida pelo cálculo de frete. */
-type QuoteItem = { id: string; qty: number };
-type ShippingQuote = {
-  items?: unknown;
-  exp: number;
-  cep: string;
-  provider: string;
-  service: string;
-  price: number;
-};
