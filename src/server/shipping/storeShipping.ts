@@ -294,7 +294,7 @@ export async function quoteStore(input: {
       const products = prepared.products;
       const quoter = input.carrierQuoter;
       const result = await Promise.allSettled([
-        withTimeout(input.carrierTimeoutMs ?? 8000, (signal) =>
+        withTimeout(input.carrierTimeoutMs ?? 15000, (signal) =>
           quoter({ originCep: origin, destinationCep: input.cep, products, signal }),
         ),
       ]);
@@ -329,6 +329,10 @@ export async function quoteStore(input: {
         });
       } else {
         carriers = "unavailable";
+        console.error(
+          "carrier quote failed",
+          first.reason instanceof Error ? first.reason.message : String(first.reason),
+        );
         notices.push({
           code: "carrier_unavailable",
           message: "As transportadoras não responderam agora. As outras opções seguem disponíveis.",

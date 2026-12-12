@@ -16,7 +16,7 @@ Separado dos PRs de pagamento.
   - Retirada aparece mesmo sem CEP; carrinho com produtos de lojas diferentes é recusado.
   - Limite de 30 cotações por minuto por loja e IP.
   - Cotação de transportadora igual é reaproveitada por 10 minutos.
-  - Transportadora fora do ar ou lenta (tempo limite de 8 s) não derruba as outras opções.
+  - Transportadora fora do ar ou lenta (tempo limite de 15 s) não derruba as outras opções.
 - Fechamento do pedido:
   - Retirada e entrega própria: o servidor recalcula e o preço precisa bater exato.
   - Transportadora: token assinado amarrado à loja, opção, serviço, CEP, carrinho, preço e validade de 15 minutos.
