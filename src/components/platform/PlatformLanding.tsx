@@ -1,16 +1,13 @@
 import {
   ArrowRight,
   BadgePercent,
-  BarChart3,
   Check,
   CreditCard,
-  Gift,
   Globe,
   LayoutDashboard,
   MessageCircle,
   Palette,
   Package,
-  ShoppingBag,
   Sparkles,
   Truck,
   type LucideIcon,
@@ -39,8 +36,8 @@ const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
   },
   {
     icon: Truck,
-    title: "Frete calculado",
-    text: "O cliente informa o CEP e vê o valor e o prazo de entrega antes de pagar.",
+    title: "Retirada na loja",
+    text: "O cliente escolhe retirar o pedido na loja e vê quando ele fica pronto, antes de pagar.",
   },
   {
     icon: Package,
@@ -51,11 +48,6 @@ const FEATURES: { icon: LucideIcon; title: string; text: string }[] = [
     icon: BadgePercent,
     title: "Cupons e promoções",
     text: "Descontos por produto, por categoria ou por código, com período definido.",
-  },
-  {
-    icon: Gift,
-    title: "Programa de pontos",
-    text: "Cliente acumula pontos a cada compra e troca por desconto na próxima.",
   },
   {
     icon: Palette,
@@ -169,7 +161,7 @@ function Hero() {
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_top,black,transparent_70%)]"
       />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-14 px-6 lg:grid-cols-[1.05fr_1fr]">
+      <div className="relative mx-auto max-w-3xl px-6">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-400/10 px-3 py-1 text-xs font-semibold text-emerald-300">
             <Sparkles className="size-3.5" /> Plataforma de lojas virtuais
@@ -178,7 +170,7 @@ function Hero() {
             Sua loja online, pronta para <span className="text-emerald-400">vender</span>.
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-slate-300">
-            Catálogo, Pix e cartão, frete calculado e um painel completo para cuidar de tudo. Você
+            Catálogo, Pix e cartão, retirada na loja e um painel completo para cuidar de tudo. Você
             foca nos produtos; a {PLATFORM_NAME} cuida da loja.
           </p>
           <div className="mt-9 flex flex-wrap gap-3">
@@ -203,95 +195,8 @@ function Hero() {
             ))}
           </ul>
         </div>
-        <DashboardMock />
       </div>
     </section>
-  );
-}
-
-/** Ilustração do painel feita com HTML (sem imagem). */
-function DashboardMock() {
-  const bars = [38, 52, 44, 68, 58, 80, 72, 92, 76, 88, 70, 96];
-  return (
-    <div aria-hidden="true" className="relative">
-      <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-3 shadow-2xl backdrop-blur">
-        <div className="rounded-xl bg-white p-5 text-slate-900">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <LayoutDashboard className="size-4 text-emerald-600" />
-              <span className="text-sm font-semibold">Visão geral da loja</span>
-            </div>
-            <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
-              Loja no ar
-            </span>
-          </div>
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            {[
-              { label: "Vendas", value: "R$ 12.480", tone: "text-emerald-600" },
-              { label: "Pedidos", value: "86", tone: "text-sky-600" },
-              { label: "Produtos", value: "142", tone: "text-violet-600" },
-            ].map((m) => (
-              <div key={m.label} className="rounded-lg border border-slate-100 p-3">
-                <p className="text-[11px] text-slate-500">{m.label}</p>
-                <p className={`mt-1 text-base font-bold ${m.tone}`}>{m.value}</p>
-              </div>
-            ))}
-          </div>
-          <div className="mt-4 rounded-lg border border-slate-100 p-3">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-500">
-              <BarChart3 className="size-3.5" /> Vendas dos últimos 12 dias
-            </div>
-            <div className="mt-3 flex h-24 items-end gap-1.5">
-              {bars.map((h, i) => (
-                <span
-                  key={i}
-                  className="flex-1 rounded-t bg-gradient-to-t from-emerald-500 to-emerald-300"
-                  style={{ height: `${h}%` }}
-                />
-              ))}
-            </div>
-          </div>
-          <div className="mt-4 space-y-2">
-            {[
-              {
-                name: "Pedido #A1F3 · Pix",
-                status: "Pago",
-                tone: "bg-emerald-50 text-emerald-700",
-              },
-              {
-                name: "Pedido #B7C2 · Cartão",
-                status: "Pago",
-                tone: "bg-emerald-50 text-emerald-700",
-              },
-              {
-                name: "Pedido #C9D0 · Pix",
-                status: "Aguardando",
-                tone: "bg-amber-50 text-amber-700",
-              },
-            ].map((o) => (
-              <div
-                key={o.name}
-                className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs"
-              >
-                <span className="font-medium text-slate-700">{o.name}</span>
-                <span className={`rounded-full px-2 py-0.5 font-semibold ${o.tone}`}>
-                  {o.status}
-                </span>
-              </div>
-            ))}
-          </div>
-        </div>
-      </div>
-      <div className="absolute -bottom-6 -left-6 hidden items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-900 shadow-xl sm:flex">
-        <span className="flex size-9 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
-          <ShoppingBag className="size-4" />
-        </span>
-        <div>
-          <p className="text-xs text-slate-500">Nova venda</p>
-          <p className="text-sm font-bold">R$ 189,90 · Pix</p>
-        </div>
-      </div>
-    </div>
   );
 }
 
