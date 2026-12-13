@@ -49,9 +49,11 @@ import { Route as ApiAdminDomainRouteImport } from './routes/api/admin/domain'
 import { Route as ApiAdminEntregasRouteImport } from './routes/api/admin/entregas'
 import { Route as ApiAdminLoyaltyRouteImport } from './routes/api/admin/loyalty'
 import { Route as ApiAdminPaymentSettingsRouteImport } from './routes/api/admin/payment-settings'
+import { Route as ApiAdminSuporteChatRouteImport } from './routes/api/admin/suporte-chat'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin/users'
 import { Route as ApiCentralCobrancaRouteImport } from './routes/api/central/cobranca'
 import { Route as ApiCentralPagamentoBeweRouteImport } from './routes/api/central/pagamento-bewe'
+import { Route as ApiCentralSuporteRouteImport } from './routes/api/central/suporte'
 import { Route as ApiOrdersOrderIdRouteImport } from './routes/api/orders/$orderId'
 import { Route as ApiPublicComparacaoRouteImport } from './routes/api/public/comparacao'
 import { Route as ApiPublicInfinitepayConfirmRouteImport } from './routes/api/public/infinitepay-confirm'
@@ -267,6 +269,11 @@ const ApiAdminPaymentSettingsRoute = ApiAdminPaymentSettingsRouteImport.update({
   path: '/api/admin/payment-settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminSuporteChatRoute = ApiAdminSuporteChatRouteImport.update({
+  id: '/api/admin/suporte-chat',
+  path: '/api/admin/suporte-chat',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
   id: '/api/admin/users',
   path: '/api/admin/users',
@@ -280,6 +287,11 @@ const ApiCentralCobrancaRoute = ApiCentralCobrancaRouteImport.update({
 const ApiCentralPagamentoBeweRoute = ApiCentralPagamentoBeweRouteImport.update({
   id: '/api/central/pagamento-bewe',
   path: '/api/central/pagamento-bewe',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCentralSuporteRoute = ApiCentralSuporteRouteImport.update({
+  id: '/api/central/suporte',
+  path: '/api/central/suporte',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiOrdersOrderIdRoute = ApiOrdersOrderIdRouteImport.update({
@@ -403,9 +415,11 @@ export interface FileRoutesByFullPath {
   '/api/admin/entregas': typeof ApiAdminEntregasRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
+  '/api/admin/suporte-chat': typeof ApiAdminSuporteChatRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
   '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
+  '/api/central/suporte': typeof ApiCentralSuporteRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/comparacao': typeof ApiPublicComparacaoRoute
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
@@ -460,9 +474,11 @@ export interface FileRoutesByTo {
   '/api/admin/entregas': typeof ApiAdminEntregasRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
+  '/api/admin/suporte-chat': typeof ApiAdminSuporteChatRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
   '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
+  '/api/central/suporte': typeof ApiCentralSuporteRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/comparacao': typeof ApiPublicComparacaoRoute
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
@@ -520,9 +536,11 @@ export interface FileRoutesById {
   '/api/admin/entregas': typeof ApiAdminEntregasRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
+  '/api/admin/suporte-chat': typeof ApiAdminSuporteChatRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
   '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
+  '/api/central/suporte': typeof ApiCentralSuporteRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/comparacao': typeof ApiPublicComparacaoRoute
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
@@ -581,9 +599,11 @@ export interface FileRouteTypes {
     | '/api/admin/entregas'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
+    | '/api/admin/suporte-chat'
     | '/api/admin/users'
     | '/api/central/cobranca'
     | '/api/central/pagamento-bewe'
+    | '/api/central/suporte'
     | '/api/orders/$orderId'
     | '/api/public/comparacao'
     | '/api/public/infinitepay-confirm'
@@ -638,9 +658,11 @@ export interface FileRouteTypes {
     | '/api/admin/entregas'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
+    | '/api/admin/suporte-chat'
     | '/api/admin/users'
     | '/api/central/cobranca'
     | '/api/central/pagamento-bewe'
+    | '/api/central/suporte'
     | '/api/orders/$orderId'
     | '/api/public/comparacao'
     | '/api/public/infinitepay-confirm'
@@ -697,9 +719,11 @@ export interface FileRouteTypes {
     | '/api/admin/entregas'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
+    | '/api/admin/suporte-chat'
     | '/api/admin/users'
     | '/api/central/cobranca'
     | '/api/central/pagamento-bewe'
+    | '/api/central/suporte'
     | '/api/orders/$orderId'
     | '/api/public/comparacao'
     | '/api/public/infinitepay-confirm'
@@ -749,9 +773,11 @@ export interface RootRouteChildren {
   ApiAdminEntregasRoute: typeof ApiAdminEntregasRoute
   ApiAdminLoyaltyRoute: typeof ApiAdminLoyaltyRoute
   ApiAdminPaymentSettingsRoute: typeof ApiAdminPaymentSettingsRoute
+  ApiAdminSuporteChatRoute: typeof ApiAdminSuporteChatRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
   ApiCentralCobrancaRoute: typeof ApiCentralCobrancaRoute
   ApiCentralPagamentoBeweRoute: typeof ApiCentralPagamentoBeweRoute
+  ApiCentralSuporteRoute: typeof ApiCentralSuporteRoute
   ApiPublicComparacaoRoute: typeof ApiPublicComparacaoRoute
   ApiPublicInfinitepayConfirmRoute: typeof ApiPublicInfinitepayConfirmRoute
   ApiPublicInfinitepayHealthRoute: typeof ApiPublicInfinitepayHealthRoute
@@ -1046,6 +1072,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminPaymentSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/suporte-chat': {
+      id: '/api/admin/suporte-chat'
+      path: '/api/admin/suporte-chat'
+      fullPath: '/api/admin/suporte-chat'
+      preLoaderRoute: typeof ApiAdminSuporteChatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/users': {
       id: '/api/admin/users'
       path: '/api/admin/users'
@@ -1065,6 +1098,13 @@ declare module '@tanstack/react-router' {
       path: '/api/central/pagamento-bewe'
       fullPath: '/api/central/pagamento-bewe'
       preLoaderRoute: typeof ApiCentralPagamentoBeweRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/central/suporte': {
+      id: '/api/central/suporte'
+      path: '/api/central/suporte'
+      fullPath: '/api/central/suporte'
+      preLoaderRoute: typeof ApiCentralSuporteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/orders/$orderId': {
@@ -1262,9 +1302,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminEntregasRoute: ApiAdminEntregasRoute,
   ApiAdminLoyaltyRoute: ApiAdminLoyaltyRoute,
   ApiAdminPaymentSettingsRoute: ApiAdminPaymentSettingsRoute,
+  ApiAdminSuporteChatRoute: ApiAdminSuporteChatRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
   ApiCentralCobrancaRoute: ApiCentralCobrancaRoute,
   ApiCentralPagamentoBeweRoute: ApiCentralPagamentoBeweRoute,
+  ApiCentralSuporteRoute: ApiCentralSuporteRoute,
   ApiPublicComparacaoRoute: ApiPublicComparacaoRoute,
   ApiPublicInfinitepayConfirmRoute: ApiPublicInfinitepayConfirmRoute,
   ApiPublicInfinitepayHealthRoute: ApiPublicInfinitepayHealthRoute,
