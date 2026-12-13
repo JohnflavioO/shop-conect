@@ -17,43 +17,49 @@ export const currentHost = createIsomorphicFn()
   .client(() => window.location.host);
 
 const CACHE_MS = 5 * 60_000;
-const storeByHost = new Map<string, { id: Promise<string>; at: number }>();
+const storeByHost = new Map<string, { id: Promise<string | null>; at: number }>();
 
-async function lookupStore(host: string): Promise<string> {
-  try {
-    const { data, error } = await getSupabase().rpc("storefront_store_id", { p_host: host });
-    // Sem a migração 20261217120000 a função não existe: a loja é a Bewê.
-    if (error || typeof data !== "string") return BEWE_STORE_ID;
-    return data;
-  } catch {
-    return BEWE_STORE_ID;
+/** Endereço sem loja: nenhuma loja é a padrão do sistema. */
+export class StoreNotFoundError extends Error {
+  constructor(host: string) {
+    super(`Nenhuma loja neste endereço (${host || "sem endereço"}).`);
+    this.name = "StoreNotFoundError";
   }
 }
 
+async function lookupStore(host: string): Promise<string | null> {
+  const { data, error } = await getSupabase().rpc("storefront_store_id", { p_host: host });
+  if (error) throw error;
+  return typeof data === "string" ? data : null;
+}
+
 /**
- * Loja que o visitante está vendo, pelo endereço (domínio verificado da loja).
- * Endereço desconhecido (localhost, prévias da Vercel, domínio atual) abre a Bewê.
+ * Loja do endereço aberto (domínio próprio verificado ou <slug>.shopconect.com.br), ou null.
+ * Sem fallback: endereço desconhecido não abre loja nenhuma.
  */
-export function currentStoreId(): Promise<string> {
+export function resolveStoreId(): Promise<string | null> {
   const host = (currentHost() ?? "").toLowerCase();
-  if (!host || !isSupabaseConfigured()) return Promise.resolve(BEWE_STORE_ID);
+  if (!host || !isSupabaseConfigured()) return Promise.resolve(null);
   const cached = storeByHost.get(host);
   if (cached && Date.now() - cached.at < CACHE_MS) return cached.id;
   const id = lookupStore(host);
+  id.catch(() => storeByHost.delete(host));
   storeByHost.set(host, { id, at: Date.now() });
   return id;
 }
 
-/**
- * Loja que o usuário logado administra no painel, ou null se ele não administra nenhuma.
- * Sem a migração 20261217120000, quem é admin (regra antiga) administra a Bewê.
- */
+/** Loja que o visitante está vendo. Falha (não troca de loja) quando o endereço não tem loja. */
+export async function currentStoreId(): Promise<string> {
+  const id = await resolveStoreId();
+  if (!id) throw new StoreNotFoundError(currentHost() ?? "");
+  return id;
+}
+
+/** Loja que o usuário logado administra no painel, ou null se ele não administra nenhuma. */
 export async function myAdminStoreId(): Promise<string | null> {
-  const sb = getSupabase();
-  const { data, error } = await sb.rpc("my_admin_store_id");
-  if (!error) return typeof data === "string" ? data : null;
-  const legacy = await sb.rpc("has_role", { _role: "admin" });
-  return legacy.data === true ? BEWE_STORE_ID : null;
+  const { data, error } = await getSupabase().rpc("my_admin_store_id");
+  if (error) throw error;
+  return typeof data === "string" ? data : null;
 }
 
 const adminStoreByUser = new Map<string, Promise<string>>();

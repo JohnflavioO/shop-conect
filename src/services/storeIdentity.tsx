@@ -63,7 +63,15 @@ async function featuresOf(
 
 /** Lê a loja do endereço aberto. Qualquer falha cai num nome genérico (nunca na Bewê). */
 export async function fetchStoreIdentity(): Promise<StoreIdentity> {
-  if (!isSupabaseConfigured()) return BEWE;
+  if (!isSupabaseConfigured())
+    return {
+      id: "",
+      name: "Loja",
+      isBewe: false,
+      template: "classico",
+      loyalty: false,
+      comparison: false,
+    };
   const id = await currentStoreId();
   const features = await featuresOf(id);
   if (id === BEWE_STORE_ID) return { ...BEWE, ...features };

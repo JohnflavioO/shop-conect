@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { allowedOnPlatform, onPlatformHost, PLATFORM_ALIASES } from "@/lib/platformHost";
+import {
+  allowedOnPlatform,
+  onPlatformHost,
+  PLATFORM_ALIASES,
+  routeForHost,
+} from "@/lib/platformHost";
+import { currentHost, resolveStoreId } from "@/lib/currentStore";
 import {
   Outlet,
   Link,
@@ -101,20 +107,25 @@ function ErrorComponent({ error, reset }: ErrorComponentProps) {
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: (ctx) => {
-    const loaded = ctx.loaderData as { platform?: boolean; store?: StoreIdentity } | undefined;
+    const loaded = ctx.loaderData as
+      { platform?: boolean; noStore?: boolean; store?: StoreIdentity } | undefined;
     const platform = loaded?.platform === true;
     const store = loaded?.store;
-    const bewe = !store || store.isBewe;
+    // Só a loja Bewê recebe a marca da Bewê; sem loja, é a Shopconect.
+    const bewe = store?.isBewe === true;
+    const name = store?.name || "Shopconect";
     return {
       meta: [
         { charSet: "utf-8" },
         { name: "viewport", content: "width=device-width, initial-scale=1" },
-        { title: bewe ? "Bewê Acessórios" : store.name },
+        { title: bewe ? "Bewê Acessórios" : name },
         {
           name: "description",
           content: bewe
             ? "Bewê Acessórios: acessórios com estilo, compra segura e entrega para todo o Brasil."
-            : `${store.name}: compra segura e entrega para todo o Brasil.`,
+            : store
+              ? `${name}: compra segura e entrega para todo o Brasil.`
+              : "Shopconect: plataforma de lojas virtuais.",
         },
         { name: "theme-color", content: platform ? "#0b1220" : bewe ? "#3b2a20" : "#111827" },
       ],
@@ -152,6 +163,9 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       if (!allowedOnPlatform(location.pathname)) throw redirect({ to: "/" });
       return { platform: true };
     }
+    // Endereço que não é de loja nenhuma: aviso claro, nunca a vitrine de um cliente.
+    const route = await routeForHost(currentHost() ?? "", () => resolveStoreId());
+    if (route.kind === "no-store") return { platform: false, noStore: true };
     const [store] = await Promise.all([
       context.queryClient.ensureQueryData({
         queryKey: STORE_IDENTITY_KEY,
@@ -228,14 +242,17 @@ function StoreThemeStyle() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  const platform = (Route.useLoaderData() as { platform?: boolean } | undefined)?.platform === true;
+  const loaded = Route.useLoaderData() as { platform?: boolean; noStore?: boolean } | undefined;
+  const platform = loaded?.platform === true;
   const navigationStatus = useRouterState({ select: (state) => state.status });
   const isNavigating = navigationStatus === "pending";
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      {platform ? (
+      {loaded?.noStore ? (
+        <NoStoreHere />
+      ) : platform ? (
         <>
           <Outlet />
           <Toaster />
@@ -255,5 +272,26 @@ function RootComponent() {
         </>
       )}
     </QueryClientProvider>
+  );
+}
+
+/** Endereço sem loja cadastrada: não abre nenhuma vitrine. */
+function NoStoreHere() {
+  return (
+    <main className="platform-ui flex min-h-screen items-center justify-center bg-white px-5 text-[#0b1220]">
+      <div className="max-w-md">
+        <h1 className="text-2xl font-bold tracking-tight">Nenhuma loja neste endereço</h1>
+        <p className="mt-3 text-slate-600">
+          Este endereço não está ligado a nenhuma loja da Shopconect. Confira o endereço digitado ou
+          fale com a loja que você procura.
+        </p>
+        <a
+          href="https://www.shopconect.com.br"
+          className="mt-6 inline-flex h-11 items-center rounded-md bg-[#1fcf96] px-5 font-semibold text-[#0b1220]"
+        >
+          Ir para a Shopconect
+        </a>
+      </div>
+    </main>
   );
 }

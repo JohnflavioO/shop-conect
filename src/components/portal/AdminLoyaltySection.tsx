@@ -27,7 +27,6 @@ import {
   type LoyaltySettings,
 } from "@/lib/loyalty";
 import { toCsv } from "@/lib/csv";
-import { BEWE_STORE_ID } from "@/lib/currentStore";
 import { LOYALTY_LOCKED_TEXT, useMyStoreFeatures, useMyStorePlan } from "@/lib/myStorePlan";
 import { Lock } from "lucide-react";
 
@@ -145,8 +144,7 @@ export function LoyaltyLocked() {
 function LoyaltyContent() {
   const [tab, setTab] = useState<Tab>("overview");
   const plan = useMyStorePlan();
-  // Sem a atualização do banco (null) o painel é o da Bewê, como antes.
-  const name = loyaltyNameFor(plan.data === null ? BEWE_STORE_ID : plan.data?.store_id);
+  const name = loyaltyNameFor(plan.data?.store_id);
   const overview = useQuery({
     queryKey: ["admin", "loyalty"],
     queryFn: () => api<Overview>("GET"),

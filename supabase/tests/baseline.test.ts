@@ -1615,3 +1615,25 @@ describe("Comparação de produtos por plano e liberações por loja", () => {
     );
   });
 });
+
+describe("loja pelo endereço, sem loja padrão", () => {
+  const BEWE = "00000000-0000-4000-8000-000000000001";
+  const store = async (host: string) =>
+    (await one<{ id: string | null }>("select public.storefront_store_id($1) as id", [host]))!.id;
+  it("bewe.shopconect.com.br abre a Bewê pelo slug", async () => {
+    expect(await store("bewe.shopconect.com.br")).toBe(BEWE);
+  });
+  it("domínio desconhecido, prévia da Vercel e endereço vazio não abrem loja nenhuma", async () => {
+    for (const h of [
+      "dominio-desconhecido.com",
+      "shop-conect-git-x-studio.vercel.app",
+      "naoexiste.shopconect.com.br",
+      "",
+    ])
+      expect(await store(h)).toBeNull();
+  });
+  it("vendas recentes sem loja não mostram as da Bewê", async () => {
+    const rows = await db.query("select * from public.get_storefront_recent_sales(null)");
+    expect(rows.rows).toEqual([]);
+  });
+});
