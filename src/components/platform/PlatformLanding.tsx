@@ -14,15 +14,29 @@ import { TEMPLATES, TemplatePreviewCard } from "@/components/platform/TemplatePr
 export const PROVEN = {
   storePayments: false,
   loyalty: false,
-  comparison: false,
+  comparison: true,
   localDelivery: false,
   carriers: false,
 } as const;
 
 /** Planos ativos da Central, carregados no servidor (a tabela não desloca a página). */
 export const LANDING_PLANS_KEY = ["platform", "landing-plans"] as const;
-export const fetchLandingPlans = async () =>
-  (await fetchPlans()).filter((p) => p.is_active && p.price_monthly > 0);
+const PLANS_CACHE = "shopconect:planos";
+/** Planos ativos da Central. Se a busca falhar, usa os últimos dados válidos deste navegador. */
+export const fetchLandingPlans = async (): Promise<Plan[]> => {
+  try {
+    const list = (await fetchPlans()).filter((p) => p.is_active && p.price_monthly > 0);
+    if (list.length === 0) throw new Error("Nenhum plano ativo na Central.");
+    if (typeof window !== "undefined") localStorage.setItem(PLANS_CACHE, JSON.stringify(list));
+    return list;
+  } catch (error) {
+    if (typeof window !== "undefined") {
+      const saved = localStorage.getItem(PLANS_CACHE);
+      if (saved) return JSON.parse(saved) as Plan[];
+    }
+    throw error;
+  }
+};
 
 const NAV = [
   { href: "#recursos", label: "Recursos" },
@@ -53,9 +67,20 @@ export function PlatformLanding() {
     queryKey: LANDING_PLANS_KEY,
     queryFn: fetchLandingPlans,
     staleTime: 5 * 60_000,
+    // Uma nova tentativa e, se falhar, o aviso com "Tentar de novo" (nunca some em silêncio).
+    retry: 1,
+    retryDelay: 1000,
   });
   const list = plans.data ?? [];
-  const trialDays = Math.max(0, ...list.map((p) => p.trial_days));
+  const plansState = {
+    loading: plans.isPending,
+    // Qualquer falha sem dados guardados mostra o aviso (não espera o fim das novas tentativas).
+    failed: !plans.data && (plans.isError || plans.failureCount > 0),
+    retrying: plans.isFetching,
+    retry: () => void plans.refetch(),
+  };
+  // null = ainda sem dados da Central: os textos falam do teste sem citar o número de dias.
+  const trialDays = list.length ? Math.max(0, ...list.map((p) => p.trial_days)) : null;
   return (
     <div className="platform-ui min-h-screen bg-white text-[#0b1220] antialiased">
       <Header />
@@ -63,7 +88,7 @@ export function PlatformLanding() {
         <Hero trialDays={trialDays} />
         <Templates plans={list} />
         <Resources />
-        <Pricing plans={list} />
+        <Pricing plans={list} state={plansState} />
         <ClientLine />
         <Setup plans={list} />
         <Faq plans={list} trialDays={trialDays} />
@@ -151,7 +176,7 @@ function Header() {
   );
 }
 
-function Hero({ trialDays }: { trialDays: number }) {
+function Hero({ trialDays }: { trialDays: number | null }) {
   return (
     <section className="border-b border-slate-200">
       <div className="mx-auto max-w-6xl px-5 py-12 md:py-20">
@@ -164,11 +189,18 @@ function Hero({ trialDays }: { trialDays: number }) {
         <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
           <PrimaryButton />
           <p className="min-h-5 text-sm text-slate-600">
-            {trialDays > 0 && (
+            {trialDays === null ? (
               <>
-                <strong className="font-semibold text-[#0b1220]">{trialDays} dias grátis</strong>,
-                sem cartão no cadastro
+                <strong className="font-semibold text-[#0b1220]">Teste grátis</strong>, sem cartão
+                no cadastro
               </>
+            ) : (
+              trialDays > 0 && (
+                <>
+                  <strong className="font-semibold text-[#0b1220]">{trialDays} dias grátis</strong>,
+                  sem cartão no cadastro
+                </>
+              )
             )}
           </p>
         </div>
@@ -219,6 +251,7 @@ const GROUPS: { title: string; lead: string; items: string[] }[] = [
       "Catálogo com fotos, variações e estoque",
       "Busca, categorias e favoritos",
       "Cupons de desconto",
+      ...(PROVEN.comparison ? ["Comparação de produtos lado a lado (Venda+)"] : []),
       ...(PROVEN.storePayments ? ["Pix e cartão pela conta do lojista"] : []),
     ],
   },
@@ -236,7 +269,11 @@ const GROUPS: { title: string; lead: string; items: string[] }[] = [
   {
     title: "Gerir",
     lead: "Tudo num painel só, no computador ou no celular.",
-    items: ["Logo, cores e banners da loja", "Endereço .shopconect.com.br ou domínio próprio"],
+    items: [
+      "Logo, cores e banners da loja",
+      "Três templates de vitrine",
+      "Endereço .shopconect.com.br ou domínio próprio",
+    ],
   },
 ];
 
@@ -278,23 +315,26 @@ const ROWS: Row[] = [
   { label: "Mensalidade", value: (p) => `${brl(p.price_monthly)}/mês` },
   { label: "Produtos", value: (p) => (p.max_products ? `até ${p.max_products}` : "sem limite") },
   {
-    label: "Template da vitrine",
-    value: (p) => (p.allow_templates ? "Clássico, Moderno ou Minimalista" : "Clássico"),
+    label: "Templates da vitrine",
+    value: (p) => (p.allow_templates ? "Clássico, Moderno e Minimalista" : "Clássico"),
   },
-  { label: "Endereço .shopconect.com.br", value: () => true },
-  { label: "Domínio próprio", value: () => true },
-  ...(PROVEN.loyalty ? [{ label: "Clube de pontos", value: (p: Plan) => p.allow_loyalty }] : []),
   ...(PROVEN.comparison
     ? [{ label: "Comparação de produtos", value: (p: Plan) => p.allow_comparison }]
     : []),
-  {
-    label: "Teste grátis",
-    value: (p) => (p.trial_days > 0 ? `${p.trial_days} dias, sem cartão` : false),
-  },
+  ...(PROVEN.loyalty ? [{ label: "Clube de pontos", value: (p: Plan) => p.allow_loyalty }] : []),
+  { label: "Suporte com IA no chat", value: (p) => p.support_ai },
+  { label: "Suporte humano no chat", value: (p) => p.support_human_chat },
+  { label: "Endereço .shopconect.com.br", value: () => true },
+  { label: "Domínio próprio", value: () => true },
   {
     label: "Implantação assistida (opcional)",
     value: (p) => (p.setup_fee > 0 ? `${brl(p.setup_fee)}, até 2x no cartão` : false),
   },
+  {
+    label: "Teste grátis",
+    value: (p) => (p.trial_days > 0 ? `${p.trial_days} dias, sem cartão` : false),
+  },
+  { label: "Cancelamento", value: () => "Quando quiser, sem multa" },
 ];
 
 function Cell({ v }: { v: string | boolean }) {
@@ -305,8 +345,14 @@ function Cell({ v }: { v: string | boolean }) {
   return <span>{v}</span>;
 }
 
-function Pricing({ plans }: { plans: Plan[] }) {
-  if (plans.length === 0) return null;
+type PlansState = { loading: boolean; failed: boolean; retrying: boolean; retry: () => void };
+
+/** O plano em destaque: o mais completo (maior mensalidade). */
+const featuredId = (plans: Plan[]) =>
+  plans.reduce<Plan | null>((a, p) => (!a || p.price_monthly > a.price_monthly ? p : a), null)?.id;
+
+function Pricing({ plans, state }: { plans: Plan[]; state: PlansState }) {
+  const featured = featuredId(plans);
   return (
     <section id="planos" className="scroll-mt-16 border-b border-slate-200 bg-slate-50">
       <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
@@ -316,63 +362,144 @@ function Pricing({ plans }: { plans: Plan[] }) {
         <p className="mt-3 max-w-2xl text-slate-600">
           Sem fidelidade e sem porcentagem sobre as suas vendas. Troque de plano quando precisar.
         </p>
-        <div className="-mx-5 mt-10 overflow-x-auto px-5">
-          <table className="w-full min-w-[520px] border-collapse text-left text-[15px]">
-            <thead>
-              <tr className="border-b-2 border-[#0b1220]">
-                <th scope="col" className="w-2/5 py-4 pr-4">
-                  <span className="sr-only">Recurso</span>
-                </th>
-                {plans.map((p) => (
-                  <th key={p.id} scope="col" className="px-4 py-4 align-bottom">
-                    <span className="block text-lg font-bold">{p.name}</span>
-                    {p.description && (
-                      <span className="mt-1 block text-sm font-normal leading-snug text-slate-600">
-                        {p.description}
-                      </span>
-                    )}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {ROWS.map((r) => (
-                <tr key={r.label} className="border-b border-slate-200">
-                  <th scope="row" className="py-3.5 pr-4 font-normal text-slate-600">
-                    {r.label}
+        {plans.length === 0 ? (
+          <div className="mt-10 flex min-h-[360px] flex-col items-start justify-center rounded-md border border-slate-300 bg-white p-8">
+            {state.failed ? (
+              <>
+                <p className="text-lg font-semibold">Não conseguimos carregar os planos agora.</p>
+                <p className="mt-2 text-slate-600">
+                  Verifique a sua conexão e tente de novo, ou fale com suporte@shopconect.com.br.
+                </p>
+                <button
+                  type="button"
+                  onClick={state.retry}
+                  disabled={state.retrying}
+                  className="mt-6 inline-flex h-11 items-center rounded-md bg-[#0b1220] px-5 font-semibold text-white"
+                >
+                  {state.retrying ? "Tentando…" : "Tentar de novo"}
+                </button>
+              </>
+            ) : (
+              <p className="text-slate-600" role="status">
+                Carregando os planos…
+              </p>
+            )}
+          </div>
+        ) : (
+          <>
+            {/* Celular: um cartão por plano, com o comparativo completo em cada um. */}
+            <div className="mt-10 grid gap-5 md:hidden">
+              {plans.map((p) => (
+                <article
+                  key={p.id}
+                  className={`rounded-md border bg-white p-5 ${p.id === featured ? "border-2 border-[#0b1220]" : "border-slate-300"}`}
+                >
+                  {p.id === featured && (
+                    <p className="text-xs font-semibold uppercase tracking-wide text-[#0a7d57]">
+                      Mais completo
+                    </p>
+                  )}
+                  <h3 className="mt-1 text-xl font-bold">{p.name}</h3>
+                  <p className="mt-1 text-2xl font-bold tabular-nums">
+                    {brl(p.price_monthly)}
+                    <span className="text-base font-normal text-slate-600">/mês</span>
+                  </p>
+                  <dl className="mt-4 divide-y divide-slate-200 border-t border-slate-200 text-[15px]">
+                    {ROWS.slice(1).map((r) => (
+                      <div key={r.label} className="flex items-center justify-between gap-4 py-2.5">
+                        <dt className="text-slate-600">{r.label}</dt>
+                        <dd className="text-right font-medium">
+                          <Cell v={r.value(p)} />
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <PlanCta plan={p} featured={p.id === featured} />
+                </article>
+              ))}
+            </div>
+            {/* Computador: tabela lado a lado. */}
+            <table className="mt-10 hidden w-full border-collapse text-left text-[15px] md:table">
+              <thead>
+                <tr>
+                  <th scope="col" className="w-2/5 border-b-2 border-[#0b1220] py-4 pr-4">
+                    <span className="sr-only">Recurso</span>
                   </th>
                   {plans.map((p) => (
-                    <td key={p.id} className="px-4 py-3.5 font-medium tabular-nums">
-                      <Cell v={r.value(p)} />
+                    <th
+                      key={p.id}
+                      scope="col"
+                      className={`border-b-2 border-[#0b1220] px-5 py-4 align-bottom ${p.id === featured ? "border-x-2 border-t-2 bg-white" : ""}`}
+                    >
+                      {p.id === featured && (
+                        <span className="block text-xs font-semibold uppercase tracking-wide text-[#0a7d57]">
+                          Mais completo
+                        </span>
+                      )}
+                      <span className="block text-lg font-bold">{p.name}</span>
+                      {p.description && (
+                        <span className="mt-1 block text-sm font-normal leading-snug text-slate-600">
+                          {p.description}
+                        </span>
+                      )}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {ROWS.map((r) => (
+                  <tr key={r.label} className="border-b border-slate-200">
+                    <th scope="row" className="py-3.5 pr-4 font-normal text-slate-600">
+                      {r.label}
+                    </th>
+                    {plans.map((p) => (
+                      <td
+                        key={p.id}
+                        className={`px-5 py-3.5 font-medium tabular-nums ${p.id === featured ? "border-x-2 border-[#0b1220] bg-white" : ""}`}
+                      >
+                        <Cell v={r.value(p)} />
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+                <tr>
+                  <td />
+                  {plans.map((p) => (
+                    <td
+                      key={p.id}
+                      className={`px-5 pb-6 pt-2 ${p.id === featured ? "border-x-2 border-b-2 border-[#0b1220] bg-white" : ""}`}
+                    >
+                      <PlanCta plan={p} featured={p.id === featured} />
                     </td>
                   ))}
                 </tr>
-              ))}
-              <tr>
-                <td />
-                {plans.map((p) => (
-                  <td key={p.id} className="px-4 pt-6">
-                    <a
-                      href="/criar-loja"
-                      aria-label={`Começar com o plano ${p.name}`}
-                      className="text-sm font-semibold text-[#0a7d57] underline-offset-4 hover:underline"
-                    >
-                      Começar com o {p.name}
-                    </a>
-                  </td>
-                ))}
-              </tr>
-            </tbody>
-          </table>
-        </div>
+              </tbody>
+            </table>
+          </>
+        )}
       </div>
     </section>
   );
 }
 
+function PlanCta({ plan, featured }: { plan: Plan; featured: boolean }) {
+  return (
+    <a
+      href="/criar-loja"
+      aria-label={`Começar com o plano ${plan.name}`}
+      className={`mt-5 inline-flex h-11 w-full items-center justify-center rounded-md px-4 text-sm font-semibold ${
+        featured
+          ? "bg-[#1fcf96] text-[#0b1220] hover:bg-[#19b884]"
+          : "border border-[#0b1220] text-[#0b1220] hover:bg-slate-100"
+      }`}
+    >
+      Começar com o {plan.name}
+    </a>
+  );
+}
+
 function Setup({ plans }: { plans: Plan[] }) {
   const fee = plans.find((p) => p.setup_fee > 0)?.setup_fee;
-  if (!fee) return null;
   return (
     <section id="implantacao" className="scroll-mt-16 border-b border-slate-200">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 md:grid-cols-12">
@@ -387,7 +514,9 @@ function Setup({ plans }: { plans: Plan[] }) {
         <dl className="grid gap-x-8 gap-y-5 text-[15px] md:col-span-7 md:grid-cols-2">
           <div className="border-t border-slate-200 pt-4">
             <dt className="text-slate-500">Valor</dt>
-            <dd className="mt-1 text-2xl font-bold tabular-nums">{brl(fee)}</dd>
+            <dd className="mt-1 text-2xl font-bold tabular-nums">
+              {fee ? brl(fee) : "Na tabela de planos"}
+            </dd>
             <dd className="text-sm text-slate-600">pagamento único, em até 2x no cartão</dd>
           </div>
           <div className="border-t border-slate-200 pt-4">
@@ -403,7 +532,7 @@ function Setup({ plans }: { plans: Plan[] }) {
   );
 }
 
-function Faq({ plans, trialDays }: { plans: Plan[]; trialDays: number }) {
+function Faq({ plans, trialDays }: { plans: Plan[]; trialDays: number | null }) {
   const limits = plans
     .map((p) => `${p.name}: ${p.max_products ? `até ${p.max_products} produtos` : "sem limite"}`)
     .join("; ");
@@ -425,8 +554,8 @@ function Faq({ plans, trialDays }: { plans: Plan[]; trialDays: number }) {
     {
       q: "Como funciona o teste grátis?",
       a:
-        trialDays > 0
-          ? `São ${trialDays} dias, sem cartão no cadastro. Ao fim do teste, a loja precisa de um plano ativo para continuar no ar; os produtos cadastrados ficam guardados.`
+        trialDays === null || trialDays > 0
+          ? `São ${trialDays ?? "alguns"} dias, sem cartão no cadastro. Ao fim do teste, a loja precisa de um plano ativo para continuar no ar; os produtos cadastrados ficam guardados.`
           : "O plano começa no cadastro.",
     },
     { q: "Posso cancelar quando quiser?", a: "Sim, sem multa e sem fidelidade." },
@@ -464,15 +593,15 @@ function Faq({ plans, trialDays }: { plans: Plan[]; trialDays: number }) {
   );
 }
 
-function FinalCta({ trialDays }: { trialDays: number }) {
+function FinalCta({ trialDays }: { trialDays: number | null }) {
   return (
     <section className="bg-[#0b1220] text-white">
       <div className="mx-auto flex max-w-6xl flex-col gap-6 border-t border-white/10 px-5 py-14 md:flex-row md:items-center md:justify-between">
         <h2 className="text-[26px] font-bold leading-tight tracking-tight">
           Monte sua loja no seu ritmo.
-          {trialDays > 0 && (
+          {(trialDays === null || trialDays > 0) && (
             <span className="mt-1 block text-base font-normal text-slate-300">
-              {trialDays} dias grátis, sem cartão.
+              {trialDays ? `${trialDays} dias grátis` : "Teste grátis"}, sem cartão.
             </span>
           )}
         </h2>

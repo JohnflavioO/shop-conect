@@ -72,7 +72,10 @@ export function CentralPlans() {
             <p className="mt-1 text-xs text-muted-foreground">
               Templates: {plan.allow_templates ? "escolha livre" : "padrão"} · Clube de pontos:{" "}
               {plan.allow_loyalty ? "incluído" : "não incluído"} · Comparação de produtos:{" "}
-              {plan.allow_comparison ? "incluída" : "não incluída"}
+              {plan.allow_comparison ? "incluída" : "não incluída"} · Suporte:{" "}
+              {[plan.support_ai && "IA", plan.support_human_chat && "humano no chat"]
+                .filter(Boolean)
+                .join(" e ") || "e-mail"}
             </p>
             <p className="mt-1 text-xs text-muted-foreground">
               {plan.setup_fee > 0
@@ -115,6 +118,8 @@ function PlanForm({
   const [allowTemplates, setAllowTemplates] = useState(plan?.allow_templates ?? false);
   const [allowLoyalty, setAllowLoyalty] = useState(plan?.allow_loyalty ?? false);
   const [allowComparison, setAllowComparison] = useState(plan?.allow_comparison ?? false);
+  const [supportAi, setSupportAi] = useState(plan?.support_ai ?? true);
+  const [supportHuman, setSupportHuman] = useState(plan?.support_human_chat ?? false);
   const [saving, setSaving] = useState(false);
 
   const submit = async (event: FormEvent) => {
@@ -144,6 +149,8 @@ function PlanForm({
       allow_templates: allowTemplates,
       allow_loyalty: allowLoyalty,
       allow_comparison: allowComparison,
+      support_ai: supportAi,
+      support_human_chat: supportHuman,
       // Preço novo: o plano precisa ser publicado de novo na Stone (quem já assinou fica no antigo).
       ...(plan && plan.price_monthly !== priceValue ? { pagarme_plan_id: null } : {}),
     };
@@ -250,6 +257,22 @@ function PlanForm({
           onChange={(e) => setAllowComparison(e.target.checked)}
         />
         Comparação de produtos
+      </label>
+      <label className="flex items-center gap-2 text-sm font-medium md:col-span-2">
+        <input
+          type="checkbox"
+          checked={supportAi}
+          onChange={(e) => setSupportAi(e.target.checked)}
+        />
+        Suporte com IA no chat
+      </label>
+      <label className="flex items-center gap-2 text-sm font-medium md:col-span-2">
+        <input
+          type="checkbox"
+          checked={supportHuman}
+          onChange={(e) => setSupportHuman(e.target.checked)}
+        />
+        Suporte humano no chat
       </label>
       <div className="flex gap-2 md:col-span-4">
         <Button type="submit" disabled={saving}>
