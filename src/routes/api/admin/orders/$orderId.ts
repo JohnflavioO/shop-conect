@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { BEWE_STORE_ID } from "@/lib/currentStore";
 import { createClient } from "@supabase/supabase-js";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -38,13 +37,9 @@ async function authorize(request: Request) {
     return {
       response: Response.json({ error: "Sessão inválida ou expirada." }, { status: 401 }),
     } as const;
-  // Loja que o usuário administra (sem a migração 20261217120000: admin antigo = Bewê).
+  // Loja que o usuário administra; sem loja, sem acesso (nenhuma loja padrão).
   const mine = await userClient.rpc("my_admin_store_id");
-  let store: string | null = typeof mine.data === "string" ? mine.data : null;
-  if (mine.error) {
-    const legacy = await userClient.rpc("has_role", { _role: "admin" });
-    store = legacy.data === true ? BEWE_STORE_ID : null;
-  }
+  const store: string | null = !mine.error && typeof mine.data === "string" ? mine.data : null;
   if (!store)
     return {
       response: Response.json({ error: "Acesso restrito ao administrador." }, { status: 403 }),

@@ -1,6 +1,9 @@
 import { describe, it, expect, vi } from "vitest";
 import { fromSupabase, createSupabaseCatalog, type SbProductRow } from "./supabaseCatalog";
 
+// Os testes leem o catálogo de uma loja fixa (o endereço de teste não tem loja).
+vi.mock("@/lib/currentStore", () => ({ currentStoreId: async () => "loja-teste" }));
+
 const row: SbProductRow = {
   id: "p1",
   name: "Moving Head",

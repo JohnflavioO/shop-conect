@@ -22,10 +22,16 @@ export function platformHosts(): string[] {
   return [...DEFAULT_PLATFORM_HOSTS, ...extra];
 }
 
+/**
+ * Endereço da plataforma: os oficiais, as versões de teste da Vercel (*.vercel.app) e o
+ * computador local. Loja só abre no endereço dela (subdomínio ou domínio próprio).
+ */
 export function isPlatformHost(host: string): boolean {
   const clean = host.trim().toLowerCase().replace(/\.$/, "");
+  const name = clean.split(":")[0] ?? "";
   const hosts = platformHosts();
-  return hosts.includes(clean) || hosts.includes(clean.split(":")[0] ?? "");
+  if (hosts.includes(clean) || hosts.includes(name)) return true;
+  return name === "localhost" || name === "127.0.0.1" || name.endsWith(".vercel.app");
 }
 
 /** O visitante abriu um endereço da plataforma (e não o site de uma loja)? */
@@ -77,4 +83,17 @@ export function panelMovesToPlatform(host: string): boolean {
   const name = host.trim().toLowerCase().split(":")[0] ?? "";
   if (!name || isPlatformHost(host)) return false;
   return !(name === "localhost" || name === "127.0.0.1" || name.endsWith(".vercel.app"));
+}
+
+/**
+ * O que um endereço abre: a plataforma, a loja daquele endereço ou um aviso de que não há
+ * loja. `findStore` devolve a loja do endereço (ou null); nunca há loja padrão.
+ */
+export async function routeForHost(
+  host: string,
+  findStore: (host: string) => Promise<string | null>,
+): Promise<{ kind: "platform" } | { kind: "store"; storeId: string } | { kind: "no-store" }> {
+  if (isPlatformHost(host)) return { kind: "platform" };
+  const storeId = await findStore(host);
+  return storeId ? { kind: "store", storeId } : { kind: "no-store" };
 }

@@ -10,7 +10,7 @@ export const Route = createFileRoute("/lgpd-cookies")({
     ],
   }),
   component: () => (
-    <LegalPage title="LGPD e cookies" updated="12/12/2026">
+    <LegalPage title="LGPD e cookies" updated="12 de dezembro de 2026">
       <h2>O que fica guardado no seu navegador</h2>
       <ul>
         <li>Sessão de login, para você continuar conectado ao painel ou à sua conta na loja.</li>

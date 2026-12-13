@@ -10,7 +10,7 @@ export const Route = createFileRoute("/termos")({
     ],
   }),
   component: () => (
-    <LegalPage title="Termos de uso" updated="12/12/2026">
+    <LegalPage title="Termos de uso" updated="12 de dezembro de 2026">
       <p>
         Estes termos valem para quem cria e mantém uma loja na Shopconect (o lojista). A plataforma
         é desenvolvida e operada pela {COMPANY.group.name}, CNPJ {COMPANY.cnpj}, {COMPANY.city}.

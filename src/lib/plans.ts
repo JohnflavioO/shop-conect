@@ -20,6 +20,10 @@ export type Plan = {
   allow_loyalty: boolean;
   /** O plano inclui a comparação de produtos na vitrine. */
   allow_comparison: boolean;
+  /** Suporte com IA no chat. */
+  support_ai: boolean;
+  /** Suporte humano no chat. */
+  support_human_chat: boolean;
 };
 
 export const PLANS_KEY = ["central", "plans"] as const;
@@ -32,9 +36,8 @@ export const brl = (value: number) =>
 export async function fetchPlans(): Promise<Plan[]> {
   const { data, error } = await getSupabase()
     .from("plans")
-    .select(
-      "id,name,description,price_monthly,max_products,trial_days,is_active,sort_order,setup_fee,pagarme_plan_id,allow_templates,allow_loyalty,allow_comparison",
-    )
+    // Todas as colunas: uma coluna nova ainda não criada no banco não derruba a lista.
+    .select("*")
     .order("sort_order")
     .order("price_monthly");
   if (error)
@@ -43,10 +46,15 @@ export async function fetchPlans(): Promise<Plan[]> {
         ? `Rode a atualização ${MIGRATION} no Supabase antes.`
         : error.message,
     );
-  return ((data ?? []) as Plan[]).map((p) => ({
-    ...p,
+  return ((data ?? []) as Partial<Plan>[]).map((p) => ({
+    ...(p as Plan),
     price_monthly: Number(p.price_monthly),
     setup_fee: Number(p.setup_fee ?? 0),
+    allow_templates: p.allow_templates === true,
+    allow_loyalty: p.allow_loyalty === true,
+    allow_comparison: p.allow_comparison === true,
+    support_ai: p.support_ai !== false,
+    support_human_chat: p.support_human_chat === true,
   }));
 }
 

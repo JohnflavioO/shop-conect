@@ -62,7 +62,15 @@ async function featuresOf(
 
 /** Lê a loja do endereço aberto. Qualquer falha cai num nome genérico (nunca na Bewê). */
 export async function fetchStoreIdentity(): Promise<StoreIdentity> {
-  if (!isSupabaseConfigured()) return BEWE;
+  if (!isSupabaseConfigured())
+    return {
+      id: "",
+      name: "Loja",
+      isBewe: false,
+      template: "classico",
+      loyalty: false,
+      comparison: false,
+    };
   const id = await currentStoreId();
   const features = await featuresOf(id);
   if (id === BEWE_STORE_ID) return { ...BEWE, ...features };
@@ -87,16 +95,15 @@ export function useStoreIdentity(): StoreIdentity {
     queryFn: fetchStoreIdentity,
     staleTime: 5 * 60_000,
   });
-  return (
-    data ?? {
-      id: "",
-      name: "",
-      isBewe: false,
-      template: "classico",
-      loyalty: false,
-      comparison: false,
-    }
-  );
+  const identity = data ?? {
+    id: "",
+    name: "",
+    isBewe: false,
+    template: "classico" as Template,
+    loyalty: false,
+    comparison: false,
+  };
+  return identity;
 }
 
 /** Nome da loja para os títulos das páginas (a raiz devolve a identidade no loader). */

@@ -19,17 +19,15 @@ const PUBLIC_SETTINGS = [
   "grace_days",
   "expiry_months",
 ] as const;
-const BEWE_STORE_ID = "00000000-0000-4000-8000-000000000001";
-
-/** Loja do endereço da requisição (endereço desconhecido = Bewê). */
-async function requestStoreId(db: SupabaseClient, request: Request): Promise<string> {
+/** Loja do endereço da requisição, ou null (endereço sem loja: nenhuma loja padrão). */
+async function requestStoreId(db: SupabaseClient, request: Request): Promise<string | null> {
   const host = (
     request.headers.get("x-forwarded-host") ??
     request.headers.get("host") ??
     ""
   ).toLowerCase();
   const found = await db.rpc("storefront_store_id", { p_host: host });
-  return typeof found.data === "string" ? found.data : BEWE_STORE_ID;
+  return typeof found.data === "string" ? found.data : null;
 }
 
 /** A loja tem o Clube de pontos no plano? */
@@ -62,6 +60,8 @@ export const Route = createFileRoute("/api/loyalty")({
           auth: { persistSession: false, autoRefreshToken: false },
         });
         const storeId = await requestStoreId(db, request);
+        if (!storeId)
+          return Response.json({ error: "Nenhuma loja neste endereço." }, { status: 404 });
         // Sem linha da loja no banco, a função devolve o Clube desligado com as regras padrão.
         const settings = await db.rpc("loyalty_store_settings", { p_store: storeId }).maybeSingle();
         if (settings.error)

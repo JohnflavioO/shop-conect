@@ -215,9 +215,15 @@ export function CreateStore() {
       <form onSubmit={submit} className="space-y-6 rounded-2xl bg-white p-6 shadow-xl md:p-8">
         <fieldset className="space-y-3">
           <legend className="text-sm font-semibold text-slate-900">1. Plano</legend>
-          {plans.isLoading && <p className="text-sm text-slate-500">Carregando planos…</p>}
+          {/* Espaço reservado: a lista de planos não empurra o formulário ao chegar. */}
+          {plans.isLoading && (
+            <div aria-busy="true" className="grid min-h-[132px] gap-3 sm:grid-cols-2">
+              <span className="rounded-xl border-2 border-slate-100 bg-slate-50" />
+              <span className="rounded-xl border-2 border-slate-100 bg-slate-50" />
+            </div>
+          )}
           {(plans.error || (plans.data && activePlans.length === 0)) && (
-            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+            <p className="rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm text-slate-700">
               O cadastro de lojas ainda não está aberto. Volte em breve.
             </p>
           )}
@@ -299,7 +305,7 @@ export function CreateStore() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="store-slug">Endereço da loja</Label>
-            <div className="flex items-center rounded-lg border border-input bg-white pr-3 focus-within:ring-2 focus-within:ring-emerald-500">
+            <div className="flex items-center rounded-lg border border-input bg-white pr-3 focus-within:ring-2 focus-within:ring-[#0a7d57]">
               <Input
                 id="store-slug"
                 value={slug}
@@ -545,7 +551,7 @@ function ConfirmEmail({ email }: { email: string }) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="platform-site min-h-screen bg-[#0b1220] px-4 py-10 antialiased">
+    <div className="platform-site platform-ui min-h-screen bg-[#0b1220] px-4 py-10 antialiased">
       <div className="mx-auto max-w-2xl">
         <div className="mb-8 flex items-center justify-between">
           <Link to="/">

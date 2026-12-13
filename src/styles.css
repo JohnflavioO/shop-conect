@@ -398,3 +398,75 @@
   font-weight: 300;
   letter-spacing: 0;
 }
+
+/* Páginas da plataforma Shopconect: cinzas frios derivados do azul-marinho, nunca a cor de
+   uma loja cliente. Cor de cliente só aparece dentro de captura real. */
+.platform-ui {
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #64748b;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #0b1220;
+  /* Tokens de componente (borda, campos, textos auxiliares) também frios. */
+  --background: #ffffff;
+  --foreground: #0b1220;
+  --card: #ffffff;
+  --card-foreground: #0b1220;
+  --popover: #ffffff;
+  --popover-foreground: #0b1220;
+  --primary: #0b1220;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0b1220;
+  --muted: #f1f5f9;
+  --muted-foreground: #475569;
+  --accent: #e2e8f0;
+  --accent-foreground: #0b1220;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #0a7d57;
+  --graphite: #0b1220;
+  --graphite-soft: #1e293b;
+  --graphite-foreground: #ffffff;
+  --graphite-muted: #94a3b8;
+  --brand: #0a7d57;
+  --brand-strong: #0a7d57;
+  --brand-light: #94a3b8;
+  --brand-soft: #f1f5f9;
+  --brand-foreground: #ffffff;
+  --sand: #e2e8f0;
+  /* O tema resolve --color-* na raiz; repetidos aqui para valerem no escopo frio. */
+  --color-background: #ffffff;
+  --color-foreground: #0b1220;
+  --color-card: #ffffff;
+  --color-card-foreground: #0b1220;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #0b1220;
+  --color-primary: #0b1220;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #f1f5f9;
+  --color-secondary-foreground: #0b1220;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #475569;
+  --color-accent: #e2e8f0;
+  --color-accent-foreground: #0b1220;
+  --color-border: #e2e8f0;
+  --color-input: #cbd5e1;
+  --color-ring: #0a7d57;
+  --color-graphite: #0b1220;
+  --color-graphite-soft: #1e293b;
+  --color-graphite-foreground: #ffffff;
+  --color-graphite-muted: #94a3b8;
+  --color-brand: #0a7d57;
+  --color-brand-strong: #0a7d57;
+  --color-brand-light: #94a3b8;
+  --color-brand-soft: #f1f5f9;
+  --color-brand-foreground: #ffffff;
+  --color-sand: #e2e8f0;
+}

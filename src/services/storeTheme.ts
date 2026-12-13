@@ -13,8 +13,8 @@ export const STORE_THEME_KEY = ["store-theme"] as const;
  * padrão: a vitrine nunca deixa de abrir por causa do tema.
  */
 export async function fetchStoreTheme(): Promise<StoreTheme> {
-  if (!isSupabaseConfigured()) return DEFAULT_THEME;
-  let storeId = BEWE_STORE_ID;
+  if (!isSupabaseConfigured()) return NEUTRAL_THEME;
+  let storeId = "";
   try {
     storeId = await currentStoreId();
     const { data, error } = await getSupabase()

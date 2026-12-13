@@ -77,8 +77,8 @@ export function PortalLayout({
   const myPlan = useMyStorePlan();
   const siteUrl = useStoreSiteUrl();
   const alert = planAlert(myPlan.data);
-  // Sem a atualização do banco (null) o painel segue com a marca da Bewê, como antes.
-  const isBewe = !myPlan.data || myPlan.data.store_id === BEWE_STORE_ID;
+  // Marca da Bewê só no painel da própria Bewê (sem plano lido: marca neutra).
+  const isBewe = myPlan.data?.store_id === BEWE_STORE_ID;
   const features = useMyStoreFeatures();
   // Clube de pontos só aparece para a loja cujo plano inclui.
   // Na Bewê o Clube mantém o nome da marca (Bewê Pontos); nas outras lojas, "Clube de pontos".

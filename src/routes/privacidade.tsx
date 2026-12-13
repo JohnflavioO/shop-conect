@@ -10,7 +10,7 @@ export const Route = createFileRoute("/privacidade")({
     ],
   }),
   component: () => (
-    <LegalPage title="Política de privacidade" updated="12/12/2026">
+    <LegalPage title="Política de privacidade" updated="12 de dezembro de 2026">
       <p>
         Esta política explica quais dados pessoais passam pela Shopconect, para quê e quem responde
         por eles. A plataforma é operada pela {COMPANY.group.name}, CNPJ {COMPANY.cnpj}.
