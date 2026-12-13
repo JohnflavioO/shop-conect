@@ -67,7 +67,21 @@ export function CentralSupport() {
   };
 
   if (q.isPending) return <p className="text-sm text-muted-foreground">Carregando…</p>;
-  if (q.isError) return <p className="text-sm text-destructive">{q.error.message}</p>;
+  if (q.isError)
+    return (
+      <section role="alert" className="space-y-3 rounded-xl border bg-card p-6">
+        <h2 className="text-lg font-bold">Não deu para abrir o Suporte</h2>
+        <p className="text-sm text-muted-foreground">{q.error.message}</p>
+        <Button
+          type="button"
+          variant="outline"
+          disabled={q.isFetching}
+          onClick={() => void q.refetch()}
+        >
+          {q.isFetching ? "Tentando…" : "Tentar de novo"}
+        </Button>
+      </section>
+    );
   const d = q.data;
   const status = STATUS[d.connection_status ?? "unverified"];
 
