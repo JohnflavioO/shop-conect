@@ -39,25 +39,80 @@ export const fetchLandingPlans = async (): Promise<Plan[]> => {
 
 const NAV = [
   { href: "#recursos", label: "Recursos" },
+  { href: "#cliente", label: "Cliente" },
   { href: "#planos", label: "Planos" },
   { href: "#duvidas", label: "Dúvidas" },
 ];
 const BEWE_URL = "https://bewe.shopconect.com.br";
 
-/** Uma linha discreta: loja real na plataforma, sem portfólio. */
-function ClientLine() {
+/** Case real: a loja da Bewê, no ar na plataforma. Capturas da própria loja, sem números inventados. */
+const CASE_POINTS = [
+  {
+    t: "Catálogo por categoria",
+    d: "Óculos de sol e óculos esportivos, cada um com a sua vitrine.",
+  },
+  {
+    t: "Variações de cor",
+    d: "O cliente escolhe a cor no produto e o estoque é de cada variação.",
+  },
+  { t: "Compra pelo celular", d: "Busca, favoritos, carrinho e conta do cliente na mesma loja." },
+  { t: "Endereço próprio", d: "bewe.shopconect.com.br, com a marca e as cores da Bewê." },
+];
+
+function ClientCase() {
   return (
-    <p className="mx-auto max-w-6xl border-b border-slate-200 px-5 py-5 text-sm text-slate-600">
-      Loja no ar na Shopconect: Bewê Acessórios, óculos e acessórios ·{" "}
-      <a
-        href={BEWE_URL}
-        target="_blank"
-        rel="noreferrer"
-        className="font-medium text-[#0a7d57] underline underline-offset-4"
-      >
-        visitar a loja
-      </a>
-    </p>
+    <section id="cliente" className="scroll-mt-16 border-b border-slate-200 bg-slate-50">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 md:grid-cols-12">
+        <div className="md:col-span-5">
+          <p className="text-sm font-semibold text-[#0a7d57]">Cliente Shopconect</p>
+          <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
+            Bewê Acessórios: loja própria de óculos, no ar na Shopconect.
+          </h2>
+          <p className="mt-4 text-[17px] text-slate-600">
+            A Bewê vende óculos e acessórios com loja própria, catálogo organizado e compra pelo
+            celular, sem comissão sobre as vendas.
+          </p>
+          <dl className="mt-8 grid gap-5 sm:grid-cols-2">
+            {CASE_POINTS.map((p) => (
+              <div key={p.t} className="border-t border-slate-200 pt-4">
+                <dt className="font-semibold">{p.t}</dt>
+                <dd className="mt-1 text-[15px] text-slate-600">{p.d}</dd>
+              </div>
+            ))}
+          </dl>
+          <a
+            href={BEWE_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-8 inline-flex h-11 items-center gap-2 rounded-md border border-[#0b1220] px-5 text-[15px] font-semibold hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a7d57]"
+          >
+            Visitar a loja da Bewê
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+        <figure className="relative md:col-span-7">
+          <img
+            src="/clientes/bewe-desktop.webp"
+            alt="Página inicial da loja Bewê Acessórios no computador"
+            width={1920}
+            height={1200}
+            loading="lazy"
+            className="hidden w-full rounded-lg border border-slate-200 bg-white shadow-sm sm:block"
+          />
+          <img
+            src="/clientes/bewe-celular.webp"
+            alt="A mesma loja da Bewê no celular"
+            width={780}
+            height={1688}
+            loading="lazy"
+            className="mx-auto block w-[62%] rounded-xl border-4 border-[#0b1220] bg-white shadow-md sm:absolute sm:-bottom-8 sm:right-4 sm:w-[24%]"
+          />
+          <figcaption className="mt-3 text-sm text-slate-500 sm:mt-12">
+            Capturas da loja real em bewe.shopconect.com.br.
+          </figcaption>
+        </figure>
+      </div>
+    </section>
   );
 }
 
@@ -87,8 +142,8 @@ export function PlatformLanding({ initialPlans }: { initialPlans?: Plan[] | unde
       <main>
         <Hero plans={list} trialDays={trialDays} />
         <Resources />
+        <ClientCase />
         <Pricing plans={list} state={plansState} />
-        <ClientLine />
         <Setup plans={list} />
         <Faq plans={list} trialDays={trialDays} />
         <FinalCta trialDays={trialDays} />
