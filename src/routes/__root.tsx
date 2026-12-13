@@ -178,12 +178,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  // Páginas da Shopconect: cinzas frios no corpo inteiro (inclusive menus e avisos flutuantes).
+  const platform = useRouterState({
+    select: (s) =>
+      (s.matches[0]?.loaderData as { platform?: boolean } | undefined)?.platform === true,
+  });
   return (
     <html lang="pt-BR">
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body className={platform ? "platform-ui" : undefined}>
         {children}
         <Scripts />
       </body>

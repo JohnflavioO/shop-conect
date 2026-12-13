@@ -223,7 +223,7 @@ export function CreateStore() {
             </div>
           )}
           {(plans.error || (plans.data && activePlans.length === 0)) && (
-            <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-800">
+            <p className="rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm text-slate-700">
               O cadastro de lojas ainda não está aberto. Volte em breve.
             </p>
           )}
@@ -305,7 +305,7 @@ export function CreateStore() {
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="store-slug">Endereço da loja</Label>
-            <div className="flex items-center rounded-lg border border-input bg-white pr-3 focus-within:ring-2 focus-within:ring-emerald-500">
+            <div className="flex items-center rounded-lg border border-input bg-white pr-3 focus-within:ring-2 focus-within:ring-[#0a7d57]">
               <Input
                 id="store-slug"
                 value={slug}
