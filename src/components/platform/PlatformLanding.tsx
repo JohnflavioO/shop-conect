@@ -4,7 +4,6 @@ import { ArrowRight, Check, Menu, Minus, X } from "lucide-react";
 import { PLATFORM_NAME } from "@/lib/platformHost";
 import { brl, fetchPlans, type Plan } from "@/lib/plans";
 import { PlatformFooter } from "@/components/platform/PlatformFooter";
-import { TEMPLATES, TemplatePreviewCard } from "@/components/platform/TemplatePreviews";
 
 /**
  * Recursos anunciados só com prova em produção. Ligar cada um quando houver a prova combinada:
@@ -85,8 +84,7 @@ export function PlatformLanding() {
     <div className="platform-ui min-h-screen bg-white text-[#0b1220] antialiased">
       <Header />
       <main>
-        <Hero trialDays={trialDays} />
-        <Templates plans={list} />
+        <Hero plans={list} trialDays={trialDays} />
         <Resources />
         <Pricing plans={list} state={plansState} />
         <ClientLine />
@@ -176,73 +174,103 @@ function Header() {
   );
 }
 
-function Hero({ trialDays }: { trialDays: number | null }) {
+function Hero({ plans, trialDays }: { plans: Plan[]; trialDays: number | null }) {
+  const featured = featuredId(plans);
   return (
-    <section className="border-b border-slate-200">
-      <div className="mx-auto max-w-6xl px-5 py-12 md:py-20">
-        <h1 className="max-w-3xl text-[34px] font-bold leading-[1.08] tracking-tight md:text-[56px]">
-          Venda além do Instagram e do WhatsApp.
-        </h1>
-        <p className="mt-5 max-w-xl text-[17px] leading-relaxed text-slate-600 md:text-lg">
-          Sua loja própria, com catálogo, endereço e pedidos organizados num painel.
-        </p>
-        <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <PrimaryButton />
-          <p className="min-h-5 text-sm text-slate-600">
-            {trialDays === null ? (
-              <>
-                <strong className="font-semibold text-[#0b1220]">Teste grátis</strong>, sem cartão
-                no cadastro
-              </>
-            ) : (
-              trialDays > 0 && (
-                <>
-                  <strong className="font-semibold text-[#0b1220]">{trialDays} dias grátis</strong>,
-                  sem cartão no cadastro
-                </>
-              )
-            )}
+    <section className="bg-[#0b1220] text-white">
+      <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-12 md:grid-cols-12 md:pb-24 md:pt-20">
+        <div className="md:col-span-7">
+          <p className="text-sm font-semibold text-[#1fcf96]">Plataforma de lojas virtuais</p>
+          <h1 className="mt-4 text-[36px] font-bold leading-[1.05] tracking-tight md:text-[58px]">
+            Sua loja virtual própria, sem pagar comissão por venda.
+          </h1>
+          <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate-300 md:text-lg">
+            Catálogo com fotos, variações e estoque, pedidos organizados num painel e endereço
+            próprio. Você paga só o plano: as vendas são suas.
           </p>
+          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <a
+              href="/criar-loja"
+              className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#1fcf96] px-6 text-[15px] font-semibold text-[#0b1220] transition-colors hover:bg-[#19b884]"
+            >
+              {trialDays === 0 ? "Criar minha loja" : "Começar teste grátis"}
+              <ArrowRight className="size-4" aria-hidden="true" />
+            </a>
+            <a
+              href="#planos"
+              className="inline-flex h-12 items-center justify-center rounded-md border border-white/30 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-white/10"
+            >
+              Ver planos e preços
+            </a>
+          </div>
+          <ul className="mt-8 flex flex-col gap-2 text-sm text-slate-300 sm:flex-row sm:gap-6">
+            {[
+              trialDays ? `${trialDays} dias grátis` : "Teste grátis",
+              "Sem cartão no cadastro",
+              "Cancele quando quiser",
+            ].map((t) => (
+              <li key={t} className="flex items-center gap-2">
+                <Check className="size-4 text-[#1fcf96]" aria-hidden="true" />
+                {t}
+              </li>
+            ))}
+          </ul>
         </div>
+        <aside className="md:col-span-5" aria-label="Resumo dos planos">
+          <div className="rounded-lg bg-white p-6 text-[#0b1220] md:p-7">
+            <p className="text-sm font-semibold text-slate-600">Planos mensais</p>
+            {plans.length > 0 ? (
+              <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200">
+                {plans.map((p) => (
+                  <li key={p.id} className="flex items-baseline justify-between gap-4 py-4">
+                    <div>
+                      <p className="font-semibold">
+                        {p.name}
+                        {p.id === featured && (
+                          <span className="ml-2 text-xs font-semibold text-[#0a7d57]">
+                            mais completo
+                          </span>
+                        )}
+                      </p>
+                      <p className="mt-0.5 text-sm text-slate-600">
+                        {p.max_products ? `Até ${p.max_products} produtos` : "Produtos sem limite"}
+                        {p.allow_templates ? " · 3 templates" : ""}
+                      </p>
+                    </div>
+                    <p className="shrink-0 text-right">
+                      <span className="text-xl font-bold tabular-nums">{brl(p.price_monthly)}</span>
+                      <span className="text-sm text-slate-600">/mês</span>
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-4 border-y border-slate-200 py-6 text-sm text-slate-600">
+                Os valores dos planos estão na tabela abaixo.
+              </p>
+            )}
+            <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
+              <div>
+                <dt className="text-slate-600">Taxa sobre as vendas</dt>
+                <dd className="mt-0.5 font-semibold">Nenhuma</dd>
+              </div>
+              <div>
+                <dt className="text-slate-600">Fidelidade</dt>
+                <dd className="mt-0.5 font-semibold">Nenhuma</dd>
+              </div>
+            </dl>
+            <a
+              href="#planos"
+              className="mt-6 inline-flex text-sm font-semibold text-[#0a7d57] underline-offset-4 hover:underline"
+            >
+              Comparar os planos
+            </a>
+          </div>
+        </aside>
       </div>
     </section>
   );
 }
-
-/** Faixa dos três templates: componentes reais da vitrine com produtos de exemplo. */
-function Templates({ plans }: { plans: Plan[] }) {
-  const withTemplates = plans
-    .filter((p) => p.allow_templates)
-    .sort((a, b) => a.price_monthly - b.price_monthly)[0];
-  const planOf = (id: string) =>
-    id === "classico"
-      ? "Todos os planos"
-      : withTemplates
-        ? `A partir do ${withTemplates.name}`
-        : "";
-  return (
-    <section id="templates" className="scroll-mt-16 border-b border-slate-200 bg-slate-50">
-      <div className="mx-auto max-w-6xl px-5 py-12 md:py-16">
-        <h2 className="text-[24px] font-bold leading-tight tracking-tight md:text-[30px]">
-          Três visuais para a mesma loja
-        </h2>
-        <p className="mt-2 text-slate-600">Mesmos produtos de exemplo nos três templates.</p>
-        <div className="-mx-5 mt-8 flex snap-x snap-mandatory scroll-px-5 gap-4 overflow-x-auto px-5 pb-2 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0">
-          {TEMPLATES.map((t) => (
-            <figure key={t.id} className="w-[300px] shrink-0 snap-start md:w-auto">
-              <TemplatePreviewCard template={t.id} />
-              <figcaption className="mt-3 text-sm">
-                <strong>{t.name}</strong>
-                {planOf(t.id) && <span className="text-slate-500"> · {planOf(t.id)}</span>}
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 const GROUPS: { title: string; lead: string; items: string[] }[] = [
   {
     title: "Vender",

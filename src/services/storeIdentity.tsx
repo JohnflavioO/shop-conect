@@ -1,4 +1,3 @@
-import { createContext, useContext } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { BEWE_STORE_ID, currentStoreId } from "@/lib/currentStore";
@@ -90,11 +89,7 @@ export async function fetchStoreIdentity(): Promise<StoreIdentity> {
 }
 
 /** Identidade da loja já carregada pela raiz (sem piscar o nome da Bewê). */
-/** Prévia de template fora de uma loja (landing): força o template sem tocar no banco. */
-export const TemplatePreview = createContext<Template | null>(null);
-
 export function useStoreIdentity(): StoreIdentity {
-  const preview = useContext(TemplatePreview);
   const { data } = useQuery({
     queryKey: STORE_IDENTITY_KEY,
     queryFn: fetchStoreIdentity,
@@ -108,7 +103,7 @@ export function useStoreIdentity(): StoreIdentity {
     loyalty: false,
     comparison: false,
   };
-  return preview ? { ...identity, template: preview } : identity;
+  return identity;
 }
 
 /** Nome da loja para os títulos das páginas (a raiz devolve a identidade no loader). */
