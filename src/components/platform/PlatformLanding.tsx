@@ -61,10 +61,11 @@ function ClientLine() {
   );
 }
 
-export function PlatformLanding() {
+export function PlatformLanding({ initialPlans }: { initialPlans?: Plan[] | undefined }) {
   const plans = useQuery({
     queryKey: LANDING_PLANS_KEY,
     queryFn: fetchLandingPlans,
+    ...(initialPlans ? { initialData: initialPlans } : {}),
     staleTime: 5 * 60_000,
     // Uma nova tentativa e, se falhar, o aviso com "Tentar de novo" (nunca some em silêncio).
     retry: 1,

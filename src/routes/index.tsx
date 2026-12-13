@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import type { Plan } from "@/lib/plans";
 import { onPlatformHost } from "@/lib/platformHost";
 import {
   fetchLandingPlans,
@@ -44,11 +45,13 @@ export const Route = createFileRoute("/")({
   // Planos já no HTML do servidor: a tabela não chega atrasada deslocando a página.
   loader: async ({ context }) => {
     const platform = onPlatformHost();
-    if (platform)
-      await context.queryClient
-        .ensureQueryData({ queryKey: LANDING_PLANS_KEY, queryFn: fetchLandingPlans })
-        .catch(() => undefined);
-    return { platform };
+    // Os planos vão junto com os dados da rota: o navegador começa com o mesmo HTML do servidor.
+    const plans = platform
+      ? await context.queryClient
+          .ensureQueryData({ queryKey: LANDING_PLANS_KEY, queryFn: fetchLandingPlans })
+          .catch(() => undefined)
+      : undefined;
+    return { platform, plans };
   },
   head: (ctx) => {
     if ((ctx.loaderData as { platform?: boolean } | undefined)?.platform)
@@ -86,8 +89,8 @@ export const Route = createFileRoute("/")({
 });
 
 function HomePage() {
-  const platform = (Route.useLoaderData() as { platform?: boolean } | undefined)?.platform;
-  return platform ? <PlatformLanding /> : <Index />;
+  const data = Route.useLoaderData() as { platform?: boolean; plans?: Plan[] } | undefined;
+  return data?.platform ? <PlatformLanding initialPlans={data.plans} /> : <Index />;
 }
 
 function Index() {
