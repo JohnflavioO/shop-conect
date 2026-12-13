@@ -8,7 +8,8 @@ import { PlatformFooter } from "@/components/platform/PlatformFooter";
 /**
  * Recursos anunciados só com prova em produção. Ligar cada um quando houver a prova combinada:
  * pagamentos = venda real confirmada por loja; clube/comparação = funcionando em qualquer loja do
- * plano; motoboy = zona real testada de ponta a ponta; transportadoras = cotação real (Entregas 2).
+ * plano; motoboy = zona real testada de ponta a ponta; transportadoras = cotação real (Entregas 2);
+ * suporte no chat = teste de conexão e conversa real no Essencial e no Venda+, com o painel abrindo.
  */
 export const PROVEN = {
   storePayments: false,
@@ -16,6 +17,7 @@ export const PROVEN = {
   comparison: true,
   localDelivery: false,
   carriers: false,
+  supportChat: false,
 } as const;
 
 /** Planos ativos da Central, carregados no servidor (a tabela não desloca a página). */
@@ -395,7 +397,7 @@ function Resources() {
 }
 
 type Row = { label: string; value: (p: Plan) => string | boolean };
-const ROWS: Row[] = [
+export const ROWS: Row[] = [
   { label: "Mensalidade", value: (p) => `${brl(p.price_monthly)}/mês` },
   { label: "Produtos", value: (p) => (p.max_products ? `até ${p.max_products}` : "sem limite") },
   {
@@ -406,8 +408,12 @@ const ROWS: Row[] = [
     ? [{ label: "Comparação de produtos", value: (p: Plan) => p.allow_comparison }]
     : []),
   ...(PROVEN.loyalty ? [{ label: "Clube de pontos", value: (p: Plan) => p.allow_loyalty }] : []),
-  { label: "Suporte com IA no chat", value: (p) => p.support_ai },
-  { label: "Suporte humano no chat", value: (p) => p.support_human_chat },
+  ...(PROVEN.supportChat
+    ? [
+        { label: "Suporte com IA no chat", value: (p: Plan) => p.support_ai },
+        { label: "Suporte humano no chat", value: (p: Plan) => p.support_human_chat },
+      ]
+    : []),
   { label: "Endereço .shopconect.com.br", value: () => true },
   { label: "Domínio próprio", value: () => true },
   {
