@@ -1,4 +1,5 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { SupportChatButton } from "@/components/portal/SupportChatButton";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useEffect, useState } from "react";
@@ -326,6 +327,7 @@ export function PortalLayout({
               </p>
             </div>
             <div className="flex items-center gap-3">
+              <SupportChatButton />
               <a
                 href={`${siteUrl}/`}
                 data-guide="ver-loja"

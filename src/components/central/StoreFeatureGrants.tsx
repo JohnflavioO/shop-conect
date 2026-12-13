@@ -7,7 +7,7 @@ import { getSupabase } from "@/lib/supabase";
 
 type Grant = {
   id: string;
-  feature: "comparison" | "loyalty" | "templates";
+  feature: "comparison" | "loyalty" | "templates" | "support_human_chat";
   reason: string;
   granted_by: string | null;
   granted_at: string;
@@ -19,6 +19,7 @@ const FEATURES = {
   comparison: "Comparação de produtos",
   loyalty: "Clube de pontos",
   templates: "Templates",
+  support_human_chat: "Suporte humano no chat",
 } as const;
 const date = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 

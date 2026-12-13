@@ -1751,3 +1751,52 @@ describe("Central 1: motivo gravado, histórico, eventos da Stone e adiamentos",
     expect(Number(r.contracted_price)).toBe(100);
   });
 });
+
+describe("suporte por webchat no painel", () => {
+  const BEWE = "00000000-0000-4000-8000-000000000001";
+  beforeAll(async () => {
+    await db.exec(`insert into public.platform_admins (user_id) values ('${OTHER}') on conflict do nothing`);
+  });
+
+  it("matriz de planos: suporte com IA nos dois, humano só no Venda+", async () => {
+    const rows = await db.query<{ name: string; support_ai: boolean; support_human_chat: boolean }>(
+      "select name, support_ai, support_human_chat from public.plans where name in ('Essencial', 'Venda+') order by price_monthly",
+    );
+    for (const r of rows.rows) expect(r.support_ai).toBe(true);
+    const venda = rows.rows.find((r) => r.name === "Venda+");
+    const essencial = rows.rows.find((r) => r.name === "Essencial");
+    if (venda) expect(venda.support_human_chat).toBe(true);
+    if (essencial) expect(essencial.support_human_chat).toBe(false);
+  });
+
+  it("liberação de atendente por loja registra quem, quando, motivo e validade", async () => {
+    const { id } = (await as<{ id: string }>(
+      OTHER,
+      "select public.platform_grant_feature($1, 'support_human_chat', 'Cliente em implantação', now() + interval '30 days') as id",
+      [BEWE],
+    ))[0]!;
+    const g = await one<{ granted_by: string; reason: string; expires_at: string | null; granted_at: string }>(
+      "select granted_by, reason, expires_at, granted_at from public.store_feature_grants where id = $1",
+      [id],
+    );
+    expect(g).toMatchObject({ granted_by: OTHER, reason: "Cliente em implantação" });
+    expect(g!.expires_at).not.toBeNull();
+    expect((await one<{ ok: boolean }>("select public.store_feature_granted($1, 'support_human_chat') ok", [BEWE]))!.ok).toBe(true);
+    await as(OTHER, "select public.platform_revoke_feature($1)", [id]);
+    expect((await one<{ ok: boolean }>("select public.store_feature_granted($1, 'support_human_chat') ok", [BEWE]))!.ok).toBe(false);
+  });
+
+  it("configuração do chat: uma linha, começa desligada e em teste, só o super admin lê", async () => {
+    const row = await one<{ enabled: boolean; test_mode: boolean; connection_status: string }>(
+      "select enabled, test_mode, connection_status from public.support_chat_settings",
+    );
+    expect(row).toEqual({ enabled: false, test_mode: true, connection_status: "unverified" });
+    await expect(db.query("insert into public.support_chat_settings (id) values (false)")).rejects.toThrow();
+    await expect(
+      db.query("update public.support_chat_settings set widget_public_key = '<script src=x>'"),
+    ).rejects.toThrow();
+    for (const who of [CUSTOMER, ADMIN]) expect(await as(who, "select * from public.support_chat_settings")).toEqual([]);
+    expect(await as(OTHER, "select enabled from public.support_chat_settings")).toEqual([{ enabled: false }]);
+    await expect(as(OTHER, "update public.support_chat_settings set enabled = true")).rejects.toThrow();
+  });
+});
