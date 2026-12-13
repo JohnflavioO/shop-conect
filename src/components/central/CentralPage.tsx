@@ -38,6 +38,8 @@ import {
   StoreSheet,
 } from "@/components/central/StoreSheet";
 import { storeSituation, type Situation, type SituationKey } from "@/lib/storeSituation";
+import type { ChangeSource, SuspensionReason } from "@/lib/centralOps";
+import { CentralOverview } from "@/components/central/CentralOverview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -74,6 +76,17 @@ export type CentralStore = {
   setup_fee_status?: SetupFeeStatus;
   /** Assinatura com cartão na Stone. */
   subscribed?: boolean;
+  internal?: boolean;
+  suspension_reason?: SuspensionReason | null;
+  suspension_note?: string | null;
+  suspended_at?: string | null;
+  suspension_source?: ChangeSource | null;
+  contracted_price?: number | null;
+  setup_fee_amount?: number | null;
+  next_billing_at?: string | null;
+  max_products?: number | null;
+  has_payment?: boolean;
+  has_shipping?: boolean;
 };
 
 const MIGRATION = "20261218120000_central_da_plataforma";
@@ -286,7 +299,7 @@ function CentralDashboard() {
             </p>
           )}
           {stores.data && section === "visao" && (
-            <Overview rows={stores.data} onOpen={setSection} />
+            <CentralOverview rows={stores.data} onOpen={() => setSection("lojas")} />
           )}
           {stores.data && section === "lojas" && <StoresSection rows={stores.data} />}
           {section === "planos" && <CentralPlans />}
@@ -298,197 +311,6 @@ function CentralDashboard() {
           )}
         </main>
       </div>
-    </div>
-  );
-}
-
-/** Indicadores da plataforma e lojas que pedem atenção. */
-function Overview({ rows, onOpen }: { rows: CentralStore[]; onOpen: (s: Section) => void }) {
-  const plans = usePlans();
-  const price = useMemo(
-    () => new Map((plans.data ?? []).map((p) => [p.id, p.price_monthly])),
-    [plans.data],
-  );
-  const live = rows.filter((s) => s.status === "active");
-  const paying = live.filter((s) => s.subscription_status === "active");
-  const trialing = live.filter((s) => s.subscription_status === "trialing");
-  const pastDue = live.filter((s) => s.subscription_status === "past_due");
-  const mrr = paying.reduce((sum, s) => sum + (s.plan_id ? (price.get(s.plan_id) ?? 0) : 0), 0);
-
-  const attention = rows
-    .filter((s) => s.status !== "canceled")
-    .map((s) => {
-      if (s.subscription_status === "past_due")
-        return { store: s, tone: "text-amber-800 bg-amber-50", text: "Pagamento atrasado" };
-      const trial = daysUntil(s.trial_ends_at);
-      if (s.subscription_status === "trialing" && trial !== null && trial <= 7)
-        return {
-          store: s,
-          tone: trial < 0 ? "text-red-700 bg-red-50" : "text-sky-700 bg-sky-50",
-          text:
-            trial < 0
-              ? `Teste vencido há ${-trial} dia${trial === -1 ? "" : "s"}`
-              : trial === 0
-                ? "Teste vence hoje"
-                : `Teste vence em ${trial} dia${trial === 1 ? "" : "s"}`,
-        };
-      const paid = daysUntil(s.current_period_end);
-      if (s.subscription_status === "active" && paid !== null && paid <= 5)
-        return {
-          store: s,
-          tone: paid < 0 ? "text-red-700 bg-red-50" : "text-sky-700 bg-sky-50",
-          text:
-            paid < 0 ? "Período pago terminou" : `Renova em ${paid} dia${paid === 1 ? "" : "s"}`,
-        };
-      return null;
-    })
-    .filter((a): a is NonNullable<typeof a> => a !== null);
-
-  const recent = [...rows].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 5);
-
-  return (
-    <>
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi
-          icon={Store}
-          label="Lojas no ar"
-          value={String(live.length)}
-          hint={`${rows.length} no total`}
-        />
-        <Kpi
-          icon={Clock}
-          label="Em teste grátis"
-          value={String(trialing.length)}
-          hint="ainda não pagam"
-        />
-        <Kpi
-          icon={AlertTriangle}
-          label="Pagamento atrasado"
-          value={String(pastDue.length)}
-          hint="precisam de contato"
-          warn={pastDue.length > 0}
-        />
-        <Kpi
-          icon={TrendingUp}
-          label="Receita mensal"
-          value={brl(mrr)}
-          hint={`${paying.length} loja${paying.length === 1 ? "" : "s"} em dia`}
-          highlight
-        />
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-xl border bg-card shadow-sm">
-          <div className="border-b px-5 py-4">
-            <h2 className="text-base font-bold">Pede atenção</h2>
-            <p className="text-sm text-muted-foreground">
-              Testes acabando, renovações próximas e pagamentos atrasados.
-            </p>
-          </div>
-          {attention.length === 0 ? (
-            <p className="flex items-center gap-2 px-5 py-6 text-sm text-muted-foreground">
-              <CheckCircle2 className="size-4 text-[#1fcf96]" /> Nada pendente agora.
-            </p>
-          ) : (
-            <ul className="divide-y">
-              {attention.map(({ store, tone, text }) => (
-                <li key={store.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                  <div className="min-w-0">
-                    <p className="truncate font-medium">{store.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {store.plan_name ?? "sem plano"}
-                    </p>
-                  </div>
-                  <span
-                    className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${tone}`}
-                  >
-                    {text}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        <section className="rounded-xl border bg-card shadow-sm">
-          <div className="flex items-center justify-between border-b px-5 py-4">
-            <div>
-              <h2 className="text-base font-bold">Lojas mais recentes</h2>
-              <p className="text-sm text-muted-foreground">Últimas lojas criadas.</p>
-            </div>
-            <button
-              onClick={() => onOpen("lojas")}
-              className="text-sm font-semibold text-emerald-700 hover:underline"
-            >
-              Ver todas
-            </button>
-          </div>
-          <ul className="divide-y">
-            {recent.map((s) => (
-              <li key={s.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{s.name}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {storeAddress(s.slug)} · desde {date(s.created_at)}
-                  </p>
-                </div>
-                {s.subscription_status && (
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${SUBSCRIPTION[s.subscription_status].tone}`}
-                  >
-                    {SUBSCRIPTION[s.subscription_status].label}
-                  </span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
-    </>
-  );
-}
-
-function Kpi({
-  icon: Icon,
-  label,
-  value,
-  hint,
-  warn,
-  highlight,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-  hint: string;
-  warn?: boolean;
-  highlight?: boolean;
-}) {
-  return (
-    <div
-      className={`rounded-xl border p-5 shadow-sm ${highlight ? "border-transparent bg-[#0b1220] text-white" : "bg-card"}`}
-    >
-      <div className="flex items-center justify-between">
-        <p
-          className={`text-sm font-medium ${highlight ? "text-slate-300" : "text-muted-foreground"}`}
-        >
-          {label}
-        </p>
-        <span
-          className={`flex size-8 items-center justify-center rounded-lg ${
-            warn
-              ? "bg-amber-50 text-amber-700"
-              : highlight
-                ? "bg-[#1fcf96]/15 text-[#1fcf96]"
-                : "bg-emerald-50 text-emerald-700"
-          }`}
-        >
-          <Icon className="size-4" />
-        </span>
-      </div>
-      <p className="mt-3 text-3xl font-bold tracking-tight tabular-nums">{value}</p>
-      <p className={`mt-1 text-xs ${highlight ? "text-slate-400" : "text-muted-foreground"}`}>
-        {hint}
-      </p>
     </div>
   );
 }

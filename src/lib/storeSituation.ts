@@ -1,4 +1,5 @@
 import type { SetupFeeStatus, SubscriptionStatus } from "@/lib/plans";
+import { SUSPENSION_LABEL, type SuspensionReason } from "@/lib/centralOps";
 
 /**
  * Uma só situação por loja, juntando o estado da loja (no ar, suspensa, cancelada) e o da
@@ -31,6 +32,8 @@ export type SituationInput = {
   trial_ends_at: string | null;
   current_period_end: string | null;
   setup_fee_status?: SetupFeeStatus;
+  /** Motivo gravado quando a loja foi suspensa. */
+  suspension_reason?: SuspensionReason | null;
 };
 
 const DAY = 86_400_000;
@@ -49,13 +52,9 @@ const TONE = {
   slate: "bg-slate-100 text-slate-600 ring-slate-200",
 };
 
-/** Por que a loja está fora do ar, deduzido da assinatura. */
-function offlineReason(s: SituationInput, now: number): string {
-  if (s.subscription_status === "past_due") return "pagamento atrasado";
-  const trial = days(s.trial_ends_at, now);
-  if (s.subscription_status === "trialing" && trial !== null && trial < 0) return "o teste acabou";
-  if (s.setup_fee_status === "pending") return "implantação a pagar";
-  return "suspensa pela Central";
+/** Motivo gravado na suspensão (fonte única; nada deduzido na tela). */
+function offlineReason(s: SituationInput): string {
+  return s.suspension_reason ? SUSPENSION_LABEL[s.suspension_reason] : "motivo não registrado";
 }
 
 export function storeSituation(s: SituationInput, now = Date.now()): Situation {
@@ -72,7 +71,7 @@ export function storeSituation(s: SituationInput, now = Date.now()): Situation {
       key: "suspended",
       label: "Suspensa",
       tone: TONE.amber,
-      detail: `fora do ar: ${offlineReason(s, now)}`,
+      detail: `fora do ar: ${offlineReason(s)}`,
       attention: true,
     };
   if (s.subscription_status === "courtesy")

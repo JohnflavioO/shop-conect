@@ -11,14 +11,22 @@ const base: SituationInput = {
 };
 
 describe("storeSituation", () => {
-  it("suspensa mostra uma situação só, com o motivo", () => {
-    const s = storeSituation({ ...base, status: "suspended", setup_fee_status: "pending" }, NOW);
+  it("suspensa mostra o motivo gravado, não o deduzido", () => {
+    const s = storeSituation(
+      { ...base, status: "suspended", setup_fee_status: "pending", suspension_reason: "manual" },
+      NOW,
+    );
     expect(s.label).toBe("Suspensa");
-    expect(s.detail).toBe("fora do ar: implantação a pagar");
+    expect(s.detail).toBe("fora do ar: decisão da Central");
   });
   it("suspensa por atraso diz o motivo certo", () => {
     const s = storeSituation(
-      { ...base, status: "suspended", subscription_status: "past_due" },
+      {
+        ...base,
+        status: "suspended",
+        subscription_status: "past_due",
+        suspension_reason: "past_due",
+      },
       NOW,
     );
     expect(s.detail).toBe("fora do ar: pagamento atrasado");
