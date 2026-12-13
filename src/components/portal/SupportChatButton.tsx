@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { Component, useEffect, useRef, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
@@ -37,14 +37,24 @@ export async function fetchSupportConfig(): Promise<SupportConfig> {
   const { data } = await getSupabase().auth.getSession();
   const token = data.session?.access_token;
   if (!token) return { enabled: false };
-  const res = await fetch("/api/admin/suporte-chat", {
-    headers: { Authorization: `Bearer ${token}` },
-    cache: "no-store",
-  });
-  if (!res.ok) return { enabled: false };
-  const body = (await res.json()) as SupportConfig;
+  let body: SupportConfig;
+  try {
+    const res = await fetch("/api/admin/suporte-chat", {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+    if (!res.ok) return { enabled: false };
+    body = (await res.json()) as SupportConfig;
+  } catch {
+    return { enabled: false };
+  }
+  if (!body || typeof body !== "object") return { enabled: false };
   // Script só do domínio fixo do TendiDesk; qualquer outra coisa é ignorada.
-  if (body.enabled && !body.script.startsWith(`${SCRIPT_ORIGIN}/`)) return { enabled: false };
+  if (
+    body.enabled &&
+    !(typeof body.script === "string" && body.script.startsWith(`${SCRIPT_ORIGIN}/`))
+  )
+    return { enabled: false };
   return body;
 }
 
@@ -128,5 +138,27 @@ export function SupportChatButton() {
         </span>
       )}
     </button>
+  );
+}
+
+/** Qualquer falha do suporte some com o ícone; o painel do lojista nunca cai por causa dele. */
+class SupportBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  override componentDidCatch(error: unknown) {
+    console.error("[suporte] ícone desligado por erro:", error);
+  }
+  override render() {
+    return this.state.failed ? null : this.props.children;
+  }
+}
+
+export function SafeSupportChatButton() {
+  return (
+    <SupportBoundary>
+      <SupportChatButton />
+    </SupportBoundary>
   );
 }

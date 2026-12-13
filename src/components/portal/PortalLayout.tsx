@@ -1,5 +1,5 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
-import { SupportChatButton } from "@/components/portal/SupportChatButton";
+import { SafeSupportChatButton } from "@/components/portal/SupportChatButton";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import { useEffect, useState } from "react";
@@ -34,6 +34,16 @@ export type PortalSection = {
   group?: string;
   description?: string;
 };
+
+/** Nome no topo do painel. Plano ainda carregando ou não lido: nome neutro, nunca quebra. */
+export function portalStoreName(
+  isBewe: boolean,
+  plan: { store_name?: string | null } | null | undefined,
+): string {
+  if (isBewe) return "Bewê Acessórios";
+  const name = plan?.store_name?.trim();
+  return name || "Sua loja";
+}
 
 export function PortalLayout({
   title,
@@ -90,7 +100,7 @@ export function PortalLayout({
   const visible = named;
   const lockedSlug = features.data && !features.data.loyalty ? "pontos-clientes" : null;
   const [lockInfo, setLockInfo] = useState(false);
-  const storeName = isBewe ? "Bewê Acessórios" : myPlan.data!.store_name;
+  const storeName = portalStoreName(isBewe, myPlan.data);
   const navigate = useNavigate();
   const qc = useQueryClient();
   const signOut = async () => {
@@ -327,7 +337,7 @@ export function PortalLayout({
               </p>
             </div>
             <div className="flex items-center gap-3">
-              <SupportChatButton />
+              <SafeSupportChatButton />
               <a
                 href={`${siteUrl}/`}
                 data-guide="ver-loja"

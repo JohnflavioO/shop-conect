@@ -80,3 +80,31 @@ describe("SupportChatButton", () => {
     ).toBeTruthy();
   });
 });
+
+describe("SafeSupportChatButton", () => {
+  it("erro dentro do suporte some com o ícone sem derrubar quem está em volta", async () => {
+    const { SafeSupportChatButton } = await import("./SupportChatButton");
+    const err = vi.spyOn(console, "error").mockImplementation(() => {});
+    window.TendiDeskWebchat = {
+      init: () => {
+        throw new Error("widget quebrado");
+      },
+      toggle: vi.fn(),
+      close: vi.fn(),
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json(ON)),
+    );
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <p>painel</p>
+        <SafeSupportChatButton />
+      </QueryClientProvider>,
+    );
+    await waitFor(() => expect(screen.queryByRole("button", { name: /Suporte/ })).toBeNull());
+    expect(screen.getByText("painel")).toBeTruthy();
+    err.mockRestore();
+  });
+});
