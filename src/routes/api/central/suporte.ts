@@ -86,17 +86,45 @@ export async function testConnection(
   }
 }
 
+/** Erro de banco em resposta útil, sem dado sensível: diz o que falta e onde. */
+export function settingsFailure(e: unknown): Response {
+  const msg = e instanceof Error ? e.message : String(e);
+  if (/support_chat_settings/.test(msg) && /schema cache|does not exist/i.test(msg))
+    return reply(
+      {
+        error:
+          "A configuração do suporte ainda não existe no banco: falta aplicar a migration 20270107_suporte_webchat no Supabase da Shopconect.",
+        code: "migration_pendente",
+      },
+      503,
+    );
+  console.error("[central/suporte] falha ao ler a configuração:", msg.slice(0, 200));
+  return reply(
+    { error: "Falha ao ler a configuração do suporte no banco. Tente de novo.", code: "banco" },
+    500,
+  );
+}
+
 export const Route = createFileRoute("/api/central/suporte")({
   server: {
     handlers: {
       GET: async ({ request }) => {
         const ctx = await platformAdmin(request);
         if ("error" in ctx) return ctx.error;
-        return reply(await current(ctx.admin));
+        try {
+          return reply(await current(ctx.admin));
+        } catch (e) {
+          return settingsFailure(e);
+        }
       },
       POST: async ({ request }) => {
         const ctx = await platformAdmin(request);
         if ("error" in ctx) return ctx.error;
+        try {
+          await current(ctx.admin);
+        } catch (e) {
+          return settingsFailure(e);
+        }
         const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
         const action = body?.["action"];
         if (action === "save") {

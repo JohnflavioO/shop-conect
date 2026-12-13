@@ -14,7 +14,8 @@ export async function billingFetch<T>(path: string, body?: object): Promise<T> {
     body: body ? JSON.stringify(body) : null,
   });
   const json = (await res.json().catch(() => ({}))) as { error?: string };
-  if (!res.ok) throw new Error(json.error ?? "Não foi possível falar com o servidor.");
+  if (!res.ok)
+    throw new Error(json.error ?? `O servidor respondeu com erro ${res.status} sem detalhes.`);
   return json as T;
 }
 
