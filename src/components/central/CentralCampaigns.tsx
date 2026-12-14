@@ -10,6 +10,7 @@ import { PanelCampaignPopupPreview } from "@/components/portal/PanelCampaignPopu
 import {
   IMAGE_FORMAT,
   LIMITS,
+  MAX_BANNERS,
   publishErrors,
   STORE_SITUATIONS,
   type Campaign,
@@ -177,47 +178,54 @@ export function CentralCampaigns() {
         {campaigns.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhuma campanha cadastrada.</p>
         ) : (
-          <ul className="divide-y rounded-lg border">
-            {campaigns.map((c) => (
-              <li key={c.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
-                <span className="min-w-0 flex-1 truncate font-medium">
-                  {c.title || "Sem título"}
-                </span>
-                <span className="rounded bg-secondary px-2 py-0.5 text-xs font-semibold">
-                  {c.format === "popup" ? "Popup" : "Banner"}
-                </span>
-                <span className="text-muted-foreground">
-                  {plans
-                    .filter((p) => c.plan_ids.includes(p.id))
-                    .map((p) => p.name)
-                    .join(", ") || "—"}
-                </span>
-                <span className="rounded border px-2 py-0.5 text-xs">{liveState(c)}</span>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  onClick={() =>
-                    setDraft({ ...c, format: c.format === "popup" ? "popup" : "banner" })
-                  }
-                >
-                  Editar
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => setReportId(c.id)}>
-                  Relatório
-                </Button>
-                {c.status === "published" && (
+          <>
+            <p className="mb-2 text-xs text-muted-foreground">
+              Banners no ar se revezam no painel do lojista, até {MAX_BANNERS} por loja, trocando a
+              cada 8 segundos. A ordem segue a prioridade: maior primeiro. O popup aparece à parte,
+              1 vez por dia.
+            </p>
+            <ul className="divide-y rounded-lg border">
+              {campaigns.map((c) => (
+                <li key={c.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
+                  <span className="min-w-0 flex-1 truncate font-medium">
+                    {c.title || "Sem título"}
+                  </span>
+                  <span className="rounded bg-secondary px-2 py-0.5 text-xs font-semibold">
+                    {c.format === "popup" ? "Popup" : "Banner"}
+                  </span>
+                  <span className="text-muted-foreground">
+                    {plans
+                      .filter((p) => c.plan_ids.includes(p.id))
+                      .map((p) => p.name)
+                      .join(", ") || "—"}
+                  </span>
+                  <span className="rounded border px-2 py-0.5 text-xs">{liveState(c)}</span>
                   <Button
                     size="sm"
                     variant="outline"
-                    disabled={busy !== ""}
-                    onClick={() => void call({ action: "pause", id: c.id }, "pause")}
+                    onClick={() =>
+                      setDraft({ ...c, format: c.format === "popup" ? "popup" : "banner" })
+                    }
                   >
-                    Pausar
+                    Editar
                   </Button>
-                )}
-              </li>
-            ))}
-          </ul>
+                  <Button size="sm" variant="outline" onClick={() => setReportId(c.id)}>
+                    Relatório
+                  </Button>
+                  {c.status === "published" && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy !== ""}
+                      onClick={() => void call({ action: "pause", id: c.id }, "pause")}
+                    >
+                      Pausar
+                    </Button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </>
         )}
       </section>
 
@@ -362,7 +370,9 @@ export function CentralCampaigns() {
               />
             </div>
             <div className="space-y-2 text-sm">
-              <Label htmlFor="campanha-prioridade">Prioridade (0 a 1000)</Label>
+              <Label htmlFor="campanha-prioridade">
+                Prioridade (0 a 1000): maior aparece primeiro no carrossel
+              </Label>
               <Input
                 id="campanha-prioridade"
                 type="number"

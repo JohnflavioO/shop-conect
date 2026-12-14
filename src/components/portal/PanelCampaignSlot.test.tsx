@@ -115,3 +115,24 @@ describe("popup no painel", () => {
     );
   });
 });
+
+describe("carrossel no painel", () => {
+  it("vários banners: bolinhas para trocar; fechar um mostra o próximo", async () => {
+    const D = { ...C, id: "c2", title: "Novos templates", image_alt: "Templates" };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (_u: string, init?: RequestInit) =>
+        init?.method === "POST"
+          ? Response.json({ ok: true })
+          : Response.json({ campaign: C, campaigns: [C, D], popup: null }),
+      ),
+    );
+    mount();
+    expect(await screen.findByRole("heading", { name: "Venda+: mais produtos" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Anúncio 2 de 2" }));
+    expect(screen.getByRole("heading", { name: "Novos templates" })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Fechar campanha" }));
+    expect(screen.getByRole("heading", { name: "Venda+: mais produtos" })).toBeTruthy();
+    expect(screen.queryByRole("tab")).toBeNull();
+  });
+});

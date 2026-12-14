@@ -143,14 +143,21 @@ export type StoreHistory = {
  * No máximo uma campanha para a loja: publicada, no período, para o plano e a situação dela,
  * não fechada e abaixo do limite de exibições. Maior prioridade; empate = início mais recente.
  */
-export function pickCampaign(
+/** Banners que se revezam no carrossel do painel (no máximo). */
+export const MAX_BANNERS = 5;
+
+/**
+ * Todas as campanhas do formato que a loja pode ver agora, na ordem do carrossel:
+ * maior prioridade primeiro; empate = início mais recente.
+ */
+export function pickCampaigns(
   campaigns: readonly Campaign[],
   store: { planId: string | null; situation: StoreSituation | null },
   history: StoreHistory,
   now: Date,
   format: CampaignFormat = "banner",
-): Campaign | null {
-  if (!store.planId || !store.situation) return null;
+): Campaign[] {
+  if (!store.planId || !store.situation) return [];
   const t = now.getTime();
   const today = brDay(t);
   const eligible = campaigns.filter((c) => {
@@ -169,7 +176,18 @@ export function pickCampaign(
   eligible.sort(
     (a, b) => b.priority - a.priority || Date.parse(b.starts_at!) - Date.parse(a.starts_at!),
   );
-  return eligible[0] ?? null;
+  return eligible;
+}
+
+/** A primeira da fila (o popup usa só uma). */
+export function pickCampaign(
+  campaigns: readonly Campaign[],
+  store: { planId: string | null; situation: StoreSituation | null },
+  history: StoreHistory,
+  now: Date,
+  format: CampaignFormat = "banner",
+): Campaign | null {
+  return pickCampaigns(campaigns, store, history, now, format)[0] ?? null;
 }
 
 export function toPublic(c: Campaign): PublicCampaign {
