@@ -107,13 +107,16 @@ export const Route = createFileRoute("/api/cobranca")({
             );
         }
 
-        // Reaproveita um link recente (cliques repetidos não criam vários).
-        const recent = await db
+        // Reaproveita um link recente (cliques repetidos não criam vários). Na assinatura, só
+        // se for do mesmo plano: o lojista pode ter trocado de plano no painel há pouco.
+        let recentQuery = db
           .from("billing_checkouts")
           .select("url")
           .eq("store_id", storeId)
           .eq("kind", kind)
-          .gte("created_at", new Date(Date.now() - REUSE_MS).toISOString())
+          .gte("created_at", new Date(Date.now() - REUSE_MS).toISOString());
+        if (kind === "subscription" && planId) recentQuery = recentQuery.eq("plan_id", planId);
+        const recent = await recentQuery
           .order("created_at", { ascending: false })
           .limit(1)
           .maybeSingle();

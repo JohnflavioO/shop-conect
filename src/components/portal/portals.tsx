@@ -29,6 +29,7 @@ import {
   Plus,
   Receipt,
   Settings,
+  CreditCard,
   ShieldCheck,
   ShoppingCart,
   Store,
@@ -52,6 +53,7 @@ import { ErrorState, LoadingState } from "@/components/shop/states";
 import { MyPlanCard } from "@/components/portal/MyPlanCard";
 import { PanelCampaignSlot } from "@/components/portal/PanelCampaignSlot";
 import { AdminDomainSettings } from "@/components/portal/AdminDomainSettings";
+import { AdminPlansSection } from "@/components/portal/AdminPlansSection";
 import type { PortalSection } from "./PortalLayout";
 
 export const portals = {
@@ -176,6 +178,13 @@ export const portals = {
         icon: Wallet,
         group: "Administração",
         description: "Configuração da operadora de pagamentos da loja.",
+      },
+      {
+        slug: "plano",
+        label: "Planos e assinatura",
+        icon: CreditCard,
+        group: "Administração",
+        description: "Seu plano da Shopconect, assinatura e os planos disponíveis.",
       },
       {
         slug: "configuracoes",
@@ -540,6 +549,7 @@ export function PortalSectionView({ portal, slug }: { portal: PortalKey; slug: s
   if (portal === "admin" && slug === "redes-e-whatsapp") return <AdminContactSettings />;
   if (portal === "admin" && slug === "categorias") return <AdminCategoriesSection />;
   if (portal === "admin" && slug === "pontos-clientes") return <AdminLoyaltySection />;
+  if (portal === "admin" && slug === "plano") return <AdminPlansSection />;
 
   if (slug === "conta") return <AccountSettings portal={portal} />;
 
