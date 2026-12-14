@@ -66,17 +66,19 @@ function ClientCase() {
     <section id="cliente" className="scroll-mt-16 border-b border-slate-200 bg-slate-50">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 md:grid-cols-12">
         <div className="md:col-span-5">
-          <p className="text-sm font-semibold text-[#0a7d57]">Cliente Shopconect</p>
-          <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
+          <span className="inline-flex items-center rounded-full bg-[#0a7d57]/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.1em] text-[#0a7d57]">
+            Case real · cliente Shopconect
+          </span>
+          <h2 className="mt-4 text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
             Bewê Acessórios: loja própria de óculos, no ar na Shopconect.
           </h2>
           <p className="mt-4 text-[17px] text-slate-600">
             A Bewê vende óculos e acessórios com loja própria, catálogo organizado e compra pelo
             celular, sem comissão sobre as vendas.
           </p>
-          <dl className="mt-8 grid gap-5 sm:grid-cols-2">
+          <dl className="mt-8 grid gap-5 rounded-lg border border-slate-200 bg-white p-6 sm:grid-cols-2">
             {CASE_POINTS.map((p) => (
-              <div key={p.t} className="border-t border-slate-200 pt-4">
+              <div key={p.t}>
                 <dt className="font-semibold">{p.t}</dt>
                 <dd className="mt-1 text-[15px] text-slate-600">{p.d}</dd>
               </div>
@@ -143,6 +145,7 @@ export function PlatformLanding({ initialPlans }: { initialPlans?: Plan[] | unde
       <Header />
       <main>
         <Hero plans={list} trialDays={trialDays} />
+        <Guarantees trialDays={trialDays} />
         <Resources />
         <ClientCase />
         <Pricing plans={list} state={plansState} />
@@ -152,6 +155,13 @@ export function PlatformLanding({ initialPlans }: { initialPlans?: Plan[] | unde
       </main>
       <PlatformFooter />
     </div>
+  );
+}
+
+/** Rótulo pequeno acima do título de seção, para dar ritmo editorial e indicar o assunto antes do H2. */
+function Eyebrow({ children }: { children: string }) {
+  return (
+    <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#0a7d57]">{children}</p>
   );
 }
 
@@ -235,8 +245,17 @@ function Header() {
 function Hero({ plans, trialDays }: { plans: Plan[]; trialDays: number | null }) {
   const featured = featuredId(plans);
   return (
-    <section className="bg-[#0b1220] text-white">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-12 md:grid-cols-12 md:pb-24 md:pt-20">
+    <section className="relative overflow-hidden bg-[#0b1220] text-white">
+      {/* Glows decorativos: só cor e desfoque, sem imagem de banco. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-40 -top-40 size-[520px] rounded-full bg-[#1fcf96] opacity-[0.14] blur-[120px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-56 -left-32 size-[460px] rounded-full bg-[#3c4ad6] opacity-[0.16] blur-[120px]"
+      />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-12 md:grid-cols-12 md:pb-32 md:pt-20">
         <div className="md:col-span-7">
           <p className="text-sm font-semibold text-[#1fcf96]">Plataforma de lojas virtuais</p>
           <h1 className="mt-4 text-[36px] font-bold leading-[1.05] tracking-tight md:text-[58px]">
@@ -274,8 +293,19 @@ function Hero({ plans, trialDays }: { plans: Plan[]; trialDays: number | null })
             ))}
           </ul>
         </div>
-        <aside className="md:col-span-5" aria-label="Resumo dos planos">
-          <div className="rounded-lg bg-white p-6 text-[#0b1220] md:p-7">
+        <aside className="relative md:col-span-5 md:pt-6" aria-label="Resumo dos planos">
+          {/* Vitrine real de uma loja Shopconect (Bewê), atrás do card de planos — não é mockup genérico. */}
+          <div className="pointer-events-none absolute -right-4 -top-10 hidden w-[92%] -rotate-2 overflow-hidden rounded-xl border border-white/10 shadow-[0_30px_60px_-20px_rgba(0,0,0,.6)] md:block">
+            <img
+              src="/clientes/bewe-desktop.webp"
+              alt=""
+              width={1920}
+              height={1200}
+              className="block w-full opacity-90"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220] via-transparent to-transparent" />
+          </div>
+          <div className="relative rounded-lg bg-white p-6 text-[#0b1220] shadow-[0_24px_48px_-16px_rgba(0,0,0,.45)] md:p-7 md:ml-6 md:mt-24">
             <p className="text-sm font-semibold text-slate-600">Planos mensais</p>
             {plans.length > 0 ? (
               <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200">
@@ -324,11 +354,39 @@ function Hero({ plans, trialDays }: { plans: Plan[]; trialDays: number | null })
               Comparar os planos
             </a>
           </div>
+          <p className="relative mt-3 hidden text-xs text-slate-400 md:ml-6 md:block">
+            Ao fundo: a loja real da Bewê, cliente Shopconect.
+          </p>
         </aside>
       </div>
     </section>
   );
 }
+/** Faixa de garantias logo após o Hero: repete em destaque só o que já é dito ali (nada novo). */
+function Guarantees({ trialDays }: { trialDays: number | null }) {
+  const items = [
+    { k: "0%", d: "de comissão sobre as vendas" },
+    { k: "Sem fidelidade", d: "cancele quando quiser, sem multa" },
+    { k: trialDays ? `${trialDays} dias` : "Teste grátis", d: "grátis, sem cartão no cadastro" },
+  ];
+  return (
+    <section className="relative overflow-hidden bg-[#0b1220]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-0 h-full w-[700px] -translate-x-1/2 bg-[#1fcf96] opacity-[0.07] blur-[100px]"
+      />
+      <div className="relative mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-3 sm:divide-x sm:divide-white/10">
+        {items.map((i) => (
+          <div key={i.d} className="sm:px-8 sm:first:pl-0 sm:last:pr-0">
+            <p className="text-3xl font-bold tracking-tight text-[#1fcf96] sm:text-[34px]">{i.k}</p>
+            <p className="mt-1 text-[15px] text-slate-300">{i.d}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 const GROUPS: { title: string; lead: string; items: string[] }[] = [
   {
     title: "Vender",
@@ -367,7 +425,8 @@ function Resources() {
   return (
     <section id="recursos" className="scroll-mt-16 border-b border-slate-200">
       <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
-        <h2 className="max-w-2xl text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
+        <Eyebrow>Recursos</Eyebrow>
+        <h2 className="mt-2 max-w-2xl text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
           Do cadastro do produto ao pedido entregue.
         </h2>
         <div className="mt-10 grid border-t border-slate-200 md:grid-cols-3">
@@ -446,8 +505,9 @@ function Pricing({ plans, state }: { plans: Plan[]; state: PlansState }) {
   return (
     <section id="planos" className="scroll-mt-16 border-b border-slate-200 bg-slate-50">
       <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
-        <h2 className="text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
-          Planos
+        <Eyebrow>Planos</Eyebrow>
+        <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
+          Preços simples, sem letra miúda.
         </h2>
         <p className="mt-3 max-w-2xl text-slate-600">
           Sem fidelidade e sem porcentagem sobre as suas vendas. Troque de plano quando precisar.
@@ -485,7 +545,7 @@ function Pricing({ plans, state }: { plans: Plan[]; state: PlansState }) {
                   className={`rounded-md border bg-white p-5 ${p.id === featured ? "border-2 border-[#0b1220]" : "border-slate-300"}`}
                 >
                   {p.id === featured && (
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#0a7d57]">
+                    <p className="mb-2 inline-flex rounded-full bg-[#0b1220] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#1fcf96]">
                       Mais completo
                     </p>
                   )}
@@ -522,7 +582,7 @@ function Pricing({ plans, state }: { plans: Plan[]; state: PlansState }) {
                       className={`border-b-2 border-[#0b1220] px-5 py-4 align-bottom ${p.id === featured ? "border-x-2 border-t-2 bg-white" : ""}`}
                     >
                       {p.id === featured && (
-                        <span className="block text-xs font-semibold uppercase tracking-wide text-[#0a7d57]">
+                        <span className="mb-2 inline-flex rounded-full bg-[#0b1220] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#1fcf96]">
                           Mais completo
                         </span>
                       )}
@@ -594,7 +654,8 @@ function Setup({ plans }: { plans: Plan[] }) {
     <section id="implantacao" className="scroll-mt-16 border-b border-slate-200">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 md:grid-cols-12">
         <div className="md:col-span-5">
-          <h2 className="text-[28px] font-bold leading-tight tracking-tight">
+          <Eyebrow>Implantação</Eyebrow>
+          <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight">
             Implantação assistida
           </h2>
           <p className="mt-3 text-[17px] text-slate-600">
@@ -659,9 +720,12 @@ function Faq({ plans, trialDays }: { plans: Plan[]; trialDays: number | null }) 
   return (
     <section id="duvidas" className="scroll-mt-16 border-b border-slate-200">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 md:grid-cols-12 md:py-20">
-        <h2 className="text-[28px] font-bold leading-tight tracking-tight md:col-span-4">
-          Perguntas frequentes
-        </h2>
+        <div className="md:col-span-4">
+          <Eyebrow>Dúvidas</Eyebrow>
+          <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight">
+            Perguntas frequentes
+          </h2>
+        </div>
         <div className="border-t border-slate-200 md:col-span-8">
           {items.map((i) => (
             <details key={i.q} className="group border-b border-slate-200">
