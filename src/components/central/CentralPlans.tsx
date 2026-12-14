@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getSupabase } from "@/lib/supabase";
-import { brl, PLANS_KEY, usePlans, type Plan } from "@/lib/plans";
+import { semiannualTotal, brl, PLANS_KEY, usePlans, type Plan } from "@/lib/plans";
 
 export function CentralPlans() {
   const plans = usePlans();
@@ -82,7 +82,12 @@ export function CentralPlans() {
                 ? `Implantação opcional: ${brl(plan.setup_fee)} (única)`
                 : "Sem implantação"}{" "}
               ·{" "}
-              {plan.pagarme_plan_id ? (
+              {plan.semiannual_discount_pct > 0
+                ? `Semestral: ${plan.semiannual_discount_pct}% off (${brl(semiannualTotal(plan))} a cada 6 meses)`
+                : "Sem semestral"}{" "}
+              ·{" "}
+              {plan.pagarme_plan_id &&
+              (!plan.semiannual_discount_pct || plan.pagarme_plan_semiannual_id) ? (
                 <span className="font-semibold text-emerald-700">na Stone</span>
               ) : (
                 <span className="font-semibold text-amber-700">falta publicar na Stone</span>
@@ -113,6 +118,7 @@ function PlanForm({
   );
   const [trialDays, setTrialDays] = useState(String(plan?.trial_days ?? 14));
   const [setupFee, setSetupFee] = useState(String(plan?.setup_fee ?? 149).replace(".", ","));
+  const [semiannual, setSemiannual] = useState(String(plan?.semiannual_discount_pct ?? 0));
   const [description, setDescription] = useState(plan?.description ?? "");
   const [active, setActive] = useState(plan?.is_active ?? true);
   const [allowTemplates, setAllowTemplates] = useState(plan?.allow_templates ?? false);
@@ -137,6 +143,9 @@ function PlanForm({
       return void toast.error("Dias de teste: de 0 a 90.");
     if (!Number.isFinite(fee) || fee < 0)
       return void toast.error("Taxa de implantação: valor em reais (ex.: 149,00) ou 0.");
+    const pct = semiannual.trim() ? Number(semiannual) : 0;
+    if (!Number.isInteger(pct) || pct < 0 || pct > 90)
+      return void toast.error("Desconto do semestral: de 0 a 90 (%).");
     setSaving(true);
     const row = {
       name: name.trim(),
@@ -151,8 +160,13 @@ function PlanForm({
       allow_comparison: allowComparison,
       support_ai: supportAi,
       support_human_chat: supportHuman,
+      semiannual_discount_pct: pct,
       // Preço novo: o plano precisa ser publicado de novo na Stone (quem já assinou fica no antigo).
       ...(plan && plan.price_monthly !== priceValue ? { pagarme_plan_id: null } : {}),
+      // Preço ou desconto novo: o semestral também é publicado de novo.
+      ...(plan && (plan.price_monthly !== priceValue || plan.semiannual_discount_pct !== pct)
+        ? { pagarme_plan_semiannual_id: null }
+        : {}),
     };
     const sb = getSupabase().from("plans");
     const { error } = plan
@@ -218,6 +232,16 @@ function PlanForm({
           value={setupFee}
           onChange={(e) => setSetupFee(e.target.value)}
           placeholder="0 = sem implantação"
+        />
+      </div>
+      <div className="space-y-1.5">
+        <Label htmlFor="plan-semiannual">Desconto do semestral (%)</Label>
+        <Input
+          id="plan-semiannual"
+          inputMode="numeric"
+          value={semiannual}
+          onChange={(e) => setSemiannual(e.target.value.replace(/\D/g, ""))}
+          placeholder="0 = sem semestral"
         />
       </div>
       <div className="space-y-1.5 md:col-span-2">

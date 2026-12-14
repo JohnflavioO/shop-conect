@@ -39,29 +39,39 @@ const customer = (storeId: string, c: Customer) => ({
   code: storeId,
 });
 
+export type BillingCycle = "monthly" | "semiannual";
+
+/** Valor do semestral em centavos: 6 mensalidades com o desconto do plano. */
+export function semiannualCents(priceMonthly: number, discountPct: number): number {
+  return Math.round(priceMonthly * 100 * 6 * ((100 - discountPct) / 100));
+}
+
 export function buildPlanPayload(
   plan: { id: string; name: string; description: string },
   cents: number,
+  cycle: BillingCycle = "monthly",
 ) {
+  const label =
+    cycle === "semiannual" ? `Shopconect ${plan.name} Semestral` : `Shopconect ${plan.name}`;
   return {
-    name: `Shopconect ${plan.name}`.slice(0, 64),
+    name: label.slice(0, 64),
     description: plan.description.slice(0, 250) || undefined,
     currency: "BRL",
     interval: "month",
-    interval_count: 1,
+    interval_count: cycle === "semiannual" ? 6 : 1,
     billing_type: "prepaid",
     payment_methods: ["credit_card"],
     installments: [1],
     statement_descriptor: DESCRIPTOR,
     items: [
       {
-        name: `Shopconect ${plan.name}`.slice(0, 64),
+        name: label.slice(0, 64),
         description: plan.name.slice(0, 64),
         quantity: 1,
         pricing_scheme: { scheme_type: "unit", price: cents },
       },
     ],
-    metadata: { shopconect_plan_id: plan.id },
+    metadata: { shopconect_plan_id: plan.id, shopconect_cycle: cycle },
   };
 }
 
@@ -274,9 +284,17 @@ async function syncSubscription(
 ) {
   const snap = readSubscription(await api(`/subscriptions/${encodeURIComponent(subscriptionId)}`));
   // Só assinaturas de planos da Shopconect (a conta é a mesma do Tendidesk).
-  const plan = snap.planId
-    ? await db.from("plans").select("id").eq("pagarme_plan_id", snap.planId).maybeSingle()
-    : { data: null, error: null };
+  // O plano da Stone pode ser o mensal ou o semestral do mesmo plano da Shopconect.
+  // O id vem da Stone (plan_...); só letras, números e _ entram no filtro.
+  const plan =
+    snap.planId && /^[A-Za-z0-9_]+$/.test(snap.planId)
+      ? await db
+          .from("plans")
+          .select("id,pagarme_plan_semiannual_id")
+          .or(`pagarme_plan_id.eq.${snap.planId},pagarme_plan_semiannual_id.eq.${snap.planId}`)
+          .limit(1)
+          .maybeSingle()
+      : { data: null, error: null };
   if (plan.error) throw new Error(`plans: ${plan.error.message}`);
   if (!plan.data) return { storeId: null, reason: "not_shopconect" };
 
@@ -320,6 +338,11 @@ async function syncSubscription(
     .from("store_subscriptions")
     .update({
       plan_id: plan.data.id,
+      billing_cycle:
+        (plan.data as { pagarme_plan_semiannual_id?: string | null }).pagarme_plan_semiannual_id ===
+        snap.planId
+          ? "semiannual"
+          : "monthly",
       status,
       pagarme_subscription_id: snap.id,
       pagarme_customer_id: snap.customerId,

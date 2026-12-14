@@ -5,7 +5,7 @@ import { Check, CreditCard, Crown, Minus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getSupabase } from "@/lib/supabase";
 import { adminStoreId } from "@/lib/currentStore";
-import { brl, usePlans, type Plan } from "@/lib/plans";
+import { brl, semiannualTotal, usePlans, type Plan } from "@/lib/plans";
 import { MY_FEATURES_KEY, useMyStorePlan } from "@/lib/myStorePlan";
 import { MyPlanCard } from "@/components/portal/MyPlanCard";
 import { STORE_IDENTITY_KEY } from "@/services/storeIdentity";
@@ -112,6 +112,12 @@ export function AdminPlansSection() {
                     <span className="text-3xl font-bold">{brl(plan.price_monthly)}</span>
                     <span className="text-sm text-muted-foreground">/mês</span>
                   </p>
+                  {plan.semiannual_discount_pct > 0 && (
+                    <p className="mt-1 inline-flex w-fit rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                      Semestral: {plan.semiannual_discount_pct}% off · {brl(semiannualTotal(plan))}{" "}
+                      a cada 6 meses
+                    </p>
+                  )}
                   {plan.description && (
                     <p className="mt-2 text-sm text-muted-foreground">{plan.description}</p>
                   )}

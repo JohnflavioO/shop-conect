@@ -24,7 +24,15 @@ export type Plan = {
   support_ai: boolean;
   /** Suporte humano no chat. */
   support_human_chat: boolean;
+  /** Desconto (%) da assinatura semestral. 0 = sem semestral. */
+  semiannual_discount_pct: number;
+  /** Plano semestral publicado na Stone. */
+  pagarme_plan_semiannual_id: string | null;
 };
+
+/** Valor cobrado a cada 6 meses no semestral (6 mensalidades com desconto). */
+export const semiannualTotal = (p: Pick<Plan, "price_monthly" | "semiannual_discount_pct">) =>
+  Math.round(p.price_monthly * 6 * (100 - p.semiannual_discount_pct)) / 100;
 
 export const PLANS_KEY = ["central", "plans"] as const;
 const MIGRATION = "20261224120000_venda_mais_e_templates";
@@ -55,6 +63,8 @@ export async function fetchPlans(): Promise<Plan[]> {
     allow_comparison: p.allow_comparison === true,
     support_ai: p.support_ai !== false,
     support_human_chat: p.support_human_chat === true,
+    semiannual_discount_pct: Number(p.semiannual_discount_pct ?? 0),
+    pagarme_plan_semiannual_id: p.pagarme_plan_semiannual_id ?? null,
   }));
 }
 
