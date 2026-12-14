@@ -34,13 +34,18 @@ function q(table: string) {
         return Promise.resolve({ data: db.events, error: null }).then(res);
       return Promise.resolve({ data: [], error: null }).then(res);
     },
-    insert: async (row: any) => {
+    insert: async (rows: any) => {
+      const row = Array.isArray(rows) ? rows[0] : rows;
+      if (Array.isArray(rows) && rows.length > 1) {
+        db.events.push(...rows.map((r: any) => ({ ...r, created_at: new Date().toISOString() })));
+        return { error: null };
+      }
       if (
         row.kind === "dismiss" &&
         db.events.some((e) => e.kind === "dismiss" && e.campaign_id === row.campaign_id)
       )
         return { error: { code: "23505" } };
-      db.events.push(row);
+      db.events.push({ ...row, created_at: new Date().toISOString() });
       return { error: null };
     },
   };
@@ -123,6 +128,21 @@ describe("rota /api/admin/campanha", () => {
     expect((await post({ id: CID, kind: "dismiss" })).status).toBe(200);
     expect(db.events.filter((e) => e.kind === "dismiss")).toHaveLength(1);
     expect((await get()).campaign).toBeNull();
+  });
+  it("popup: vem junto do banner e só 1 vez por dia", async () => {
+    db.campaigns.push({
+      ...db.campaigns[0],
+      id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      format: "popup",
+      max_impressions_per_store: null,
+    });
+    const first = await get();
+    expect(first.campaign.id).toBe(CID);
+    expect(first.popup.id).toBe("bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb");
+    expect(db.events.filter((e) => e.kind === "impression")).toHaveLength(2);
+    const again = await get();
+    expect(again.campaign.id).toBe(CID);
+    expect(again.popup).toBeNull();
   });
   it("evento de campanha fora do público é recusado", async () => {
     db.plan = VENDA;

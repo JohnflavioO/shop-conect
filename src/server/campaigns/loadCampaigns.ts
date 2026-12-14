@@ -7,7 +7,7 @@ import {
 } from "@/lib/campaigns";
 
 export const CAMPAIGN_COLUMNS =
-  "id,status,title,body,cta_label,link,image_url,image_alt,plan_ids,store_statuses,starts_at,ends_at,priority,dismissible,max_impressions_per_store";
+  "id,format,status,title,body,cta_label,link,image_url,image_alt,plan_ids,store_statuses,starts_at,ends_at,priority,dismissible,max_impressions_per_store";
 
 /** Plano e situação atuais da loja, lidos com a chave de serviço. */
 export async function loadStoreAudience(
@@ -54,16 +54,26 @@ export async function loadStoreHistory(
   if (!campaignIds.length) return { impressions: {}, dismissed: new Set() };
   const { data, error } = await admin
     .from("panel_campaign_events")
-    .select("campaign_id,kind")
+    .select("campaign_id,kind,created_at")
     .eq("store_id", storeId)
     .in("campaign_id", campaignIds)
     .in("kind", ["impression", "dismiss"]);
   if (error) throw new Error(error.message);
   const impressions: Record<string, number> = {};
   const dismissed = new Set<string>();
-  for (const row of (data ?? []) as Array<{ campaign_id: string; kind: string }>) {
+  const lastImpression: Record<string, string> = {};
+  for (const row of (data ?? []) as Array<{
+    campaign_id: string;
+    kind: string;
+    created_at?: string;
+  }>) {
     if (row.kind === "dismiss") dismissed.add(row.campaign_id);
-    else impressions[row.campaign_id] = (impressions[row.campaign_id] ?? 0) + 1;
+    else {
+      impressions[row.campaign_id] = (impressions[row.campaign_id] ?? 0) + 1;
+      const at = row.created_at;
+      const prev = lastImpression[row.campaign_id];
+      if (at && (!prev || Date.parse(at) > Date.parse(prev))) lastImpression[row.campaign_id] = at;
+    }
   }
-  return { impressions, dismissed };
+  return { impressions, dismissed, lastImpression };
 }
