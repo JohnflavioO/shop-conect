@@ -280,16 +280,25 @@ export function DashboardGuide({
         </div>
         <h2 className="mt-3 text-base font-bold text-slate-900">{step.title}</h2>
         <p className="mt-1.5 text-sm leading-6 text-slate-600">{step.text}</p>
-        <div className="mt-4 flex items-center justify-between gap-3">
-          <div className="flex gap-1" aria-label={`Passo ${index + 1} de ${available.length}`}>
-            {available.map((s, i) => (
-              <span
-                key={s.title}
-                className={`h-1.5 rounded-full transition-all ${i === index ? "w-4 bg-emerald-500" : "w-1.5 bg-slate-200"}`}
-              />
-            ))}
-          </div>
-          <div className="flex items-center gap-2">
+        {/* Barra de progresso na largura toda: cabe qualquer número de passos. */}
+        <div
+          className="mt-4 h-1 overflow-hidden rounded-full bg-slate-200"
+          role="progressbar"
+          aria-valuemin={1}
+          aria-valuemax={available.length}
+          aria-valuenow={index + 1}
+          aria-label="Progresso do guia"
+        >
+          <div
+            className="h-full rounded-full bg-[#1fcf96] transition-all"
+            style={{ width: `${((index + 1) / available.length) * 100}%` }}
+          />
+        </div>
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <span className="text-xs font-medium tabular-nums text-slate-500">
+            {index + 1} de {available.length}
+          </span>
+          <div className="flex shrink-0 items-center gap-1.5">
             {index > 0 ? (
               <button
                 type="button"
@@ -311,7 +320,7 @@ export function DashboardGuide({
               type="button"
               autoFocus
               onClick={() => (last ? onClose() : setIndex(index + 1))}
-              className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#0b1220] px-3 text-sm font-semibold text-white hover:bg-[#1f2937]"
+              className="inline-flex h-8 items-center gap-1 rounded-lg bg-[#1fcf96] px-3 text-sm font-bold text-[#0b1220] outline-none hover:bg-[#19b884] focus-visible:ring-2 focus-visible:ring-[#1fcf96] focus-visible:ring-offset-2 focus-visible:ring-offset-card"
             >
               {last ? (
                 <>
