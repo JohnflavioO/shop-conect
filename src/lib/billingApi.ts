@@ -20,8 +20,11 @@ export async function billingFetch<T>(path: string, body?: object): Promise<T> {
 }
 
 /** Abre o pagamento hospedado pela Stone (implantação ou assinatura). */
-export async function openShopconectPayment(action: "setup" | "subscribe") {
-  const { url } = await billingFetch<{ url: string }>("/api/cobranca", { action });
+export async function openShopconectPayment(
+  action: "setup" | "subscribe",
+  cycle: "monthly" | "semiannual" = "monthly",
+) {
+  const { url } = await billingFetch<{ url: string }>("/api/cobranca", { action, cycle });
   window.location.assign(url);
 }
 

@@ -48,6 +48,9 @@ export const Route = createFileRoute("/api/cobranca")({
               ? "subscription"
               : null;
         if (!kind) return reply({ error: "Ação inválida." }, 400);
+        // Assinatura mensal (padrão) ou semestral com o desconto do plano.
+        const cycle =
+          kind === "subscription" && body?.["cycle"] === "semiannual" ? "semiannual" : "monthly";
 
         const db = ctx.admin;
         const [store, sub] = await Promise.all([
@@ -90,13 +93,28 @@ export const Route = createFileRoute("/api/cobranca")({
           const plan = s.plan_id
             ? await db
                 .from("plans")
-                .select("id,name,pagarme_plan_id")
+                .select(
+                  "id,name,pagarme_plan_id,pagarme_plan_semiannual_id,semiannual_discount_pct",
+                )
                 .eq("id", s.plan_id)
                 .maybeSingle()
             : null;
           planId = plan?.data?.id ?? null;
-          pagarmePlanId = (plan?.data?.pagarme_plan_id as string | null | undefined) ?? null;
-          planName = (plan?.data?.name as string | undefined) ?? "";
+          const row = plan?.data as
+            | {
+                name?: string;
+                pagarme_plan_id?: string | null;
+                pagarme_plan_semiannual_id?: string | null;
+                semiannual_discount_pct?: number;
+              }
+            | null
+            | undefined;
+          if (cycle === "semiannual" && !row?.semiannual_discount_pct)
+            return reply({ error: "Este plano não tem a opção semestral." }, 409);
+          pagarmePlanId =
+            (cycle === "semiannual" ? row?.pagarme_plan_semiannual_id : row?.pagarme_plan_id) ??
+            null;
+          planName = (row?.name ?? "") + (cycle === "semiannual" ? " Semestral" : "");
           if (!pagarmePlanId)
             return reply(
               {
@@ -115,7 +133,8 @@ export const Route = createFileRoute("/api/cobranca")({
           .eq("store_id", storeId)
           .eq("kind", kind)
           .gte("created_at", new Date(Date.now() - REUSE_MS).toISOString());
-        if (kind === "subscription" && planId) recentQuery = recentQuery.eq("plan_id", planId);
+        if (kind === "subscription" && planId)
+          recentQuery = recentQuery.eq("plan_id", planId).eq("billing_cycle", cycle);
         const recent = await recentQuery
           .order("created_at", { ascending: false })
           .limit(1)
@@ -178,6 +197,7 @@ export const Route = createFileRoute("/api/cobranca")({
             store_id: storeId,
             kind,
             plan_id: planId,
+            billing_cycle: cycle,
             provider_link_id: link.id,
             url: link.url,
           });

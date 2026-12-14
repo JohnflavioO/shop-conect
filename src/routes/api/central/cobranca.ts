@@ -1,6 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { buildPlanPayload, syncStore } from "@/server/billing/billing";
+import {
+  buildPlanPayload,
+  semiannualCents,
+  syncStore,
+  type BillingCycle,
+} from "@/server/billing/billing";
 import { getSecret, reply, requestUser, setSecret, siteOrigin } from "@/server/billing/context";
 import {
   createPagarmeClient,
@@ -24,7 +29,16 @@ type PlanRow = {
   price_monthly: number;
   is_active: boolean;
   pagarme_plan_id: string | null;
+  semiannual_discount_pct?: number;
+  pagarme_plan_semiannual_id?: string | null;
 };
+
+const PLAN_COLUMNS =
+  "id,name,description,price_monthly,is_active,pagarme_plan_id,semiannual_discount_pct,pagarme_plan_semiannual_id";
+
+/** Publicado: tem o mensal e, se oferece semestral, também o semestral. */
+const isPublished = (p: PlanRow) =>
+  p.pagarme_plan_id !== null && (!p.semiannual_discount_pct || !!p.pagarme_plan_semiannual_id);
 
 async function platformAdmin(request: Request) {
   const ctx = await requestUser(request);
@@ -44,11 +58,7 @@ async function summary(db: SupabaseClient, request: Request) {
   const [key, hook, plans] = await Promise.all([
     getSecret(db, "pagarme_secret_key"),
     getSecret(db, "pagarme_webhook_secret"),
-    db
-      .from("plans")
-      .select("id,name,description,price_monthly,is_active,pagarme_plan_id")
-      .order("sort_order")
-      .order("price_monthly"),
+    db.from("plans").select(PLAN_COLUMNS).order("sort_order").order("price_monthly"),
   ]);
   if (plans.error) throw new Error(plans.error.message);
   return {
@@ -61,7 +71,7 @@ async function summary(db: SupabaseClient, request: Request) {
       name: p.name,
       price: Number(p.price_monthly),
       active: p.is_active,
-      published: p.pagarme_plan_id !== null,
+      published: isPublished(p),
     })),
   };
 }
@@ -106,8 +116,8 @@ export const Route = createFileRoute("/api/central/cobranca")({
             if (!previous || isTestKey(previous) !== isTestKey(key)) {
               const cleared = await db
                 .from("plans")
-                .update({ pagarme_plan_id: null })
-                .not("pagarme_plan_id", "is", null);
+                .update({ pagarme_plan_id: null, pagarme_plan_semiannual_id: null })
+                .or("pagarme_plan_id.not.is.null,pagarme_plan_semiannual_id.not.is.null");
               if (cleared.error) throw new Error(cleared.error.message);
             }
             await setSecret(db, "pagarme_secret_key", key);
@@ -121,23 +131,34 @@ export const Route = createFileRoute("/api/central/cobranca")({
             const api = createPagarmeClient(key);
             const { data, error } = await db
               .from("plans")
-              .select("id,name,description,price_monthly,is_active,pagarme_plan_id")
-              .eq("is_active", true)
-              .is("pagarme_plan_id", null);
+              .select(PLAN_COLUMNS)
+              .eq("is_active", true);
             if (error) throw new Error(error.message);
             for (const plan of (data ?? []) as PlanRow[]) {
-              const cents = toCents(Number(plan.price_monthly));
-              if (cents <= 0) continue;
-              const created = await api<{ id?: string }>("/plans", {
-                method: "POST",
-                body: buildPlanPayload(plan, cents),
-              });
-              if (!created.id) throw new PagarmeError("A Stone não devolveu o plano criado.", 502);
-              const saved = await db
-                .from("plans")
-                .update({ pagarme_plan_id: created.id })
-                .eq("id", plan.id);
-              if (saved.error) throw new Error(saved.error.message);
+              const price = Number(plan.price_monthly);
+              if (toCents(price) <= 0) continue;
+              const pct = Number(plan.semiannual_discount_pct ?? 0);
+              const missing: [BillingCycle, number][] = [];
+              if (!plan.pagarme_plan_id) missing.push(["monthly", toCents(price)]);
+              if (pct > 0 && !plan.pagarme_plan_semiannual_id)
+                missing.push(["semiannual", semiannualCents(price, pct)]);
+              for (const [cycle, cents] of missing) {
+                const created = await api<{ id?: string }>("/plans", {
+                  method: "POST",
+                  body: buildPlanPayload(plan, cents, cycle),
+                });
+                if (!created.id)
+                  throw new PagarmeError("A Stone não devolveu o plano criado.", 502);
+                const saved = await db
+                  .from("plans")
+                  .update(
+                    cycle === "monthly"
+                      ? { pagarme_plan_id: created.id }
+                      : { pagarme_plan_semiannual_id: created.id },
+                  )
+                  .eq("id", plan.id);
+                if (saved.error) throw new Error(saved.error.message);
+              }
             }
           } else {
             return reply({ error: "Ação inválida." }, 400);

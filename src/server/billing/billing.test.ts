@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  semiannualCents,
+  buildPlanPayload,
   buildSetupLink,
   buildSubscriptionLink,
   extractSubscriptionId,
@@ -248,5 +250,28 @@ describe("documento do lojista no pagamento", () => {
     });
     const none = buildSetupLink({ ...base, customer: { name: "Ana", email: null } });
     expect(none.customer_settings.customer).not.toHaveProperty("document");
+  });
+});
+
+describe("assinatura semestral", () => {
+  it("cobra 6 mensalidades com o desconto do plano, em centavos", () => {
+    expect(semiannualCents(139, 25)).toBe(62550);
+    expect(semiannualCents(59.9, 0)).toBe(35940);
+  });
+
+  it("plano semestral na Stone repete a cada 6 meses e tem nome próprio", () => {
+    const body = buildPlanPayload(
+      { id: "p1", name: "Venda+", description: "" },
+      62550,
+      "semiannual",
+    );
+    expect(body.interval).toBe("month");
+    expect(body.interval_count).toBe(6);
+    expect(body.name).toBe("Shopconect Venda+ Semestral");
+    expect(body.items[0]!.pricing_scheme.price).toBe(62550);
+    expect(body.metadata).toEqual({ shopconect_plan_id: "p1", shopconect_cycle: "semiannual" });
+    expect(
+      buildPlanPayload({ id: "p1", name: "Venda+", description: "" }, 13900).interval_count,
+    ).toBe(1);
   });
 });

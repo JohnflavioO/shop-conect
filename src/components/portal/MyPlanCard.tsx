@@ -3,7 +3,10 @@ import { toast } from "sonner";
 import { CreditCard, Headset, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMyStorePlan, daysUntil } from "@/lib/myStorePlan";
-import { brl, SUBSCRIPTION } from "@/lib/plans";
+import { brl, semiannualTotal, SUBSCRIPTION, usePlans } from "@/lib/plans";
+import { useQuery } from "@tanstack/react-query";
+import { getSupabase } from "@/lib/supabase";
+import { adminStoreId } from "@/lib/currentStore";
 import { openShopconectPayment, syncShopconectPayment } from "@/lib/billingApi";
 
 const date = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
@@ -11,7 +14,22 @@ const date = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 /** Cartão "Seu plano" na visão geral do painel da loja. Some se não houver plano a mostrar. */
 export function MyPlanCard() {
   const { data: plan, refetch } = useMyStorePlan();
-  const [paying, setPaying] = useState<"setup" | "subscribe" | null>(null);
+  const [paying, setPaying] = useState<"setup" | "subscribe" | "semiannual" | null>(null);
+  const plans = usePlans();
+  // Ciclo da assinatura (mensal ou semestral); antes da migração 20270110120000, mensal.
+  const cycle = useQuery({
+    queryKey: ["admin", "billing-cycle"],
+    queryFn: async () => {
+      const { data } = await getSupabase()
+        .from("store_subscriptions")
+        .select("billing_cycle")
+        .eq("store_id", await adminStoreId())
+        .maybeSingle();
+      return (data?.billing_cycle as string | undefined) === "semiannual"
+        ? "semiannual"
+        : "monthly";
+    },
+  });
   const pendingSetup = plan?.setup_fee_status === "pending";
 
   // Implantação ainda a pagar: confere uma vez na Stone (pode ter sido paga em outra aba).
@@ -43,10 +61,11 @@ export function MyPlanCard() {
 
   if (!plan || !plan.subscription_status) return null;
 
-  const pay = async (action: "setup" | "subscribe") => {
+  const pay = async (action: "setup" | "subscribe" | "semiannual") => {
     setPaying(action);
     try {
-      await openShopconectPayment(action);
+      if (action === "semiannual") await openShopconectPayment("subscribe", "semiannual");
+      else await openShopconectPayment(action);
     } catch (e) {
       toast.error((e as Error).message);
       setPaying(null);
@@ -58,6 +77,9 @@ export function MyPlanCard() {
     plan.price_monthly !== null &&
     plan.price_monthly > 0;
   const setupPending = plan.setup_fee_status === "pending" && !!plan.setup_fee_amount;
+  const current = (plans.data ?? []).find((p) => p.name === plan.plan_name);
+  const offer = current && current.semiannual_discount_pct > 0 ? current : null;
+  const semiannual = cycle.data === "semiannual" && plan.subscribed;
 
   const status = SUBSCRIPTION[plan.subscription_status];
   const trialDays = daysUntil(plan.trial_ends_at);
@@ -90,7 +112,9 @@ export function MyPlanCard() {
               {plan.plan_name ?? "Sem plano definido"}
               {plan.price_monthly !== null && plan.subscription_status !== "courtesy" && (
                 <span className="text-sm font-medium text-muted-foreground">
-                  {brl(plan.price_monthly)}/mês
+                  {semiannual && offer
+                    ? `${brl(semiannualTotal(offer))} a cada 6 meses (semestral)`
+                    : `${brl(plan.price_monthly)}/mês`}
                 </span>
               )}
               <span
@@ -140,7 +164,23 @@ export function MyPlanCard() {
               ) : (
                 <CreditCard className="size-4" />
               )}
-              Assinar plano
+              {offer ? "Assinar mensal" : "Assinar plano"}
+            </Button>
+          )}
+          {canSubscribe && offer && (
+            <Button
+              size="sm"
+              className="gap-2 bg-[#1fcf96] text-[#0b1220] hover:bg-[#19b884]"
+              disabled={paying !== null}
+              onClick={() => void pay("semiannual")}
+            >
+              {paying === "semiannual" ? (
+                <Loader2 className="size-4 animate-spin" />
+              ) : (
+                <CreditCard className="size-4" />
+              )}
+              Assinar semestral · {offer.semiannual_discount_pct}% off ·{" "}
+              {brl(semiannualTotal(offer))} a cada 6 meses
             </Button>
           )}
           {setupPending && (
