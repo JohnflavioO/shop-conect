@@ -1838,3 +1838,45 @@ describe("campanhas no painel", () => {
     await expect(as(OTHER, "update public.panel_campaigns set title = 'x'")).rejects.toThrow();
   });
 });
+
+describe("lojista escolhe o plano no painel", () => {
+  const DONO = "7a7a7a7a-7a7a-47a7-87a7-7a7a7a7a7a7a";
+  const ESTRANHO = "7b7b7b7b-7b7b-47b7-87b7-7b7b7b7b7b7b";
+
+  it("troca antes de assinar; com assinatura no cartão, cortesia ou plano inativo, não", async () => {
+    await db.exec(
+      `insert into auth.users (id, email) values ('${DONO}', 'escolhe@x.test'), ('${ESTRANHO}', 'estranho-plano@x.test')`,
+    );
+    const [a] = (await db.query<{ id: string }>("insert into public.plans (name, price_monthly, max_products) values ('Plano A T', 59.9, 60) returning id")).rows as [{ id: string }];
+    const [b] = (await db.query<{ id: string }>("insert into public.plans (name, price_monthly, max_products) values ('Plano B T', 139, 150) returning id")).rows as [{ id: string }];
+    const [velho] = (await db.query<{ id: string }>("insert into public.plans (name, price_monthly, is_active) values ('Velho T', 10, false) returning id")).rows as [{ id: string }];
+    const [{ id: store }] = (await as<{ id: string }>(
+      DONO,
+      "select public.create_my_store('Loja Escolhe', 'loja-escolhe', $1) as id",
+      [a.id],
+    )) as [{ id: string }];
+    const planOf = async () =>
+      (await one<{ plan_id: string }>("select plan_id from public.store_subscriptions where store_id = $1", [store]))!
+        .plan_id;
+
+    await as(DONO, "select public.choose_my_store_plan($1)", [b.id]);
+    expect(await planOf()).toBe(b.id);
+    await expect(as(DONO, "select public.choose_my_store_plan($1)", [velho.id])).rejects.toThrow(/não encontrado/);
+    await expect(as(ESTRANHO, "select public.choose_my_store_plan($1)", [a.id])).rejects.toThrow(/equipe da loja/);
+    // Lojista não muda o plano direto na tabela.
+    await as(DONO, "update public.store_subscriptions set plan_id = $1 where store_id = $2", [a.id, store]);
+    expect(await planOf()).toBe(b.id);
+
+    await db.query(
+      "update public.store_subscriptions set pagarme_subscription_id = 'sub_x', status = 'active' where store_id = $1",
+      [store],
+    );
+    await expect(as(DONO, "select public.choose_my_store_plan($1)", [a.id])).rejects.toThrow(/já está ativa/);
+    await db.query(
+      "update public.store_subscriptions set pagarme_subscription_id = null, status = 'courtesy' where store_id = $1",
+      [store],
+    );
+    await expect(as(DONO, "select public.choose_my_store_plan($1)", [a.id])).rejects.toThrow(/cortesia/);
+    expect(await planOf()).toBe(b.id);
+  });
+});
