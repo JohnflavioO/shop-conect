@@ -17,46 +17,53 @@ export function PanelCampaignBanner({
   onDismiss?: () => void;
 }) {
   const row = compact ? "" : "sm:flex-row sm:items-center";
-  const image = compact ? "aspect-[4/1] w-full" : "aspect-[4/1] w-full sm:w-56 sm:shrink-0";
   const action = compact ? "w-full" : "w-full sm:w-auto";
   const external = /^https:\/\//.test(campaign.link);
+  const linkProps = {
+    href: campaign.link,
+    onClick,
+    target: external ? "_blank" : undefined,
+    rel: external ? "noreferrer" : undefined,
+  };
+  // A arte ocupa a largura toda (1200×300), clicável; título, texto e botão ficam embaixo.
   return (
     <aside
       aria-label="Campanha da Shopconect"
-      className={`relative flex flex-col gap-3 overflow-hidden rounded-xl border border-border bg-card p-3 ${row}`}
+      className="relative overflow-hidden rounded-xl border border-border bg-card shadow-sm"
     >
       {campaign.image_url && (
-        <img
-          src={campaign.image_url}
-          alt={campaign.image_alt}
-          width={1200}
-          height={300}
-          loading="lazy"
-          className={`${image} rounded-lg bg-slate-100 object-cover`}
-        />
+        <a {...linkProps} tabIndex={-1} className="block">
+          <img
+            src={campaign.image_url}
+            alt={campaign.image_alt}
+            width={1200}
+            height={300}
+            loading="lazy"
+            className="block aspect-[4/1] w-full bg-slate-100 object-cover"
+          />
+        </a>
       )}
-      <div className="min-w-0 flex-1 pr-8">
-        <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
-          Shopconect
-        </p>
-        <h3 className="mt-0.5 text-sm font-bold text-slate-900">{campaign.title}</h3>
-        <p className="mt-0.5 text-sm text-slate-600">{campaign.body}</p>
+      <div className={`flex flex-col gap-3 p-4 ${row}`}>
+        <div className="min-w-0 flex-1 pr-8">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+            Shopconect
+          </p>
+          <h3 className="mt-0.5 text-base font-bold text-slate-900">{campaign.title}</h3>
+          <p className="mt-0.5 text-sm text-slate-600">{campaign.body}</p>
+        </div>
+        <a
+          {...linkProps}
+          className={`${action} inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-[#1fcf96] px-6 text-sm font-bold text-[#0b1220] transition hover:bg-[#19b884]`}
+        >
+          {campaign.cta_label}
+        </a>
       </div>
-      <a
-        href={campaign.link}
-        onClick={onClick}
-        target={external ? "_blank" : undefined}
-        rel={external ? "noreferrer" : undefined}
-        className={`${action} inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-[#0b1220] px-4 text-sm font-semibold text-white hover:bg-[#0b1220]/90`}
-      >
-        {campaign.cta_label}
-      </a>
       {campaign.dismissible && (
         <button
           type="button"
           onClick={onDismiss}
           aria-label="Fechar campanha"
-          className="absolute right-1.5 top-1.5 inline-flex size-11 items-center justify-center rounded-full text-slate-500 hover:bg-secondary hover:text-slate-900"
+          className="absolute right-2 top-2 inline-flex size-9 items-center justify-center rounded-full bg-white/90 text-slate-600 shadow hover:bg-white hover:text-slate-900"
         >
           <X className="size-4" />
         </button>
