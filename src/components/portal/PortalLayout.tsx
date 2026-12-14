@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { BEWE_STORE_ID } from "@/lib/currentStore";
 import { usePanelTheme } from "@/lib/panelTheme";
+import { LogoBadge } from "@/components/portal/LogoBadge";
 import { DashboardGuide, useDashboardGuide } from "@/components/portal/DashboardGuide";
 import { LOYALTY_NAME } from "@/lib/loyalty";
 import {
@@ -169,13 +170,7 @@ export function PortalLayout({
               ) : (
                 <>
                   {isBewe ? (
-                    <img
-                      src="/bewe-monograma-oficial.png"
-                      alt=""
-                      width={523}
-                      height={400}
-                      className="h-6 w-auto shrink-0 object-contain"
-                    />
+                    <LogoBadge src="/bewe-monograma-oficial.png" width={523} height={400} />
                   ) : (
                     <span className="grid size-6 shrink-0 place-items-center rounded bg-[#0b1220] text-xs font-bold text-white">
                       {storeName.trim().slice(0, 1).toUpperCase()}
