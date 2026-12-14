@@ -29,7 +29,7 @@ export function PanelCampaignBanner({
   return (
     <aside
       aria-label="Campanha da Shopconect"
-      className="relative overflow-hidden rounded-xl border border-border bg-card shadow-sm"
+      className="relative flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm"
     >
       {campaign.image_url && (
         <a {...linkProps} tabIndex={-1} className="block">
@@ -43,17 +43,17 @@ export function PanelCampaignBanner({
           />
         </a>
       )}
-      <div className={`flex flex-col gap-3 p-4 ${row}`}>
+      <div className={`flex flex-1 flex-col gap-3 px-4 py-3 ${row}`}>
         <div className="min-w-0 flex-1 pr-8">
           <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-slate-500">
             Shopconect
           </p>
-          <h3 className="mt-0.5 text-base font-bold text-slate-900">{campaign.title}</h3>
-          <p className="mt-0.5 text-sm text-slate-600">{campaign.body}</p>
+          <h3 className="mt-0.5 text-sm font-bold text-slate-900">{campaign.title}</h3>
+          <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">{campaign.body}</p>
         </div>
         <a
           {...linkProps}
-          className={`${action} inline-flex h-11 shrink-0 items-center justify-center rounded-lg bg-[#1fcf96] px-6 text-sm font-bold text-[#0b1220] transition hover:bg-[#19b884]`}
+          className={`${action} inline-flex h-10 shrink-0 items-center justify-center rounded-lg bg-[#1fcf96] px-5 text-sm font-bold text-[#0b1220] transition hover:bg-[#19b884]`}
         >
           {campaign.cta_label}
         </a>

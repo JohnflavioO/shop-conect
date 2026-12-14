@@ -346,8 +346,11 @@ export function PortalOverview({ portal }: { portal: PortalKey }) {
   if (portal === "admin") {
     return (
       <div className="space-y-8">
-        <MyPlanCard />
-        <PanelCampaignSlot />
+        {/* Plano e anúncio da Shopconect lado a lado; sem anúncio, o plano usa a largura toda. */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-stretch lg:[&>*]:min-w-0 lg:[&>*]:flex-1">
+          <MyPlanCard />
+          <PanelCampaignSlot />
+        </div>
         <section>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
