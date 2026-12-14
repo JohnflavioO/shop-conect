@@ -97,7 +97,7 @@ describe("migration base da Bewe", () => {
 
   it("cria os buckets de imagem e as configurações iniciais", async () => {
     const buckets = await db.query<{ id: string }>("select id from storage.buckets order by id");
-    expect(buckets.rows.map((b) => b.id)).toEqual(["homepage-banners", "product-images"]);
+    expect(buckets.rows.map((b) => b.id)).toEqual(["homepage-banners", "panel-campaigns", "product-images"]);
     const company = await one<{ trade_name: string }>("select trade_name from public.platform_company_profile");
     expect(company?.trade_name).toBe("Bewe Acessórios");
     const loyalty = await one<{ enabled: boolean }>("select enabled from public.loyalty_settings");
@@ -1798,5 +1798,43 @@ describe("suporte por webchat no painel", () => {
     for (const who of [CUSTOMER, ADMIN]) expect(await as(who, "select * from public.support_chat_settings")).toEqual([]);
     expect(await as(OTHER, "select enabled from public.support_chat_settings")).toEqual([{ enabled: false }]);
     await expect(as(OTHER, "update public.support_chat_settings set enabled = true")).rejects.toThrow();
+  });
+});
+
+describe("campanhas no painel", () => {
+  const BEWE = "00000000-0000-4000-8000-000000000001";
+  let plan = "";
+  beforeAll(async () => {
+    await db.exec(`insert into public.platform_admins (user_id) values ('${OTHER}') on conflict do nothing`);
+    plan = (await one<{ id: string }>("select id from public.plans order by price_monthly limit 1"))!.id;
+  });
+
+  it("publicada só completa (texto alternativo, imagem, público e período)", async () => {
+    await expect(db.query("insert into public.panel_campaigns (status, title) values ('published', 'x')")).rejects.toThrow(/panel_campaigns_complete/);
+    const ok = await one<{ id: string }>(
+      `insert into public.panel_campaigns (status, title, body, cta_label, link, image_url, image_alt, plan_ids, store_statuses, starts_at, ends_at)
+       values ('published', 'T', 'B', 'C', '/admin/plano', 'https://x/i.webp', 'Alt', array[$1::uuid], '{ativa}', now(), now() + interval '1 day') returning id`,
+      [plan],
+    );
+    expect(ok!.id).toBeTruthy();
+    await expect(db.query("update public.panel_campaigns set image_alt = '' where id = $1", [ok!.id])).rejects.toThrow(/panel_campaigns_complete/);
+    await expect(db.query("insert into public.panel_campaigns (store_statuses) values ('{atrasada}')")).rejects.toThrow(/panel_campaigns_statuses/);
+  });
+
+  it("fechamento único por loja e campanha", async () => {
+    const c = (await one<{ id: string }>("insert into public.panel_campaigns (title) values ('rascunho') returning id"))!.id;
+    await db.query("insert into public.panel_campaign_events (campaign_id, store_id, kind) values ($1, $2, 'dismiss')", [c, BEWE]);
+    await expect(db.query("insert into public.panel_campaign_events (campaign_id, store_id, kind) values ($1, $2, 'dismiss')", [c, BEWE])).rejects.toThrow();
+    await db.query("insert into public.panel_campaign_events (campaign_id, store_id, kind) values ($1, $2, 'impression'), ($1, $2, 'impression')", [c, BEWE]);
+  });
+
+  it("lojista e cliente não leem nem gravam; super admin só lê", async () => {
+    for (const who of [ADMIN, CUSTOMER]) {
+      expect(await as(who, "select * from public.panel_campaigns")).toEqual([]);
+      expect(await as(who, "select * from public.panel_campaign_events")).toEqual([]);
+      await expect(as(who, "insert into public.panel_campaigns (title) values ('pirata')")).rejects.toThrow();
+    }
+    expect((await as(OTHER, "select id from public.panel_campaigns")).length).toBeGreaterThan(0);
+    await expect(as(OTHER, "update public.panel_campaigns set title = 'x'")).rejects.toThrow();
   });
 });
