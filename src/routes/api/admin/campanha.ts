@@ -9,8 +9,9 @@ import {
 
 /**
  * Campanha do painel do lojista.
- * GET: no máximo uma campanha para a loja da sessão (plano e situação lidos aqui) e registra a
- *      impressão. Qualquer falha = { campaign: null }: o painel nunca depende disto.
+ * GET: no máximo um banner e um popup para a loja da sessão (plano e situação lidos aqui) e
+ *      registra a impressão de cada um. O popup volta no máximo 1 vez por dia (Brasília).
+ *      Qualquer falha = { campaign: null, popup: null }: o painel nunca depende disto.
  * POST { id, kind: "click" | "dismiss" }: registra clique ou fechamento (fechar só se a campanha
  *      permite; depois disso ela não volta para a loja).
  */
@@ -22,7 +23,7 @@ export const Route = createFileRoute("/api/admin/campanha")({
         if ("error" in ctx) return ctx.error;
         try {
           const { data: storeId, error } = await ctx.user.rpc("my_admin_store_id");
-          if (error || typeof storeId !== "string") return reply({ campaign: null });
+          if (error || typeof storeId !== "string") return reply({ campaign: null, popup: null });
           const now = new Date();
           const [audience, live] = await Promise.all([
             loadStoreAudience(ctx.admin, storeId, now),
@@ -33,18 +34,25 @@ export const Route = createFileRoute("/api/admin/campanha")({
             storeId,
             live.map((c) => c.id),
           );
-          const chosen = pickCampaign(live, audience, history, now);
-          if (!chosen) return reply({ campaign: null });
-          await ctx.admin.from("panel_campaign_events").insert({
-            campaign_id: chosen.id,
-            store_id: storeId,
-            plan_id: audience.planId,
-            kind: "impression",
+          const banner = pickCampaign(live, audience, history, now, "banner");
+          const popup = pickCampaign(live, audience, history, now, "popup");
+          const shown = [banner, popup].filter((c): c is NonNullable<typeof c> => c !== null);
+          if (shown.length)
+            await ctx.admin.from("panel_campaign_events").insert(
+              shown.map((c) => ({
+                campaign_id: c.id,
+                store_id: storeId,
+                plan_id: audience.planId,
+                kind: "impression",
+              })),
+            );
+          return reply({
+            campaign: banner ? toPublic(banner) : null,
+            popup: popup ? toPublic(popup) : null,
           });
-          return reply({ campaign: toPublic(chosen) });
         } catch (e) {
           console.error("[campanha] painel sem campanha por erro:", String(e).slice(0, 200));
-          return reply({ campaign: null });
+          return reply({ campaign: null, popup: null });
         }
       },
       POST: async ({ request }) => {

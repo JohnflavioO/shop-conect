@@ -6,7 +6,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { billingFetch } from "@/lib/billingApi";
 import { PanelCampaignBanner } from "@/components/portal/PanelCampaignBanner";
-import { LIMITS, publishErrors, STORE_SITUATIONS, type Campaign } from "@/lib/campaigns";
+import { PanelCampaignPopupPreview } from "@/components/portal/PanelCampaignPopup";
+import {
+  IMAGE_FORMAT,
+  LIMITS,
+  publishErrors,
+  STORE_SITUATIONS,
+  type Campaign,
+} from "@/lib/campaigns";
 
 type Plan = { id: string; name: string };
 type ListResponse = { campaigns: Campaign[]; plans: Plan[] };
@@ -22,6 +29,7 @@ const STATUS_LABEL = { draft: "Rascunho", published: "No ar", paused: "Pausada" 
 
 const EMPTY: Campaign = {
   id: "",
+  format: "banner",
   status: "draft",
   title: "",
   body: "",
@@ -141,6 +149,7 @@ export function CentralCampaigns() {
     try {
       const { url } = await billingFetch<{ url: string }>("/api/central/campanhas", {
         action: "upload",
+        format: draft?.format ?? "banner",
         type: file.type,
         data: await toBase64(file),
       });
@@ -174,6 +183,9 @@ export function CentralCampaigns() {
                 <span className="min-w-0 flex-1 truncate font-medium">
                   {c.title || "Sem título"}
                 </span>
+                <span className="rounded bg-secondary px-2 py-0.5 text-xs font-semibold">
+                  {c.format === "popup" ? "Popup" : "Banner"}
+                </span>
                 <span className="text-muted-foreground">
                   {plans
                     .filter((p) => c.plan_ids.includes(p.id))
@@ -181,7 +193,13 @@ export function CentralCampaigns() {
                     .join(", ") || "—"}
                 </span>
                 <span className="rounded border px-2 py-0.5 text-xs">{liveState(c)}</span>
-                <Button size="sm" variant="outline" onClick={() => setDraft({ ...c })}>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    setDraft({ ...c, format: c.format === "popup" ? "popup" : "banner" })
+                  }
+                >
                   Editar
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setReportId(c.id)}>
@@ -206,6 +224,40 @@ export function CentralCampaigns() {
       {draft && (
         <section className="space-y-5 rounded-xl border bg-card p-6">
           <h3 className="text-base font-bold">{draft.id ? "Editar campanha" : "Nova campanha"}</h3>
+          <fieldset className="space-y-2">
+            <legend className="mb-1 text-sm font-medium">Formato</legend>
+            <div className="flex flex-wrap gap-2">
+              {(
+                [
+                  ["banner", "Banner", "Faixa na Visão geral · arte 1200×300"],
+                  ["popup", "Popup", "Janela 1 vez por dia na Visão geral · arte 1080×1350"],
+                ] as const
+              ).map(([value, label, hint]) => (
+                <label
+                  key={value}
+                  className={`flex cursor-pointer flex-col rounded-lg border px-4 py-2 text-sm ${
+                    draft.format === value
+                      ? "border-[#1fcf96] bg-[#1fcf96]/10 ring-1 ring-[#1fcf96]"
+                      : "hover:bg-secondary"
+                  }`}
+                >
+                  <span className="flex items-center gap-2 font-semibold">
+                    <input
+                      type="radio"
+                      name="campanha-formato"
+                      checked={draft.format === value}
+                      onChange={() =>
+                        // Cada formato tem sua proporção: a arte antiga não serve mais.
+                        draft.format !== value && set({ format: value, image_url: null })
+                      }
+                    />
+                    {label}
+                  </span>
+                  <span className="text-xs text-muted-foreground">{hint}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
               label={`Título (até ${LIMITS.title})`}
@@ -241,7 +293,9 @@ export function CentralCampaigns() {
             />
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="campanha-imagem">
-                Imagem (JPG, PNG ou WebP, até 500 KB, proporção 4:1, ex.: 1200×300)
+                Imagem (JPG, PNG ou WebP, até 500 KB, proporção{" "}
+                {IMAGE_FORMAT[draft.format === "popup" ? "popup" : "banner"].label}, ex.:{" "}
+                {IMAGE_FORMAT[draft.format === "popup" ? "popup" : "banner"].example})
               </Label>
               <Input
                 id="campanha-imagem"
@@ -334,7 +388,11 @@ export function CentralCampaigns() {
                 }
               />
               <Check
-                label="Lojista pode fechar"
+                label={
+                  draft.format === "popup"
+                    ? 'Mostrar "Não mostrar mais" no popup'
+                    : "Lojista pode fechar"
+                }
                 checked={draft.dismissible}
                 onChange={(on) => set({ dismissible: on })}
               />
@@ -343,14 +401,29 @@ export function CentralCampaigns() {
 
           <div className="space-y-3">
             <h4 className="text-sm font-bold">Prévia como o lojista vê</h4>
-            <p className="text-xs text-muted-foreground">Computador</p>
-            <div className="rounded-xl bg-secondary/50 p-4">
-              <PanelCampaignBanner campaign={{ ...draft, image_url: draft.image_url }} />
-            </div>
-            <p className="text-xs text-muted-foreground">Celular (390px)</p>
-            <div className="w-[390px] max-w-full rounded-xl bg-secondary/50 p-3">
-              <PanelCampaignBanner campaign={draft} compact />
-            </div>
+            {draft.format === "popup" ? (
+              <>
+                <p className="text-xs text-muted-foreground">
+                  Popup (abre sobre a Visão geral, no máximo 1 vez por dia)
+                </p>
+                <PanelCampaignPopupPreview campaign={draft} />
+                <p className="text-xs text-muted-foreground">Celular (390px)</p>
+                <div className="w-[390px] max-w-full">
+                  <PanelCampaignPopupPreview campaign={draft} />
+                </div>
+              </>
+            ) : (
+              <>
+                <p className="text-xs text-muted-foreground">Computador</p>
+                <div className="rounded-xl bg-secondary/50 p-4">
+                  <PanelCampaignBanner campaign={{ ...draft, image_url: draft.image_url }} />
+                </div>
+                <p className="text-xs text-muted-foreground">Celular (390px)</p>
+                <div className="w-[390px] max-w-full rounded-xl bg-secondary/50 p-3">
+                  <PanelCampaignBanner campaign={draft} compact />
+                </div>
+              </>
+            )}
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"

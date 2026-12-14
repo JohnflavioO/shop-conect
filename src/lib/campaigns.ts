@@ -6,8 +6,13 @@
 export type StoreSituation = "teste" | "ativa" | "suspensa";
 export const STORE_SITUATIONS: readonly StoreSituation[] = ["teste", "ativa", "suspensa"];
 
+/** banner: faixa 4:1 na Visão geral. popup: janela 4:5, no máximo 1 vez por dia. */
+export type CampaignFormat = "banner" | "popup";
+export const CAMPAIGN_FORMATS: readonly CampaignFormat[] = ["banner", "popup"];
+
 export type Campaign = {
   id: string;
+  format: CampaignFormat;
   status: "draft" | "published" | "paused";
   title: string;
   body: string;
@@ -27,16 +32,31 @@ export type Campaign = {
 /** O que o lojista recebe: só o necessário para desenhar o banner. */
 export type PublicCampaign = Pick<
   Campaign,
-  "id" | "title" | "body" | "cta_label" | "link" | "image_url" | "image_alt" | "dismissible"
+  | "id"
+  | "format"
+  | "title"
+  | "body"
+  | "cta_label"
+  | "link"
+  | "image_url"
+  | "image_alt"
+  | "dismissible"
 >;
 
 export const LIMITS = { title: 60, body: 140, cta: 24, alt: 140, link: 300 } as const;
 export const IMAGE = {
   maxBytes: 512_000,
   types: ["image/jpeg", "image/png", "image/webp"] as const,
-  minWidth: 800,
-  ratio: 4,
 } as const;
+
+/** Proporção e largura mínima da arte de cada formato. */
+export const IMAGE_FORMAT = {
+  banner: { ratio: 4, minWidth: 800, label: "4:1", example: "1200×300" },
+  popup: { ratio: 0.8, minWidth: 600, label: "4:5", example: "1080×1350" },
+} as const satisfies Record<CampaignFormat, unknown>;
+
+/** Dia (AAAA-MM-DD) no horário de Brasília (UTC-3, sem horário de verão). */
+export const brDay = (t: number) => new Date(t - 3 * 3_600_000).toISOString().slice(0, 10);
 
 /**
  * Situação da loja para o público da campanha. Fora das três (atraso, cancelada, teste vencido,
@@ -115,6 +135,8 @@ export function publishErrors(c: Campaign, knownPlanIds: readonly string[]): str
 export type StoreHistory = {
   impressions: Record<string, number>;
   dismissed: ReadonlySet<string>;
+  /** Última exibição de cada campanha para a loja (ISO). */
+  lastImpression?: Record<string, string>;
 };
 
 /**
@@ -126,10 +148,16 @@ export function pickCampaign(
   store: { planId: string | null; situation: StoreSituation | null },
   history: StoreHistory,
   now: Date,
+  format: CampaignFormat = "banner",
 ): Campaign | null {
   if (!store.planId || !store.situation) return null;
   const t = now.getTime();
+  const today = brDay(t);
   const eligible = campaigns.filter((c) => {
+    if ((c.format ?? "banner") !== format) return false;
+    // Popup: no máximo 1 vez por dia (Brasília).
+    const last = history.lastImpression?.[c.id];
+    if (format === "popup" && last && brDay(Date.parse(last)) === today) return false;
     if (c.status !== "published" || !c.starts_at || !c.ends_at || !c.image_url) return false;
     if (Date.parse(c.starts_at) > t || Date.parse(c.ends_at) <= t) return false;
     if (!c.plan_ids.includes(store.planId!)) return false;
@@ -147,6 +175,7 @@ export function pickCampaign(
 export function toPublic(c: Campaign): PublicCampaign {
   return {
     id: c.id,
+    format: c.format ?? "banner",
     title: c.title,
     body: c.body,
     cta_label: c.cta_label,
@@ -199,15 +228,18 @@ export function imageInfo(
 }
 const u16le = (b: Uint8Array, i: number) => b[i]! | (b[i + 1]! << 8);
 
-/** Imagem aceita: JPG, PNG ou WebP de verdade, até 500 KB, proporção 4:1 (±3%), largura mínima 800. */
-export function imageErrors(bytes: Uint8Array): string[] {
+/** Imagem aceita: JPG, PNG ou WebP de verdade, até 500 KB, na proporção do formato (±3%). */
+export function imageErrors(bytes: Uint8Array, format: CampaignFormat = "banner"): string[] {
+  const spec = IMAGE_FORMAT[format];
   if (bytes.length > IMAGE.maxBytes) return ["Imagem: até 500 KB."];
   const info = imageInfo(bytes);
   if (!info) return ["Imagem: use JPG, PNG ou WebP."];
   const errors: string[] = [];
-  if (info.width < IMAGE.minWidth) errors.push(`Imagem: largura mínima ${IMAGE.minWidth}px.`);
+  if (info.width < spec.minWidth) errors.push(`Imagem: largura mínima ${spec.minWidth}px.`);
   const ratio = info.width / Math.max(1, info.height);
-  if (Math.abs(ratio - IMAGE.ratio) / IMAGE.ratio > 0.03)
-    errors.push(`Imagem: proporção 4:1 (ex.: 1200×300). Recebida ${info.width}×${info.height}.`);
+  if (Math.abs(ratio - spec.ratio) / spec.ratio > 0.03)
+    errors.push(
+      `Imagem: proporção ${spec.label} (ex.: ${spec.example}). Recebida ${info.width}×${info.height}.`,
+    );
   return errors;
 }

@@ -13,6 +13,7 @@ const ESS = "11111111-1111-4111-8111-111111111111";
 const VENDA = "22222222-2222-4222-8222-222222222222";
 const base: Campaign = {
   id: "c1",
+  format: "banner",
   status: "published",
   title: "Venda+: mais produtos e templates",
   body: "Até 150 produtos e 3 templates de vitrine por R$ 139,00/mês.",
@@ -161,5 +162,30 @@ describe("imageErrors", () => {
     expect(imageErrors(new TextEncoder().encode("<svg onload=alert(1)>"))).toEqual([
       "Imagem: use JPG, PNG ou WebP.",
     ]);
+  });
+});
+
+describe("popup", () => {
+  const popup: Campaign = { ...base, id: "p1", format: "popup" };
+  it("banner e popup são escolhidos separados", () => {
+    expect(pickCampaign([base, popup], ess, none, NOW, "banner")?.id).toBe("c1");
+    expect(pickCampaign([base, popup], ess, none, NOW, "popup")?.id).toBe("p1");
+    expect(pickCampaign([base], ess, none, NOW, "popup")).toBeNull();
+  });
+  it("no máximo 1 vez por dia, no horário de Brasília", () => {
+    const seen = (at: string) => ({
+      impressions: { p1: 1 },
+      dismissed: new Set<string>(),
+      lastImpression: { p1: at },
+    });
+    // NOW = 20/12 09:00 em Brasília.
+    expect(pickCampaign([popup], ess, seen("2026-12-20T03:30:00Z"), NOW, "popup")).toBeNull();
+    // 19/12 23:30 em Brasília (02:30 UTC do dia 20): já é outro dia.
+    expect(pickCampaign([popup], ess, seen("2026-12-20T02:30:00Z"), NOW, "popup")?.id).toBe("p1");
+  });
+  it("arte do popup em 4:5", () => {
+    expect(imageErrors(png(1080, 1350), "popup")).toEqual([]);
+    expect(imageErrors(png(1200, 300), "popup").join(" ")).toMatch(/proporção 4:5/);
+    expect(imageErrors(png(400, 500), "popup").join(" ")).toMatch(/largura mínima/);
   });
 });

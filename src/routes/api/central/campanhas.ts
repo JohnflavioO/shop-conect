@@ -9,6 +9,7 @@ import {
   publishErrors,
   STORE_SITUATIONS,
   type Campaign,
+  type CampaignFormat,
 } from "@/lib/campaigns";
 import { CAMPAIGN_COLUMNS } from "@/server/campaigns/loadCampaigns";
 
@@ -17,7 +18,7 @@ import { CAMPAIGN_COLUMNS } from "@/server/campaigns/loadCampaigns";
  * GET               → campanhas e planos; ?report=<id> → impressões, cliques e fechamentos.
  * POST save         → cria/edita (rascunho aceita incompleto; publicada precisa continuar válida)
  * POST publish|pause|draft { id }
- * POST upload { type, data (base64) } → valida bytes (tipo, 500 KB, 4:1) e devolve a URL pública
+ * POST upload { type, data (base64), format } → valida bytes (tipo, 500 KB, 4:1 ou 4:5) e devolve a URL
  */
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -47,6 +48,7 @@ const date = (v: unknown) => {
 export function campaignFromBody(b: Record<string, unknown>): Omit<Campaign, "id" | "status"> {
   const max = b["max_impressions_per_store"];
   return {
+    format: b["format"] === "popup" ? "popup" : "banner",
     title: str(b["title"], LIMITS.title),
     body: str(b["body"], LIMITS.body),
     cta_label: str(b["cta_label"], LIMITS.cta),
@@ -170,8 +172,9 @@ export const Route = createFileRoute("/api/central/campanhas")({
             return reply({ error: "Imagem: use JPG, PNG ou WebP." }, 400);
           if (raw.length > Math.ceil((IMAGE.maxBytes * 4) / 3) + 8)
             return reply({ error: "Imagem: até 500 KB." }, 400);
+          const format: CampaignFormat = body?.["format"] === "popup" ? "popup" : "banner";
           const bytes = new Uint8Array(Buffer.from(raw, "base64"));
-          const errors = imageErrors(bytes);
+          const errors = imageErrors(bytes, format);
           const info = imageInfo(bytes);
           if (errors.length || !info)
             return reply({ error: errors.join(" ") || "Imagem inválida." }, 400);
