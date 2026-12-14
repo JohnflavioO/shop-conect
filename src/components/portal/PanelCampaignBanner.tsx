@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import type { PublicCampaign } from "@/server/campaigns/campaigns";
+import type { PublicCampaign } from "@/lib/campaigns";
 
 /**
  * Banner de campanha como o lojista vê. Mesmo desenho no painel e na prévia da Central.

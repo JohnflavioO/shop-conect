@@ -6,12 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { billingFetch } from "@/lib/billingApi";
 import { PanelCampaignBanner } from "@/components/portal/PanelCampaignBanner";
-import {
-  LIMITS,
-  publishErrors,
-  STORE_SITUATIONS,
-  type Campaign,
-} from "@/server/campaigns/campaigns";
+import { LIMITS, publishErrors, STORE_SITUATIONS, type Campaign } from "@/lib/campaigns";
 
 type Plan = { id: string; name: string };
 type ListResponse = { campaigns: Campaign[]; plans: Plan[] };

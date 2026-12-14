@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { reply, requestUser } from "@/server/billing/context";
-import { pickCampaign, toPublic } from "@/server/campaigns/campaigns";
+import { pickCampaign, toPublic } from "@/lib/campaigns";
 import {
   loadLiveCampaigns,
   loadStoreAudience,

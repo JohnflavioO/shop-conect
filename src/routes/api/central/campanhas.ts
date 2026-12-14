@@ -9,7 +9,7 @@ import {
   publishErrors,
   STORE_SITUATIONS,
   type Campaign,
-} from "@/server/campaigns/campaigns";
+} from "@/lib/campaigns";
 import { CAMPAIGN_COLUMNS } from "@/server/campaigns/loadCampaigns";
 
 /**

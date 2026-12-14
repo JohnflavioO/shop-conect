@@ -6,7 +6,7 @@ import {
   publishErrors,
   storeSituation,
   type Campaign,
-} from "./campaigns";
+} from "@/lib/campaigns";
 
 const NOW = new Date("2026-12-20T12:00:00Z");
 const ESS = "11111111-1111-4111-8111-111111111111";

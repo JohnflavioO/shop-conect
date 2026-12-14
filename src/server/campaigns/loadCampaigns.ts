@@ -1,5 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { storeSituation, type Campaign, type StoreHistory, type StoreSituation } from "./campaigns";
+import {
+  storeSituation,
+  type Campaign,
+  type StoreHistory,
+  type StoreSituation,
+} from "@/lib/campaigns";
 
 export const CAMPAIGN_COLUMNS =
   "id,status,title,body,cta_label,link,image_url,image_alt,plan_ids,store_statuses,starts_at,ends_at,priority,dismissible,max_impressions_per_store";

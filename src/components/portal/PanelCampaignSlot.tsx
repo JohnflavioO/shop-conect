@@ -1,7 +1,7 @@
 import { Component, useState, type ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
-import type { PublicCampaign } from "@/server/campaigns/campaigns";
+import type { PublicCampaign } from "@/lib/campaigns";
 import { PanelCampaignBanner } from "./PanelCampaignBanner";
 
 export const PANEL_CAMPAIGN_KEY = ["admin", "campanha"] as const;
