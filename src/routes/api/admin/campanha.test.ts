@@ -144,6 +144,19 @@ describe("rota /api/admin/campanha", () => {
     expect(again.campaign.id).toBe(CID);
     expect(again.popup).toBeNull();
   });
+  it("carrossel: devolve todos os banners da loja, na ordem da prioridade", async () => {
+    db.campaigns.push({
+      ...db.campaigns[0],
+      id: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      priority: 9,
+    });
+    const body = await get();
+    expect(body.campaigns.map((c: any) => c.id)).toEqual([
+      "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+      CID,
+    ]);
+    expect(body.campaign.id).toBe("cccccccc-cccc-4ccc-8ccc-cccccccccccc");
+  });
   it("evento de campanha fora do público é recusado", async () => {
     db.plan = VENDA;
     expect((await post({ id: CID, kind: "click" })).status).toBe(404);

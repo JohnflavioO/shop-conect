@@ -3,6 +3,7 @@ import {
   imageErrors,
   linkAllowed,
   pickCampaign,
+  pickCampaigns,
   publishErrors,
   storeSituation,
   type Campaign,
@@ -187,5 +188,14 @@ describe("popup", () => {
     expect(imageErrors(png(1080, 1350), "popup")).toEqual([]);
     expect(imageErrors(png(1200, 300), "popup").join(" ")).toMatch(/proporção 4:5/);
     expect(imageErrors(png(400, 500), "popup").join(" ")).toMatch(/largura mínima/);
+  });
+});
+
+describe("carrossel de banners", () => {
+  it("todas as elegíveis, maior prioridade primeiro", () => {
+    const a = { ...base, id: "a", priority: 5 };
+    const b = { ...base, id: "b", priority: 50 };
+    const p = { ...base, id: "p", format: "popup" as const, priority: 100 };
+    expect(pickCampaigns([a, b, p], ess, none, NOW).map((c) => c.id)).toEqual(["b", "a"]);
   });
 });

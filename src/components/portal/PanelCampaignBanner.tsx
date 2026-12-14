@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { X } from "lucide-react";
 import type { PublicCampaign } from "@/lib/campaigns";
 
@@ -10,11 +11,14 @@ export function PanelCampaignBanner({
   compact = false,
   onClick,
   onDismiss,
+  controls,
 }: {
   campaign: PublicCampaign;
   compact?: boolean;
   onClick?: () => void;
   onDismiss?: () => void;
+  /** Controles do carrossel, sobre a parte de baixo da arte. */
+  controls?: ReactNode;
 }) {
   const row = compact ? "" : "sm:flex-row sm:items-center";
   const action = compact ? "w-full" : "w-full sm:w-auto";
@@ -32,16 +36,19 @@ export function PanelCampaignBanner({
       className="relative flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-sm"
     >
       {campaign.image_url && (
-        <a {...linkProps} tabIndex={-1} className="block">
-          <img
-            src={campaign.image_url}
-            alt={campaign.image_alt}
-            width={1200}
-            height={300}
-            loading="lazy"
-            className="block aspect-[4/1] w-full bg-slate-100 object-cover"
-          />
-        </a>
+        <div className="relative">
+          <a {...linkProps} tabIndex={-1} className="block">
+            <img
+              src={campaign.image_url}
+              alt={campaign.image_alt}
+              width={1200}
+              height={300}
+              loading="lazy"
+              className="block aspect-[4/1] w-full bg-slate-100 object-cover"
+            />
+          </a>
+          {controls}
+        </div>
       )}
       <div className={`flex flex-1 flex-col gap-3 px-4 py-3 ${row}`}>
         <div className="min-w-0 flex-1 pr-8">

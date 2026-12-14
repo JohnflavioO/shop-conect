@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { reply, requestUser } from "@/server/billing/context";
-import { pickCampaign, toPublic } from "@/lib/campaigns";
+import { MAX_BANNERS, pickCampaign, pickCampaigns, toPublic } from "@/lib/campaigns";
 import {
   loadLiveCampaigns,
   loadStoreAudience,
@@ -9,7 +9,7 @@ import {
 
 /**
  * Campanha do painel do lojista.
- * GET: no máximo um banner e um popup para a loja da sessão (plano e situação lidos aqui) e
+ * GET: até 5 banners (carrossel, na ordem da prioridade) e um popup para a loja da sessão (plano e situação lidos aqui) e
  *      registra a impressão de cada um. O popup volta no máximo 1 vez por dia (Brasília).
  *      Qualquer falha = { campaign: null, popup: null }: o painel nunca depende disto.
  * POST { id, kind: "click" | "dismiss" }: registra clique ou fechamento (fechar só se a campanha
@@ -23,7 +23,8 @@ export const Route = createFileRoute("/api/admin/campanha")({
         if ("error" in ctx) return ctx.error;
         try {
           const { data: storeId, error } = await ctx.user.rpc("my_admin_store_id");
-          if (error || typeof storeId !== "string") return reply({ campaign: null, popup: null });
+          if (error || typeof storeId !== "string")
+            return reply({ campaign: null, campaigns: [], popup: null });
           const now = new Date();
           const [audience, live] = await Promise.all([
             loadStoreAudience(ctx.admin, storeId, now),
@@ -34,9 +35,12 @@ export const Route = createFileRoute("/api/admin/campanha")({
             storeId,
             live.map((c) => c.id),
           );
-          const banner = pickCampaign(live, audience, history, now, "banner");
+          const banners = pickCampaigns(live, audience, history, now, "banner").slice(
+            0,
+            MAX_BANNERS,
+          );
           const popup = pickCampaign(live, audience, history, now, "popup");
-          const shown = [banner, popup].filter((c): c is NonNullable<typeof c> => c !== null);
+          const shown = popup ? [...banners, popup] : banners;
           if (shown.length)
             await ctx.admin.from("panel_campaign_events").insert(
               shown.map((c) => ({
@@ -47,12 +51,13 @@ export const Route = createFileRoute("/api/admin/campanha")({
               })),
             );
           return reply({
-            campaign: banner ? toPublic(banner) : null,
+            campaign: banners[0] ? toPublic(banners[0]) : null,
+            campaigns: banners.map(toPublic),
             popup: popup ? toPublic(popup) : null,
           });
         } catch (e) {
           console.error("[campanha] painel sem campanha por erro:", String(e).slice(0, 200));
-          return reply({ campaign: null, popup: null });
+          return reply({ campaign: null, campaigns: [], popup: null });
         }
       },
       POST: async ({ request }) => {
