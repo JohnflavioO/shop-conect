@@ -42,6 +42,7 @@ import {
   MessageCircle,
   Palette,
   Share2,
+  Plug,
   type LucideIcon,
 } from "lucide-react";
 import { Coins, Gift, Globe, Truck } from "lucide-react";
@@ -53,6 +54,7 @@ import { ErrorState, LoadingState } from "@/components/shop/states";
 import { MyPlanCard } from "@/components/portal/MyPlanCard";
 import { PanelCampaignSlot } from "@/components/portal/PanelCampaignSlot";
 import { AdminDomainSettings } from "@/components/portal/AdminDomainSettings";
+import { AdminIntegrationsSection } from "@/components/portal/AdminIntegrationsSection";
 import { AdminPlansSection } from "@/components/portal/AdminPlansSection";
 import type { PortalSection } from "./PortalLayout";
 
@@ -157,6 +159,13 @@ export const portals = {
         icon: ShieldCheck,
         group: "Administração",
         description: "Perfis e níveis de acesso.",
+      },
+      {
+        slug: "integracoes",
+        label: "Integrações",
+        icon: Plug,
+        group: "Administração",
+        description: "Importe e exporte produtos por planilha, do seu ERP ou do Excel.",
       },
       {
         slug: "dominio",
@@ -542,6 +551,7 @@ export function PortalSectionView({ portal, slug }: { portal: PortalKey; slug: s
   if (portal === "admin" && slug === "meios-de-pagamento") return <AdminPaymentSettings />;
   if (portal === "admin" && slug === "entregas") return <AdminShippingSettings />;
   if (portal === "admin" && slug === "dominio") return <AdminDomainSettings />;
+  if (portal === "admin" && slug === "integracoes") return <AdminIntegrationsSection />;
   if (portal === "admin" && slug === "usuarios") return <AdminUsersSection />;
   if (portal === "admin" && slug === "permissoes") return <AdminPermissionsSection />;
   if (portal === "admin" && (slug === "promocoes" || slug === "cupons"))
