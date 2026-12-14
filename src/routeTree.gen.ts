@@ -26,6 +26,7 @@ import { Route as MeusPedidosRouteImport } from './routes/meus-pedidos'
 import { Route as MeusPontosRouteImport } from './routes/meus-pontos'
 import { Route as PagamentoRetornoRouteImport } from './routes/pagamento-retorno'
 import { Route as PainelRouteImport } from './routes/painel'
+import { Route as ParceiroRouteImport } from './routes/parceiro'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
@@ -55,6 +56,7 @@ import { Route as ApiAdminUsersRouteImport } from './routes/api/admin/users'
 import { Route as ApiCentralCampanhasRouteImport } from './routes/api/central/campanhas'
 import { Route as ApiCentralCobrancaRouteImport } from './routes/api/central/cobranca'
 import { Route as ApiCentralPagamentoBeweRouteImport } from './routes/api/central/pagamento-bewe'
+import { Route as ApiCentralParceirosRouteImport } from './routes/api/central/parceiros'
 import { Route as ApiCentralSuporteRouteImport } from './routes/api/central/suporte'
 import { Route as ApiOrdersOrderIdRouteImport } from './routes/api/orders/$orderId'
 import { Route as ApiPublicComparacaoRouteImport } from './routes/api/public/comparacao'
@@ -154,6 +156,11 @@ const PagamentoRetornoRoute = PagamentoRetornoRouteImport.update({
 const PainelRoute = PainelRouteImport.update({
   id: '/painel',
   path: '/painel',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ParceiroRoute = ParceiroRouteImport.update({
+  id: '/parceiro',
+  path: '/parceiro',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
@@ -301,6 +308,11 @@ const ApiCentralPagamentoBeweRoute = ApiCentralPagamentoBeweRouteImport.update({
   path: '/api/central/pagamento-bewe',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCentralParceirosRoute = ApiCentralParceirosRouteImport.update({
+  id: '/api/central/parceiros',
+  path: '/api/central/parceiros',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCentralSuporteRoute = ApiCentralSuporteRouteImport.update({
   id: '/api/central/suporte',
   path: '/api/central/suporte',
@@ -404,6 +416,7 @@ export interface FileRoutesByFullPath {
   '/meus-pontos': typeof MeusPontosRoute
   '/pagamento-retorno': typeof PagamentoRetornoRoute
   '/painel': typeof PainelRoute
+  '/parceiro': typeof ParceiroRoute
   '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
@@ -433,6 +446,7 @@ export interface FileRoutesByFullPath {
   '/api/central/campanhas': typeof ApiCentralCampanhasRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
   '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
+  '/api/central/parceiros': typeof ApiCentralParceirosRoute
   '/api/central/suporte': typeof ApiCentralSuporteRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/comparacao': typeof ApiPublicComparacaoRoute
@@ -465,6 +479,7 @@ export interface FileRoutesByTo {
   '/meus-pontos': typeof MeusPontosRoute
   '/pagamento-retorno': typeof PagamentoRetornoRoute
   '/painel': typeof PainelRoute
+  '/parceiro': typeof ParceiroRoute
   '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
@@ -494,6 +509,7 @@ export interface FileRoutesByTo {
   '/api/central/campanhas': typeof ApiCentralCampanhasRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
   '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
+  '/api/central/parceiros': typeof ApiCentralParceirosRoute
   '/api/central/suporte': typeof ApiCentralSuporteRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/comparacao': typeof ApiPublicComparacaoRoute
@@ -529,6 +545,7 @@ export interface FileRoutesById {
   '/meus-pontos': typeof MeusPontosRoute
   '/pagamento-retorno': typeof PagamentoRetornoRoute
   '/painel': typeof PainelRoute
+  '/parceiro': typeof ParceiroRoute
   '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
@@ -558,6 +575,7 @@ export interface FileRoutesById {
   '/api/central/campanhas': typeof ApiCentralCampanhasRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
   '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
+  '/api/central/parceiros': typeof ApiCentralParceirosRoute
   '/api/central/suporte': typeof ApiCentralSuporteRoute
   '/api/orders/$orderId': typeof ApiOrdersOrderIdRoute
   '/api/public/comparacao': typeof ApiPublicComparacaoRoute
@@ -594,6 +612,7 @@ export interface FileRouteTypes {
     | '/meus-pontos'
     | '/pagamento-retorno'
     | '/painel'
+    | '/parceiro'
     | '/privacidade'
     | '/recuperar-senha'
     | '/redefinir-senha'
@@ -623,6 +642,7 @@ export interface FileRouteTypes {
     | '/api/central/campanhas'
     | '/api/central/cobranca'
     | '/api/central/pagamento-bewe'
+    | '/api/central/parceiros'
     | '/api/central/suporte'
     | '/api/orders/$orderId'
     | '/api/public/comparacao'
@@ -655,6 +675,7 @@ export interface FileRouteTypes {
     | '/meus-pontos'
     | '/pagamento-retorno'
     | '/painel'
+    | '/parceiro'
     | '/privacidade'
     | '/recuperar-senha'
     | '/redefinir-senha'
@@ -684,6 +705,7 @@ export interface FileRouteTypes {
     | '/api/central/campanhas'
     | '/api/central/cobranca'
     | '/api/central/pagamento-bewe'
+    | '/api/central/parceiros'
     | '/api/central/suporte'
     | '/api/orders/$orderId'
     | '/api/public/comparacao'
@@ -718,6 +740,7 @@ export interface FileRouteTypes {
     | '/meus-pontos'
     | '/pagamento-retorno'
     | '/painel'
+    | '/parceiro'
     | '/privacidade'
     | '/recuperar-senha'
     | '/redefinir-senha'
@@ -747,6 +770,7 @@ export interface FileRouteTypes {
     | '/api/central/campanhas'
     | '/api/central/cobranca'
     | '/api/central/pagamento-bewe'
+    | '/api/central/parceiros'
     | '/api/central/suporte'
     | '/api/orders/$orderId'
     | '/api/public/comparacao'
@@ -782,6 +806,7 @@ export interface RootRouteChildren {
   MeusPontosRoute: typeof MeusPontosRoute
   PagamentoRetornoRoute: typeof PagamentoRetornoRoute
   PainelRoute: typeof PainelRoute
+  ParceiroRoute: typeof ParceiroRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
@@ -803,6 +828,7 @@ export interface RootRouteChildren {
   ApiCentralCampanhasRoute: typeof ApiCentralCampanhasRoute
   ApiCentralCobrancaRoute: typeof ApiCentralCobrancaRoute
   ApiCentralPagamentoBeweRoute: typeof ApiCentralPagamentoBeweRoute
+  ApiCentralParceirosRoute: typeof ApiCentralParceirosRoute
   ApiCentralSuporteRoute: typeof ApiCentralSuporteRoute
   ApiPublicComparacaoRoute: typeof ApiPublicComparacaoRoute
   ApiPublicInfinitepayConfirmRoute: typeof ApiPublicInfinitepayConfirmRoute
@@ -935,6 +961,13 @@ declare module '@tanstack/react-router' {
       path: '/painel'
       fullPath: '/painel'
       preLoaderRoute: typeof PainelRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/parceiro': {
+      id: '/parceiro'
+      path: '/parceiro'
+      fullPath: '/parceiro'
+      preLoaderRoute: typeof ParceiroRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/privacidade': {
@@ -1140,6 +1173,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCentralPagamentoBeweRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/central/parceiros': {
+      id: '/api/central/parceiros'
+      path: '/api/central/parceiros'
+      fullPath: '/api/central/parceiros'
+      preLoaderRoute: typeof ApiCentralParceirosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/central/suporte': {
       id: '/api/central/suporte'
       path: '/api/central/suporte'
@@ -1327,6 +1367,7 @@ const rootRouteChildren: RootRouteChildren = {
   MeusPontosRoute: MeusPontosRoute,
   PagamentoRetornoRoute: PagamentoRetornoRoute,
   PainelRoute: PainelRoute,
+  ParceiroRoute: ParceiroRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
@@ -1348,6 +1389,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCentralCampanhasRoute: ApiCentralCampanhasRoute,
   ApiCentralCobrancaRoute: ApiCentralCobrancaRoute,
   ApiCentralPagamentoBeweRoute: ApiCentralPagamentoBeweRoute,
+  ApiCentralParceirosRoute: ApiCentralParceirosRoute,
   ApiCentralSuporteRoute: ApiCentralSuporteRoute,
   ApiPublicComparacaoRoute: ApiPublicComparacaoRoute,
   ApiPublicInfinitepayConfirmRoute: ApiPublicInfinitepayConfirmRoute,

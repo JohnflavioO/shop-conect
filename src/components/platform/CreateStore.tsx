@@ -20,6 +20,7 @@ import { slugify, validateSlug } from "@/lib/storeSlug";
 import { storeAddress } from "@/lib/platformHost";
 import { openShopconectPayment } from "@/lib/billingApi";
 import { PasswordField, PasswordMatchHint } from "@/components/auth/PasswordField";
+import { captureReferral, clearReferral, readReferral } from "@/lib/referral";
 
 /** Loja escolhida antes de confirmar o e-mail: volta preenchida depois da confirmação. */
 const PENDING_KEY = "shopconect:nova-loja";
@@ -92,6 +93,9 @@ export function CreateStore() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Link de parceiro (?ref=): guarda para ir junto no cadastro.
+  useEffect(() => captureReferral(), []);
+
   // Primeiro plano ativo já vem marcado.
   const firstPlan = activePlans[0]?.id;
   useEffect(() => {
@@ -128,9 +132,11 @@ export function CreateStore() {
       p_plan: plan,
       p_setup: wantsSetup,
       p_document: onlyDigits(taxId),
+      p_partner_code: readReferral(),
     });
     if (rpcError) throw new Error(rpcError.message);
     localStorage.removeItem(PENDING_KEY);
+    clearReferral();
     setDone({ kind: "created", slug, setupFee: wantsSetup ? setupFee : null });
   };
 

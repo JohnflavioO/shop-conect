@@ -64,6 +64,7 @@ export function allowedOnPlatform(pathname: string): boolean {
     pathname === "/recuperar-senha" ||
     pathname === "/redefinir-senha" ||
     pathname === "/criar-senha" ||
+    pathname === "/parceiro" ||
     LEGAL_PAGES.includes(pathname)
   );
 }

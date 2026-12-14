@@ -25,6 +25,7 @@ import {
   Wallet,
   MessageCircle,
   Megaphone,
+  Handshake,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -52,6 +53,7 @@ import { CentralPlans } from "@/components/central/CentralPlans";
 import { CentralBilling } from "@/components/central/CentralBilling";
 import { CentralSupport } from "@/components/central/CentralSupport";
 import { CentralCampaigns } from "@/components/central/CentralCampaigns";
+import { CentralPartners } from "@/components/central/CentralPartners";
 import { BewePaymentMigration } from "@/components/central/BewePaymentMigration";
 import { SUBSCRIPTION, usePlans, type SetupFeeStatus, type SubscriptionStatus } from "@/lib/plans";
 
@@ -193,7 +195,7 @@ function Notice({
   );
 }
 
-type Section = "visao" | "lojas" | "planos" | "pagamentos" | "suporte" | "campanhas";
+type Section = "visao" | "lojas" | "planos" | "pagamentos" | "suporte" | "campanhas" | "parceiros";
 const SECTIONS: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: "visao", label: "Visão geral", icon: LayoutDashboard },
   { id: "lojas", label: "Lojas", icon: Store },
@@ -201,6 +203,7 @@ const SECTIONS: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: "pagamentos", label: "Pagamentos", icon: Wallet },
   { id: "suporte", label: "Suporte", icon: MessageCircle },
   { id: "campanhas", label: "Campanhas no painel", icon: Megaphone },
+  { id: "parceiros", label: "Parceiros", icon: Handshake },
 ];
 const DAY = 86_400_000;
 
@@ -311,6 +314,7 @@ function CentralDashboard() {
           {section === "planos" && <CentralPlans />}
           {section === "suporte" && <CentralSupport />}
           {section === "campanhas" && <CentralCampaigns />}
+          {section === "parceiros" && <CentralPartners />}
           {section === "pagamentos" && (
             <>
               <CentralBilling />
