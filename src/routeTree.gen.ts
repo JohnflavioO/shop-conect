@@ -30,6 +30,7 @@ import { Route as ParceiroRouteImport } from './routes/parceiro'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
+import { Route as SejaParceiroRouteImport } from './routes/seja-parceiro'
 import { Route as SobreRouteImport } from './routes/sobre'
 import { Route as TermosRouteImport } from './routes/termos'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
@@ -176,6 +177,11 @@ const RecuperarSenhaRoute = RecuperarSenhaRouteImport.update({
 const RedefinirSenhaRoute = RedefinirSenhaRouteImport.update({
   id: '/redefinir-senha',
   path: '/redefinir-senha',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SejaParceiroRoute = SejaParceiroRouteImport.update({
+  id: '/seja-parceiro',
+  path: '/seja-parceiro',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SobreRoute = SobreRouteImport.update({
@@ -420,6 +426,7 @@ export interface FileRoutesByFullPath {
   '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/seja-parceiro': typeof SejaParceiroRoute
   '/sobre': typeof SobreRoute
   '/termos': typeof TermosRoute
   '/admin/$secao': typeof AdminSecaoRoute
@@ -483,6 +490,7 @@ export interface FileRoutesByTo {
   '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/seja-parceiro': typeof SejaParceiroRoute
   '/sobre': typeof SobreRoute
   '/termos': typeof TermosRoute
   '/admin/$secao': typeof AdminSecaoRoute
@@ -549,6 +557,7 @@ export interface FileRoutesById {
   '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
+  '/seja-parceiro': typeof SejaParceiroRoute
   '/sobre': typeof SobreRoute
   '/termos': typeof TermosRoute
   '/admin/$secao': typeof AdminSecaoRoute
@@ -616,6 +625,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/recuperar-senha'
     | '/redefinir-senha'
+    | '/seja-parceiro'
     | '/sobre'
     | '/termos'
     | '/admin/$secao'
@@ -679,6 +689,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/recuperar-senha'
     | '/redefinir-senha'
+    | '/seja-parceiro'
     | '/sobre'
     | '/termos'
     | '/admin/$secao'
@@ -744,6 +755,7 @@ export interface FileRouteTypes {
     | '/privacidade'
     | '/recuperar-senha'
     | '/redefinir-senha'
+    | '/seja-parceiro'
     | '/sobre'
     | '/termos'
     | '/admin/$secao'
@@ -810,6 +822,7 @@ export interface RootRouteChildren {
   PrivacidadeRoute: typeof PrivacidadeRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
+  SejaParceiroRoute: typeof SejaParceiroRoute
   SobreRoute: typeof SobreRoute
   TermosRoute: typeof TermosRoute
   ApiCobrancaRoute: typeof ApiCobrancaRoute
@@ -989,6 +1002,13 @@ declare module '@tanstack/react-router' {
       path: '/redefinir-senha'
       fullPath: '/redefinir-senha'
       preLoaderRoute: typeof RedefinirSenhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/seja-parceiro': {
+      id: '/seja-parceiro'
+      path: '/seja-parceiro'
+      fullPath: '/seja-parceiro'
+      preLoaderRoute: typeof SejaParceiroRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sobre': {
@@ -1371,6 +1391,7 @@ const rootRouteChildren: RootRouteChildren = {
   PrivacidadeRoute: PrivacidadeRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
+  SejaParceiroRoute: SejaParceiroRoute,
   SobreRoute: SobreRoute,
   TermosRoute: TermosRoute,
   ApiCobrancaRoute: ApiCobrancaRoute,

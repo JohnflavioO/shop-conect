@@ -23,6 +23,7 @@ describe("domínio da plataforma", () => {
     expect(allowedOnPlatform("/")).toBe(true);
     expect(allowedOnPlatform("/central")).toBe(true);
     expect(allowedOnPlatform("/parceiro")).toBe(true);
+    expect(allowedOnPlatform("/seja-parceiro")).toBe(true);
     expect(allowedOnPlatform("/criar-loja")).toBe(true);
     expect(allowedOnPlatform("/central/entrar")).toBe(true);
     expect(allowedOnPlatform("/catalogo")).toBe(false);

@@ -1974,3 +1974,40 @@ describe("parceiros de vendas", () => {
     expect((await as<{ d: unknown }>(PARCEIRO, "select public.my_partner_dashboard() as d"))[0]!.d).toBeNull();
   });
 });
+
+describe("pedidos de parceria (Seja um parceiro)", () => {
+  const send = (who: string | "anon", email: string) =>
+    as(who, "select public.submit_partner_application('Maria Revenda', $1, '(85) 99999-0000', 'Fortaleza', 'Vendo para lojistas') as ok", [email]);
+
+  it("visitante envia; pedido repetido não duplica; ninguém de fora lê a fila", async () => {
+    expect(await send("anon", " Maria@Teste.test ")).toEqual([{ ok: true }]);
+    expect(await send("anon", "maria@teste.test")).toEqual([{ ok: true }]);
+    expect(
+      await one("select count(*)::int as n, min(phone) as phone from public.partner_applications where email = 'maria@teste.test'"),
+    ).toEqual({ n: 1, phone: "85999990000" });
+    await expect(as("anon", "select * from public.partner_applications")).rejects.toThrow();
+    expect(await as(CUSTOMER, "select * from public.partner_applications")).toEqual([]);
+    await expect(
+      as("anon", "insert into public.partner_applications (name, email, phone) values ('X Y', 'x@y.z', '85999990000')"),
+    ).rejects.toThrow();
+  });
+
+  it("dados inválidos e e-mail de parceiro existente são recusados", async () => {
+    await expect(
+      as("anon", "select public.submit_partner_application('M', 'm@t.test', '85999990000')"),
+    ).rejects.toThrow(/nome/);
+    await expect(
+      as("anon", "select public.submit_partner_application('Maria', 'sem-arroba', '85999990000')"),
+    ).rejects.toThrow(/e-mail/);
+    await expect(as("anon", "select public.submit_partner_application('Maria', 'm@t.test', '123')")).rejects.toThrow(
+      /WhatsApp/,
+    );
+    await expect(send("anon", "parceiro@teste.test")).rejects.toThrow(/já é de um parceiro/);
+  });
+
+  it("super admin lê a fila", async () => {
+    await db.exec(`insert into public.platform_admins (user_id) values ('${OTHER}') on conflict do nothing`);
+    const rows = await as<{ email: string }>(OTHER, "select email from public.partner_applications");
+    expect(rows.map((r) => r.email)).toContain("maria@teste.test");
+  });
+});

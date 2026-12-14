@@ -21,6 +21,7 @@ const COLS: { title: string; links: { href: string; label: string; external?: bo
       { href: "/#implantacao", label: "Implantação" },
       { href: "/criar-loja", label: "Criar minha loja" },
       { href: "/painel", label: "Entrar" },
+      { href: "/seja-parceiro", label: "Seja um parceiro" },
     ],
   },
   {

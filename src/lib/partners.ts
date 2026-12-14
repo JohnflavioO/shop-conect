@@ -30,6 +30,37 @@ export type PartnerSummary = PartnerInput & {
   total_commission_cents: number;
 };
 
+export type PartnerApplication = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  city: string | null;
+  about: string | null;
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+  reviewed_at: string | null;
+};
+
+/** Sugestão de código do link a partir do nome: "Maria da Silva" → "maria-silva". */
+export function suggestCode(name: string) {
+  const words = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 2);
+  const code = [words[0], words.length > 1 ? words[words.length - 1] : ""]
+    .filter(Boolean)
+    .join("-");
+  return code.length >= 3 ? code.slice(0, 31) : "";
+}
+
+/** WhatsApp para link wa.me (Brasil quando vier só DDD + número). */
+export const whatsappLink = (phone: string) =>
+  `https://wa.me/${phone.length <= 11 ? "55" + phone : phone}`;
+
 export type PartnerDashboard = {
   name: string;
   code: string;

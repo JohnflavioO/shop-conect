@@ -10,6 +10,8 @@ import { partnerFromBody } from "@/lib/partners";
  *                          para o parceiro criar a senha (cai na área /parceiro).
  * POST link { store_id, partner_id | null } → liga (ou desliga) uma loja a um parceiro.
  * POST invite { id }     → reenvia o convite de quem ainda não criou a conta.
+ * POST save { application_id } → aprova o pedido do "Seja um parceiro" ao cadastrar.
+ * POST reject { application_id } → recusa o pedido.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -56,13 +58,19 @@ export const Route = createFileRoute("/api/central/parceiros")({
             },
             503,
           );
-        const { data: links } = await ctx.admin
-          .from("store_partner_links")
-          .select("store_id,partner_id");
+        const [{ data: links }, { data: applications }] = await Promise.all([
+          ctx.admin.from("store_partner_links").select("store_id,partner_id"),
+          ctx.admin
+            .from("partner_applications")
+            .select("id,name,email,phone,city,about,status,created_at,reviewed_at")
+            .order("created_at", { ascending: false })
+            .limit(50),
+        ]);
         return reply({
           partners: partners.data ?? [],
           stores: stores.data ?? [],
           links: links ?? [],
+          applications: applications ?? [],
           origin: siteOrigin(request),
         });
       },
@@ -109,6 +117,21 @@ export const Route = createFileRoute("/api/central/parceiros")({
               error.code === "23505" ? 409 : 500,
             );
           const newId = (data as { id: string }).id;
+          const applicationId =
+            typeof body?.["application_id"] === "string" && UUID.test(body["application_id"])
+              ? body["application_id"]
+              : null;
+          if (applicationId)
+            await ctx.admin
+              .from("partner_applications")
+              .update({
+                status: "approved",
+                partner_id: newId,
+                reviewed_by: ctx.auth.id,
+                reviewed_at: new Date().toISOString(),
+              })
+              .eq("id", applicationId)
+              .eq("status", "pending");
           const account = await attachAccount(ctx, request, input.email, input.name);
           if (account.userId)
             await ctx.admin.from("partners").update({ user_id: account.userId }).eq("id", newId);
@@ -117,6 +140,26 @@ export const Route = createFileRoute("/api/central/parceiros")({
             invited: account.invited,
             account: account.userId !== null,
           });
+        }
+
+        if (action === "reject") {
+          const id =
+            typeof body?.["application_id"] === "string" && UUID.test(body["application_id"])
+              ? body["application_id"]
+              : "";
+          const { data, error } = await ctx.admin
+            .from("partner_applications")
+            .update({
+              status: "rejected",
+              reviewed_by: ctx.auth.id,
+              reviewed_at: new Date().toISOString(),
+            })
+            .eq("id", id)
+            .eq("status", "pending")
+            .select("id");
+          if (error) return reply({ error: "Não foi possível recusar." }, 500);
+          if (!data?.length) return reply({ error: "Pedido não encontrado ou já analisado." }, 404);
+          return reply({ ok: true });
         }
 
         if (action === "invite") {
