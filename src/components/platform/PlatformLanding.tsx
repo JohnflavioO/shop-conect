@@ -66,17 +66,19 @@ function ClientCase() {
     <section id="cliente" className="scroll-mt-16 border-b border-slate-200 bg-slate-50">
       <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 md:grid-cols-12">
         <div className="md:col-span-5">
-          <p className="text-sm font-semibold text-[#0a7d57]">Cliente Shopconect</p>
-          <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
+          <span className="inline-flex items-center rounded-full bg-[#0a7d57]/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.1em] text-[#0a7d57]">
+            Case real · cliente Shopconect
+          </span>
+          <h2 className="mt-4 text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
             Bewê Acessórios: loja própria de óculos, no ar na Shopconect.
           </h2>
           <p className="mt-4 text-[17px] text-slate-600">
             A Bewê vende óculos e acessórios com loja própria, catálogo organizado e compra pelo
             celular, sem comissão sobre as vendas.
           </p>
-          <dl className="mt-8 grid gap-5 sm:grid-cols-2">
+          <dl className="mt-8 grid gap-5 rounded-lg border border-slate-200 bg-white p-6 sm:grid-cols-2">
             {CASE_POINTS.map((p) => (
-              <div key={p.t} className="border-t border-slate-200 pt-4">
+              <div key={p.t}>
                 <dt className="font-semibold">{p.t}</dt>
                 <dd className="mt-1 text-[15px] text-slate-600">{p.d}</dd>
               </div>
@@ -143,6 +145,7 @@ export function PlatformLanding({ initialPlans }: { initialPlans?: Plan[] | unde
       <Header />
       <main>
         <Hero plans={list} trialDays={trialDays} />
+        <Guarantees trialDays={trialDays} />
         <Resources />
         <ClientCase />
         <Pricing plans={list} state={plansState} />
@@ -152,6 +155,13 @@ export function PlatformLanding({ initialPlans }: { initialPlans?: Plan[] | unde
       </main>
       <PlatformFooter />
     </div>
+  );
+}
+
+/** Rótulo pequeno acima do título de seção, para dar ritmo editorial e indicar o assunto antes do H2. */
+function Eyebrow({ children }: { children: string }) {
+  return (
+    <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#0a7d57]">{children}</p>
   );
 }
 
@@ -329,6 +339,27 @@ function Hero({ plans, trialDays }: { plans: Plan[]; trialDays: number | null })
     </section>
   );
 }
+/** Faixa de garantias logo após o Hero: repete em destaque só o que já é dito ali (nada novo). */
+function Guarantees({ trialDays }: { trialDays: number | null }) {
+  const items = [
+    { k: "0%", d: "de comissão sobre as vendas" },
+    { k: "Sem fidelidade", d: "cancele quando quiser, sem multa" },
+    { k: trialDays ? `${trialDays} dias` : "Teste grátis", d: "grátis, sem cartão no cadastro" },
+  ];
+  return (
+    <section className="border-b border-slate-200 bg-white">
+      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 sm:grid-cols-3">
+        {items.map((i) => (
+          <div key={i.d} className="border-t-2 border-[#0b1220] pt-4">
+            <p className="text-2xl font-bold tracking-tight text-[#0b1220] sm:text-[28px]">{i.k}</p>
+            <p className="mt-1 text-[15px] text-slate-600">{i.d}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 const GROUPS: { title: string; lead: string; items: string[] }[] = [
   {
     title: "Vender",
@@ -367,7 +398,8 @@ function Resources() {
   return (
     <section id="recursos" className="scroll-mt-16 border-b border-slate-200">
       <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
-        <h2 className="max-w-2xl text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
+        <Eyebrow>Recursos</Eyebrow>
+        <h2 className="mt-2 max-w-2xl text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
           Do cadastro do produto ao pedido entregue.
         </h2>
         <div className="mt-10 grid border-t border-slate-200 md:grid-cols-3">
@@ -446,8 +478,9 @@ function Pricing({ plans, state }: { plans: Plan[]; state: PlansState }) {
   return (
     <section id="planos" className="scroll-mt-16 border-b border-slate-200 bg-slate-50">
       <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
-        <h2 className="text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
-          Planos
+        <Eyebrow>Planos</Eyebrow>
+        <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
+          Preços simples, sem letra miúda.
         </h2>
         <p className="mt-3 max-w-2xl text-slate-600">
           Sem fidelidade e sem porcentagem sobre as suas vendas. Troque de plano quando precisar.
@@ -594,7 +627,8 @@ function Setup({ plans }: { plans: Plan[] }) {
     <section id="implantacao" className="scroll-mt-16 border-b border-slate-200">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 md:grid-cols-12">
         <div className="md:col-span-5">
-          <h2 className="text-[28px] font-bold leading-tight tracking-tight">
+          <Eyebrow>Implantação</Eyebrow>
+          <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight">
             Implantação assistida
           </h2>
           <p className="mt-3 text-[17px] text-slate-600">
@@ -659,9 +693,12 @@ function Faq({ plans, trialDays }: { plans: Plan[]; trialDays: number | null }) 
   return (
     <section id="duvidas" className="scroll-mt-16 border-b border-slate-200">
       <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 md:grid-cols-12 md:py-20">
-        <h2 className="text-[28px] font-bold leading-tight tracking-tight md:col-span-4">
-          Perguntas frequentes
-        </h2>
+        <div className="md:col-span-4">
+          <Eyebrow>Dúvidas</Eyebrow>
+          <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight">
+            Perguntas frequentes
+          </h2>
+        </div>
         <div className="border-t border-slate-200 md:col-span-8">
           {items.map((i) => (
             <details key={i.q} className="group border-b border-slate-200">
