@@ -2011,3 +2011,75 @@ describe("pedidos de parceria (Seja um parceiro)", () => {
     expect(rows.map((r) => r.email)).toContain("maria@teste.test");
   });
 });
+
+describe("integrações: importar e exportar produtos por planilha", () => {
+  const LOJISTA = "9a9a9a9a-9a9a-4a9a-8a9a-9a9a9a9a9a9a";
+  const INTRUSO = "9b9b9b9b-9b9b-4b9b-8b9b-9b9b9b9b9b9b";
+  let store: string;
+  type Exported = { sku: string; name: string; price: number | null; stock: number | null; status: string; category: string | null; image_url: string | null };
+  const exportAs = async (who: string) =>
+    (await as<{ d: Exported[] }>(who, "select public.admin_export_products() as d"))[0]!.d;
+  const importAs = (who: string, rows: unknown[]) =>
+    as<{ r: { created: number; updated: number } }>(who, "select public.admin_import_products($1::jsonb) as r", [
+      JSON.stringify(rows),
+    ]);
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values
+      ('${LOJISTA}', 'planilha@teste.test'), ('${INTRUSO}', 'intruso@teste.test')`);
+    const plan = (await one<{ id: string }>(
+      "insert into public.plans (name, price_monthly, trial_days, is_active, max_products) values ('Plano Planilha', 49.9, 7, true, 3) returning id",
+    ))!.id;
+    store = (await as<{ id: string }>(
+      LOJISTA,
+      "select public.create_my_store('Loja Planilha', 'loja-planilha', $1) as id",
+      [plan],
+    ))[0]!.id;
+    await as(INTRUSO, "select public.create_my_store('Loja Intrusa', 'loja-intrusa', $1)", [plan]);
+  });
+
+  it("cria novos como rascunho e atualiza pelo SKU sem apagar o que veio vazio", async () => {
+    const first = await importAs(LOJISTA, [
+      { line: 2, sku: "cam-01", name: "Camiseta", price: 59.9, stock: 10, category: "Roupas", image_url: "https://x.test/a.jpg" },
+      { line: 3, name: "Boné", price: 39.9 },
+    ]);
+    expect(first[0]!.r).toEqual({ created: 2, updated: 0 });
+    const second = await importAs(LOJISTA, [{ line: 2, sku: " CAM-01 ", price: 64.9, stock: 0 }]);
+    expect(second[0]!.r).toEqual({ created: 0, updated: 1 });
+    const rows = await exportAs(LOJISTA);
+    const cam = rows.find((r) => r.sku === "CAM-01")!;
+    expect(cam).toMatchObject({ name: "Camiseta", price: 64.9, stock: 0, status: "draft", category: "Roupas", image_url: "https://x.test/a.jpg" });
+    expect(rows.find((r) => r.name === "Boné")!.sku).toMatch(/-\d{5}$/);
+    expect(
+      await one("select count(*)::int as n from public.product_categories where store_id = $1 and name = 'Roupas'", [store]),
+    ).toEqual({ n: 1 });
+  });
+
+  it("erro em uma linha desfaz tudo e diz qual linha; limite do plano vale", async () => {
+    await expect(
+      importAs(LOJISTA, [
+        { line: 2, sku: "NOVO-1", name: "Novo" },
+        { line: 3, sku: "NOVO-2", name: "Ruim", price: -1 },
+      ]),
+    ).rejects.toThrow(/Linha 3: preço negativo/);
+    expect((await exportAs(LOJISTA)).some((r) => r.sku === "NOVO-1")).toBe(false);
+    await expect(importAs(LOJISTA, [{ line: 4, sku: "SEM-NOME" }])).rejects.toThrow(/Linha 4: produto novo precisa de nome/);
+    await expect(
+      importAs(LOJISTA, [{ line: 5, sku: "X", name: "X", image_url: "http://inseguro.test/a.jpg" }]),
+    ).rejects.toThrow(/https/);
+    await expect(
+      importAs(LOJISTA, [
+        { line: 2, sku: "L1", name: "Um" },
+        { line: 3, sku: "L2", name: "Dois" },
+      ]),
+    ).rejects.toThrow(/Linha 3: .*até 3 produtos/);
+  });
+
+  it("cada loja vê e mexe só nos seus produtos; visitante não usa", async () => {
+    expect(await exportAs(INTRUSO)).toEqual([]);
+    await importAs(INTRUSO, [{ line: 2, sku: "CAM-01", name: "Camiseta da intrusa", price: 1 }]);
+    expect((await exportAs(LOJISTA)).find((r) => r.sku === "CAM-01")!.price).toBe(64.9);
+    await expect(as("anon", "select public.admin_export_products()")).rejects.toThrow();
+    await expect(as("anon", "select public.admin_import_products('[]'::jsonb)")).rejects.toThrow();
+  });
+});
