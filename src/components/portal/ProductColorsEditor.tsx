@@ -189,7 +189,7 @@ export function ProductColorsEditor({
                               type="button"
                               aria-pressed={on}
                               onClick={() => set(index, { available: option.value })}
-                              className={`rounded px-3 py-1 transition ${on ? (option.value ? "bg-emerald-600 text-white" : "bg-slate-700 text-white") : "text-muted-foreground hover:bg-muted"}`}
+                              className={`rounded px-3 py-1 transition ${on ? (option.value ? "bg-emerald-600 text-white" : "bg-[#374151] text-white") : "text-muted-foreground hover:bg-muted"}`}
                             >
                               {option.text}
                             </button>

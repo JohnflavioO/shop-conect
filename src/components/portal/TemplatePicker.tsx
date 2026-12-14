@@ -33,7 +33,7 @@ function Thumb({ id }: { id: Template }) {
       <div className="flex aspect-[4/3] flex-col gap-1.5 overflow-hidden rounded-md border bg-white p-2">
         <div className="h-1.5 rounded-sm bg-emerald-500" />
         <div className="flex flex-col items-center gap-1">
-          <span className="h-1.5 w-8 rounded bg-slate-700" />
+          <span className="h-1.5 w-8 rounded bg-[#374151]" />
           <span className="flex gap-1">
             <span className="h-1 w-3 rounded-full bg-slate-300" />
             <span className="h-1 w-3 rounded-full bg-slate-300" />
@@ -60,17 +60,17 @@ function Thumb({ id }: { id: Template }) {
     return (
       <div className="flex aspect-[4/3] flex-col gap-1.5 overflow-hidden rounded-md border bg-white p-2">
         <div className="flex items-center justify-between border-b pb-1">
-          <span className="h-1.5 w-5 rounded bg-slate-700" />
+          <span className="h-1.5 w-5 rounded bg-[#374151]" />
           <span className="flex gap-1">
             <span className={`h-1 w-3 ${bar}`} />
             <span className={`h-1 w-3 ${bar}`} />
           </span>
-          <span className="h-1.5 w-2 rounded bg-slate-700" />
+          <span className="h-1.5 w-2 rounded bg-[#374151]" />
         </div>
         <div className="mx-2 h-7 bg-slate-200" />
         <div className="flex flex-col items-center gap-0.5">
           <span className="h-1.5 w-12 rounded bg-slate-400" />
-          <span className="h-px w-6 bg-slate-700" />
+          <span className="h-px w-6 bg-[#374151]" />
         </div>
         <div className="mx-2 grid flex-1 grid-cols-3 gap-2">
           {[0, 1, 2].map((i) => (
@@ -81,9 +81,9 @@ function Thumb({ id }: { id: Template }) {
     );
   return (
     <div className="flex aspect-[4/3] flex-col gap-1.5 overflow-hidden rounded-md border bg-white p-2">
-      <div className="h-1.5 rounded-sm bg-slate-800" />
+      <div className="h-1.5 rounded-sm bg-[#1f2937]" />
       <div className="flex items-center gap-1 bg-amber-100 px-1 py-1">
-        <span className="h-1.5 w-5 rounded bg-slate-700" />
+        <span className="h-1.5 w-5 rounded bg-[#374151]" />
         <span className="h-2 flex-1 rounded border border-slate-400 bg-white" />
       </div>
       <div className="-mx-2 h-8 bg-amber-50" />
@@ -165,7 +165,7 @@ export function TemplatePicker() {
               <div className="relative">
                 <Thumb id={o.id} />
                 {locked && (
-                  <div className="absolute inset-0 grid place-items-center rounded-md bg-slate-900/45">
+                  <div className="absolute inset-0 grid place-items-center rounded-md bg-[#0b1220]/45">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-bold text-white shadow">
                       <Lock className="size-3.5" /> Exclusivo Venda+
                     </span>

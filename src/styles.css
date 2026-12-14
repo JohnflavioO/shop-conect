@@ -258,6 +258,131 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
+/*
+ * Painel do lojista no modo escuro (opção do lojista, ver usePanelTheme): cinzas neutros
+ * (também por cima de .platform-ui, que o <body> recebe no domínio da Shopconect)
+ * como grafite, verde Shopconect nos destaques. Só vale com .admin-neutral (painel aberto).
+ * A escala slate é invertida para que texto e fundos fixos (text-slate-900, bg-slate-50)
+ * continuem legíveis sem mudar cada tela.
+ */
+.admin-neutral.dark,
+.admin-neutral.dark .platform-ui {
+  --background: #232323;
+  --foreground: #f2f2f2;
+  --card: #2e2e2e;
+  --card-foreground: #f2f2f2;
+  --popover: #2e2e2e;
+  --popover-foreground: #f2f2f2;
+  --primary: #1fcf96;
+  --primary-foreground: #0b1220;
+  --secondary: #383838;
+  --secondary-foreground: #f2f2f2;
+  --muted: #383838;
+  --muted-foreground: #a8a8a8;
+  --accent: #3a3a3a;
+  --accent-foreground: #f2f2f2;
+  --destructive: #f87171;
+  --destructive-foreground: #0b1220;
+  --border: #404040;
+  --input: #4a4a4a;
+  --ring: #1fcf96;
+  --chart-1: #1fcf96;
+  --chart-2: #60a5fa;
+  --chart-3: #a8a8a8;
+  --chart-4: #525252;
+  --chart-5: #34d399;
+  --sidebar: #1c1c1c;
+  --sidebar-foreground: #e8e8e8;
+  --sidebar-primary: #1fcf96;
+  --sidebar-primary-foreground: #0b1220;
+  --sidebar-accent: #2e2e2e;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #333333;
+  --sidebar-ring: #1fcf96;
+  --graphite: #3d3d3d;
+  --graphite-soft: #4a4a4a;
+  --graphite-foreground: #ffffff;
+  --graphite-muted: #d4d4d4;
+  --brand-soft: #1d3a30;
+  --sand: #383838;
+  --color-slate-50: #333333;
+  --color-slate-100: #383838;
+  --color-slate-200: #454545;
+  --color-slate-300: #5a5a5a;
+  --color-slate-400: #8c8c8c;
+  --color-slate-500: #a3a3a3;
+  --color-slate-600: #bdbdbd;
+  --color-slate-700: #d4d4d4;
+  --color-slate-800: #e5e5e5;
+  --color-slate-900: #f2f2f2;
+  --color-slate-950: #fafafa;
+  /* Avisos (fundo 50/100, texto 700-900) em tons escuros com texto claro. */
+  --color-amber-50: #3a2f17;
+  --color-amber-100: #4a3a16;
+  --color-amber-200: #5c4818;
+  --color-amber-700: #fcd34d;
+  --color-amber-800: #fde68a;
+  --color-amber-900: #fef3c7;
+  --color-amber-950: #fffbeb;
+  --color-red-50: #3b1f1f;
+  --color-red-100: #4c2424;
+  --color-red-200: #5e2b2b;
+  --color-red-700: #fca5a5;
+  --color-red-800: #fecaca;
+  --color-red-900: #fee2e2;
+  --color-red-950: #fef2f2;
+  --color-emerald-50: #173229;
+  --color-emerald-100: #1d4034;
+  --color-emerald-200: #245241;
+  --color-emerald-700: #6ee7b7;
+  --color-emerald-800: #a7f3d0;
+  --color-emerald-900: #d1fae5;
+  --color-sky-50: #16303d;
+  --color-sky-100: #1c3d4d;
+  --color-sky-200: #22495c;
+  --color-sky-700: #7dd3fc;
+  --color-sky-800: #bae6fd;
+  --color-sky-900: #e0f2fe;
+  --color-blue-50: #1b2740;
+  --color-blue-100: #22314f;
+  --color-blue-200: #2b3d63;
+  --color-blue-700: #93c5fd;
+  --color-blue-800: #bfdbfe;
+  --color-blue-900: #dbeafe;
+  /* .platform-ui fixa --color-*: repetidos aqui para o modo escuro valer por cima dele. */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-graphite: var(--graphite);
+  --color-graphite-soft: var(--graphite-soft);
+  --color-graphite-foreground: var(--graphite-foreground);
+  --color-graphite-muted: var(--graphite-muted);
+  --color-brand-soft: var(--brand-soft);
+  --color-sand: var(--sand);
+  color-scheme: dark;
+}
+.admin-neutral.dark .platform-ui {
+  color: var(--foreground);
+  background-color: var(--background);
+}
+.admin-neutral.dark .bg-white {
+  background-color: var(--card);
+}
+
 @layer base {
   * {
     border-color: var(--color-border);
