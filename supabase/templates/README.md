@@ -11,7 +11,7 @@ Onde colar: Supabase → **Authentication → Emails → Templates**.
 | Confirm signup | Confirme seu e-mail | `confirmar-cadastro.html` |
 | Reset password | Crie uma nova senha | `recuperar-senha.html` |
 | Change email address | Confirme seu novo e-mail | `trocar-email.html` |
-| Invite user | Você foi convidado | `convite.html` |
+| Invite user | Seu convite da Shopconect | `convite.html` (texto próprio para parceiro de vendas) |
 | Magic link | Seu link de acesso | `link-de-acesso.html` |
 
 Configurações que os e-mails precisam (Authentication → **URL Configuration**):

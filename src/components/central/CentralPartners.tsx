@@ -1,7 +1,18 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Copy, Link2, Mail, Pencil, Plus, Unlink } from "lucide-react";
+import {
+  Check,
+  Copy,
+  Inbox,
+  Link2,
+  Mail,
+  MessageCircle,
+  Pencil,
+  Plus,
+  Unlink,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +21,9 @@ import {
   cents,
   partnerStoreSituation,
   referralLink,
+  suggestCode,
+  whatsappLink,
+  type PartnerApplication,
   type PartnerInput,
   type PartnerSummary,
 } from "@/lib/partners";
@@ -18,6 +32,7 @@ type ListResponse = {
   partners: PartnerSummary[];
   stores: { id: string; name: string; slug: string }[];
   links: { store_id: string; partner_id: string }[];
+  applications: PartnerApplication[];
   origin: string;
 };
 
@@ -29,6 +44,7 @@ const EMPTY: PartnerInput & { id?: string } = {
   commission_pct: 10,
   active: true,
 };
+type Draft = PartnerInput & { id?: string; application_id?: string };
 
 const TONE = {
   good: "bg-emerald-50 text-emerald-700 ring-emerald-200",
@@ -44,7 +60,7 @@ export function CentralPartners() {
     queryKey: KEY,
     queryFn: () => billingFetch<ListResponse>("/api/central/parceiros"),
   });
-  const [draft, setDraft] = useState<(PartnerInput & { id?: string }) | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
   const [busy, setBusy] = useState("");
   const [linkStore, setLinkStore] = useState("");
   const [linkPartner, setLinkPartner] = useState("");
@@ -77,6 +93,8 @@ export function CentralPartners() {
       </p>
     );
   const { partners, stores, links, origin } = q.data;
+  const pending = (q.data.applications ?? []).filter((a) => a.status === "pending");
+  const reviewed = (q.data.applications ?? []).filter((a) => a.status !== "pending").slice(0, 10);
   const linkedTo = new Map(links.map((l) => [l.store_id, l.partner_id]));
 
   const save = async () => {
@@ -86,11 +104,13 @@ export function CentralPartners() {
     toast.success(
       draft.id
         ? "Parceiro atualizado."
-        : out.invited
-          ? "Parceiro cadastrado. Enviamos um convite por e-mail para ele criar a senha."
-          : out.account
-            ? "Parceiro cadastrado e ligado à conta que já existia com esse e-mail."
-            : "Parceiro cadastrado, mas o convite não foi enviado. Use Reenviar convite.",
+        : out.invited && draft.application_id
+          ? "Pedido aprovado. Enviamos o convite por e-mail para o parceiro criar a senha."
+          : out.invited
+            ? "Parceiro cadastrado. Enviamos um convite por e-mail para ele criar a senha."
+            : out.account
+              ? "Parceiro cadastrado e ligado à conta que já existia com esse e-mail."
+              : "Parceiro cadastrado, mas o convite não foi enviado. Use Reenviar convite.",
     );
     setDraft(null);
   };
@@ -103,6 +123,113 @@ export function CentralPartners() {
 
   return (
     <div className="space-y-6">
+      <section className="space-y-3 rounded-xl border bg-card p-6">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="flex items-center gap-2 text-base font-bold">
+            <Inbox className="size-4" /> Pedidos de parceria
+            {pending.length > 0 && (
+              <span className="rounded-full bg-[#1fcf96] px-2 py-0.5 text-xs font-bold text-[#0b1220]">
+                {pending.length}
+              </span>
+            )}
+          </h3>
+          <a
+            href="/seja-parceiro"
+            target="_blank"
+            rel="noreferrer"
+            className="text-xs font-medium text-sidebar-primary hover:underline"
+          >
+            Ver a página Seja um parceiro
+          </a>
+        </div>
+        {pending.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Nenhum pedido esperando. Quem preencher o formulário em /seja-parceiro aparece aqui.
+          </p>
+        ) : (
+          <ul className="space-y-3">
+            {pending.map((a) => (
+              <li key={a.id} className="rounded-lg border p-4">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 text-sm">
+                    <p className="font-semibold">{a.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {a.email}
+                      {a.city ? ` · ${a.city}` : ""} · enviado em{" "}
+                      {new Date(a.created_at).toLocaleDateString("pt-BR")}
+                    </p>
+                    <a
+                      href={whatsappLink(a.phone)}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-sidebar-primary hover:underline"
+                    >
+                      <MessageCircle className="size-3.5" /> WhatsApp {a.phone}
+                    </a>
+                    {a.about && (
+                      <p className="mt-2 whitespace-pre-line rounded-md bg-secondary/60 p-2 text-sm">
+                        {a.about}
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      className="gap-1.5"
+                      onClick={() => {
+                        setDraft({
+                          ...EMPTY,
+                          name: a.name,
+                          email: a.email,
+                          code: suggestCode(a.name),
+                          application_id: a.id,
+                        });
+                        setTimeout(() => document.getElementById("parceiro-codigo")?.focus(), 0);
+                      }}
+                    >
+                      <Check className="size-3.5" /> Aprovar
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="gap-1.5"
+                      disabled={busy !== ""}
+                      onClick={() =>
+                        window.confirm(
+                          `Recusar o pedido de ${a.name}? A pessoa não é avisada automaticamente.`,
+                        ) &&
+                        void call({ action: "reject", application_id: a.id }, "reject").then(
+                          (out) => out && toast.success("Pedido recusado."),
+                        )
+                      }
+                    >
+                      <X className="size-3.5" /> Recusar
+                    </Button>
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        {reviewed.length > 0 && (
+          <details className="text-sm">
+            <summary className="cursor-pointer text-xs text-muted-foreground">
+              Últimos analisados
+            </summary>
+            <ul className="mt-2 space-y-1 text-xs">
+              {reviewed.map((a) => (
+                <li key={a.id}>
+                  {a.name} ({a.email}) · {a.status === "approved" ? "aprovado" : "recusado"}
+                  {a.reviewed_at
+                    ? ` em ${new Date(a.reviewed_at).toLocaleDateString("pt-BR")}`
+                    : ""}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+      </section>
+
       <section className="space-y-3 rounded-xl border bg-card p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -120,6 +247,11 @@ export function CentralPartners() {
 
         {draft && (
           <div className="grid gap-4 rounded-lg border bg-secondary/40 p-4 sm:grid-cols-2">
+            {draft.application_id && (
+              <p className="text-sm font-medium sm:col-span-2">
+                Aprovando o pedido de {draft.name}. Confira o código do link e a comissão.
+              </p>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="parceiro-nome">Nome</Label>
               <Input

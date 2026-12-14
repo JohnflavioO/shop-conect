@@ -43,3 +43,13 @@ describe("parceiros", () => {
     expect(monthLabel("2027-01")).toBe("jan/2027");
   });
 });
+
+describe("pedidos de parceria", () => {
+  it("sugere o código do link pelo nome e monta o WhatsApp", async () => {
+    const { suggestCode, whatsappLink } = await import("./partners");
+    expect(suggestCode("Maria da Silva")).toBe("maria-silva");
+    expect(suggestCode("José")).toBe("jose");
+    expect(suggestCode("A")).toBe("");
+    expect(whatsappLink("85999990000")).toBe("https://wa.me/5585999990000");
+  });
+});
