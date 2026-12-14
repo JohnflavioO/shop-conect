@@ -245,8 +245,17 @@ function Header() {
 function Hero({ plans, trialDays }: { plans: Plan[]; trialDays: number | null }) {
   const featured = featuredId(plans);
   return (
-    <section className="bg-[#0b1220] text-white">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 pb-16 pt-12 md:grid-cols-12 md:pb-24 md:pt-20">
+    <section className="relative overflow-hidden bg-[#0b1220] text-white">
+      {/* Glows decorativos: só cor e desfoque, sem imagem de banco. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -right-40 -top-40 size-[520px] rounded-full bg-[#1fcf96] opacity-[0.14] blur-[120px]"
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -bottom-56 -left-32 size-[460px] rounded-full bg-[#3c4ad6] opacity-[0.16] blur-[120px]"
+      />
+      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-12 md:grid-cols-12 md:pb-32 md:pt-20">
         <div className="md:col-span-7">
           <p className="text-sm font-semibold text-[#1fcf96]">Plataforma de lojas virtuais</p>
           <h1 className="mt-4 text-[36px] font-bold leading-[1.05] tracking-tight md:text-[58px]">
@@ -284,8 +293,19 @@ function Hero({ plans, trialDays }: { plans: Plan[]; trialDays: number | null })
             ))}
           </ul>
         </div>
-        <aside className="md:col-span-5" aria-label="Resumo dos planos">
-          <div className="rounded-lg bg-white p-6 text-[#0b1220] md:p-7">
+        <aside className="relative md:col-span-5 md:pt-6" aria-label="Resumo dos planos">
+          {/* Vitrine real de uma loja Shopconect (Bewê), atrás do card de planos — não é mockup genérico. */}
+          <div className="pointer-events-none absolute -right-4 -top-10 hidden w-[92%] -rotate-2 overflow-hidden rounded-xl border border-white/10 shadow-[0_30px_60px_-20px_rgba(0,0,0,.6)] md:block">
+            <img
+              src="/clientes/bewe-desktop.webp"
+              alt=""
+              width={1920}
+              height={1200}
+              className="block w-full opacity-90"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220] via-transparent to-transparent" />
+          </div>
+          <div className="relative rounded-lg bg-white p-6 text-[#0b1220] shadow-[0_24px_48px_-16px_rgba(0,0,0,.45)] md:p-7 md:ml-6 md:mt-24">
             <p className="text-sm font-semibold text-slate-600">Planos mensais</p>
             {plans.length > 0 ? (
               <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200">
@@ -334,6 +354,9 @@ function Hero({ plans, trialDays }: { plans: Plan[]; trialDays: number | null })
               Comparar os planos
             </a>
           </div>
+          <p className="relative mt-3 hidden text-xs text-slate-400 md:ml-6 md:block">
+            Ao fundo: a loja real da Bewê, cliente Shopconect.
+          </p>
         </aside>
       </div>
     </section>
@@ -347,12 +370,16 @@ function Guarantees({ trialDays }: { trialDays: number | null }) {
     { k: trialDays ? `${trialDays} dias` : "Teste grátis", d: "grátis, sem cartão no cadastro" },
   ];
   return (
-    <section className="border-b border-slate-200 bg-white">
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-10 sm:grid-cols-3">
+    <section className="relative overflow-hidden bg-[#0b1220]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute left-1/2 top-0 h-full w-[700px] -translate-x-1/2 bg-[#1fcf96] opacity-[0.07] blur-[100px]"
+      />
+      <div className="relative mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-3 sm:divide-x sm:divide-white/10">
         {items.map((i) => (
-          <div key={i.d} className="border-t-2 border-[#0b1220] pt-4">
-            <p className="text-2xl font-bold tracking-tight text-[#0b1220] sm:text-[28px]">{i.k}</p>
-            <p className="mt-1 text-[15px] text-slate-600">{i.d}</p>
+          <div key={i.d} className="sm:px-8 sm:first:pl-0 sm:last:pr-0">
+            <p className="text-3xl font-bold tracking-tight text-[#1fcf96] sm:text-[34px]">{i.k}</p>
+            <p className="mt-1 text-[15px] text-slate-300">{i.d}</p>
           </div>
         ))}
       </div>
@@ -518,7 +545,7 @@ function Pricing({ plans, state }: { plans: Plan[]; state: PlansState }) {
                   className={`rounded-md border bg-white p-5 ${p.id === featured ? "border-2 border-[#0b1220]" : "border-slate-300"}`}
                 >
                   {p.id === featured && (
-                    <p className="text-xs font-semibold uppercase tracking-wide text-[#0a7d57]">
+                    <p className="mb-2 inline-flex rounded-full bg-[#0b1220] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#1fcf96]">
                       Mais completo
                     </p>
                   )}
@@ -555,7 +582,7 @@ function Pricing({ plans, state }: { plans: Plan[]; state: PlansState }) {
                       className={`border-b-2 border-[#0b1220] px-5 py-4 align-bottom ${p.id === featured ? "border-x-2 border-t-2 bg-white" : ""}`}
                     >
                       {p.id === featured && (
-                        <span className="block text-xs font-semibold uppercase tracking-wide text-[#0a7d57]">
+                        <span className="mb-2 inline-flex rounded-full bg-[#0b1220] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#1fcf96]">
                           Mais completo
                         </span>
                       )}
