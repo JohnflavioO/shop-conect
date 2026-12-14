@@ -21,7 +21,7 @@ export const DASHBOARD_GUIDE_STEPS: GuideStep[] = [
   {
     target: "aparencia",
     title: "1. Deixe a loja com a sua cara",
-    text: "Em Aparência você coloca a logo, escolhe as cores e o modelo da vitrine.",
+    text: "Em Aparência você escolhe as cores e o modelo da vitrine.",
   },
   {
     target: "categorias",
@@ -39,23 +39,43 @@ export const DASHBOARD_GUIDE_STEPS: GuideStep[] = [
     text: "Os banners são a primeira coisa que o cliente vê. Use para lançamentos e promoções.",
   },
   {
+    target: "entregas",
+    title: "5. Defina como entregar",
+    text: "Em Entregas você ativa a retirada na loja, a entrega própria por CEP e os prazos. O cliente vê as opções no carrinho.",
+  },
+  {
     target: "meios-de-pagamento",
-    title: "5. Receba os pagamentos",
+    title: "6. Receba os pagamentos",
     text: "Conecte a forma de pagamento para o cliente conseguir finalizar a compra no site.",
   },
   {
     target: "redes-e-whatsapp",
-    title: "6. Fale com seus clientes",
+    title: "7. Fale com seus clientes",
     text: "Coloque o seu WhatsApp e as redes sociais. O botão de WhatsApp aparece em toda a loja.",
   },
   {
+    target: "cupons",
+    title: "8. Atraia a primeira venda",
+    text: "Crie um cupom de desconto (ex.: BEMVINDO10) e divulgue nas suas redes.",
+  },
+  {
+    target: "dominio",
+    title: "9. Use o seu endereço (opcional)",
+    text: "Em Domínio próprio você liga a loja a um endereço seu, como minhaloja.com.br.",
+  },
+  {
     target: "pedidos",
-    title: "7. Acompanhe os pedidos",
+    title: "10. Acompanhe os pedidos",
     text: "Cada venda chega aqui. Confira o pagamento, separe e atualize o envio.",
   },
   {
+    target: "plano",
+    title: "11. Seu plano Shopconect",
+    text: "Em Planos e assinatura você vê o seu plano, assina com cartão e compara com os outros planos.",
+  },
+  {
     target: "ver-loja",
-    title: "8. Veja como ficou",
+    title: "12. Veja como ficou",
     text: "Abra a sua loja como o cliente vê, sempre que fizer uma mudança.",
   },
   {
@@ -65,7 +85,8 @@ export const DASHBOARD_GUIDE_STEPS: GuideStep[] = [
   },
 ];
 
-const storageKey = (userId: string) => `shopconect:guia-dashboard:v1:${userId}`;
+/** v2: guia atualizado (entregas, cupons, domínio, plano). Abre uma vez de novo para quem já viu. */
+const storageKey = (userId: string) => `shopconect:guia-dashboard:v2:${userId}`;
 
 /** Guarda se a conta já viu o guia (neste navegador). */
 export function useDashboardGuide(userId: string | undefined) {
