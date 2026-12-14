@@ -10,13 +10,16 @@ import {
   LayoutDashboard,
   Lock,
   LogOut,
+  Moon,
   Store,
+  Sun,
   PanelLeftClose,
   PanelLeftOpen,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
 import { BEWE_STORE_ID } from "@/lib/currentStore";
+import { usePanelTheme } from "@/lib/panelTheme";
 import { DashboardGuide, useDashboardGuide } from "@/components/portal/DashboardGuide";
 import { LOYALTY_NAME } from "@/lib/loyalty";
 import {
@@ -55,6 +58,7 @@ export function PortalLayout({
   sections: PortalSection[];
 }) {
   const [collapsed, setCollapsed] = useState(false);
+  const [theme, toggleTheme] = usePanelTheme();
   // Painel com cinzas neutros (ver .admin-neutral em styles.css). Fica no <html> para valer
   // também em janelas e menus flutuantes, e sai ao voltar para a loja.
   useEffect(() => {
@@ -143,7 +147,11 @@ export function PortalLayout({
                 />
               ) : (
                 <img
-                  src="/shopconect/logo-shopconect-escuro.png"
+                  src={
+                    theme === "dark"
+                      ? "/shopconect/logo-shopconect.png"
+                      : "/shopconect/logo-shopconect-escuro.png"
+                  }
                   alt="Shopconect"
                   width={1059}
                   height={237}
@@ -169,7 +177,7 @@ export function PortalLayout({
                       className="h-6 w-auto shrink-0 object-contain"
                     />
                   ) : (
-                    <span className="grid size-6 shrink-0 place-items-center rounded bg-slate-900 text-xs font-bold text-white">
+                    <span className="grid size-6 shrink-0 place-items-center rounded bg-[#0b1220] text-xs font-bold text-white">
                       {storeName.trim().slice(0, 1).toUpperCase()}
                     </span>
                   )}
@@ -337,6 +345,16 @@ export function PortalLayout({
               </p>
             </div>
             <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={theme === "dark" ? "Usar modo claro" : "Usar modo escuro"}
+                title={theme === "dark" ? "Modo claro" : "Modo escuro"}
+                aria-pressed={theme === "dark"}
+                className="inline-flex size-9 items-center justify-center rounded-lg border border-border bg-card text-slate-700 shadow-xs hover:bg-secondary"
+              >
+                {theme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
+              </button>
               <SafeSupportChatButton />
               <a
                 href={`${siteUrl}/`}

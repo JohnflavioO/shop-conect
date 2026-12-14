@@ -103,7 +103,7 @@ export function AdminPlansSection() {
                       </span>
                     )}
                     {top && !isCurrent && (
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-bold text-white">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#0b1220] px-2.5 py-0.5 text-xs font-bold text-white">
                         <Crown className="size-3.5" /> Mais completo
                       </span>
                     )}
