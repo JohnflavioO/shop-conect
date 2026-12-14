@@ -45,12 +45,14 @@ import { Route as CentralIndexRouteImport } from './routes/central.index'
 import { Route as CentralEntrarRouteImport } from './routes/central.entrar'
 import { Route as ProdutoSlugRouteImport } from './routes/produto.$slug'
 import { Route as ApiAdminAdministratorsRouteImport } from './routes/api/admin/administrators'
+import { Route as ApiAdminCampanhaRouteImport } from './routes/api/admin/campanha'
 import { Route as ApiAdminDomainRouteImport } from './routes/api/admin/domain'
 import { Route as ApiAdminEntregasRouteImport } from './routes/api/admin/entregas'
 import { Route as ApiAdminLoyaltyRouteImport } from './routes/api/admin/loyalty'
 import { Route as ApiAdminPaymentSettingsRouteImport } from './routes/api/admin/payment-settings'
 import { Route as ApiAdminSuporteChatRouteImport } from './routes/api/admin/suporte-chat'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin/users'
+import { Route as ApiCentralCampanhasRouteImport } from './routes/api/central/campanhas'
 import { Route as ApiCentralCobrancaRouteImport } from './routes/api/central/cobranca'
 import { Route as ApiCentralPagamentoBeweRouteImport } from './routes/api/central/pagamento-bewe'
 import { Route as ApiCentralSuporteRouteImport } from './routes/api/central/suporte'
@@ -249,6 +251,11 @@ const ApiAdminAdministratorsRoute = ApiAdminAdministratorsRouteImport.update({
   path: '/api/admin/administrators',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminCampanhaRoute = ApiAdminCampanhaRouteImport.update({
+  id: '/api/admin/campanha',
+  path: '/api/admin/campanha',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminDomainRoute = ApiAdminDomainRouteImport.update({
   id: '/api/admin/domain',
   path: '/api/admin/domain',
@@ -277,6 +284,11 @@ const ApiAdminSuporteChatRoute = ApiAdminSuporteChatRouteImport.update({
 const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
   id: '/api/admin/users',
   path: '/api/admin/users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCentralCampanhasRoute = ApiCentralCampanhasRouteImport.update({
+  id: '/api/central/campanhas',
+  path: '/api/central/campanhas',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCentralCobrancaRoute = ApiCentralCobrancaRouteImport.update({
@@ -411,12 +423,14 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/central/': typeof CentralIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
+  '/api/admin/campanha': typeof ApiAdminCampanhaRoute
   '/api/admin/domain': typeof ApiAdminDomainRoute
   '/api/admin/entregas': typeof ApiAdminEntregasRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/suporte-chat': typeof ApiAdminSuporteChatRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/central/campanhas': typeof ApiCentralCampanhasRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
   '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
   '/api/central/suporte': typeof ApiCentralSuporteRoute
@@ -470,12 +484,14 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/central': typeof CentralIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
+  '/api/admin/campanha': typeof ApiAdminCampanhaRoute
   '/api/admin/domain': typeof ApiAdminDomainRoute
   '/api/admin/entregas': typeof ApiAdminEntregasRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/suporte-chat': typeof ApiAdminSuporteChatRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/central/campanhas': typeof ApiCentralCampanhasRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
   '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
   '/api/central/suporte': typeof ApiCentralSuporteRoute
@@ -532,12 +548,14 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/central/': typeof CentralIndexRoute
   '/api/admin/administrators': typeof ApiAdminAdministratorsRoute
+  '/api/admin/campanha': typeof ApiAdminCampanhaRoute
   '/api/admin/domain': typeof ApiAdminDomainRoute
   '/api/admin/entregas': typeof ApiAdminEntregasRoute
   '/api/admin/loyalty': typeof ApiAdminLoyaltyRoute
   '/api/admin/payment-settings': typeof ApiAdminPaymentSettingsRoute
   '/api/admin/suporte-chat': typeof ApiAdminSuporteChatRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/central/campanhas': typeof ApiCentralCampanhasRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
   '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
   '/api/central/suporte': typeof ApiCentralSuporteRoute
@@ -595,12 +613,14 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/central/'
     | '/api/admin/administrators'
+    | '/api/admin/campanha'
     | '/api/admin/domain'
     | '/api/admin/entregas'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/suporte-chat'
     | '/api/admin/users'
+    | '/api/central/campanhas'
     | '/api/central/cobranca'
     | '/api/central/pagamento-bewe'
     | '/api/central/suporte'
@@ -654,12 +674,14 @@ export interface FileRouteTypes {
     | '/admin'
     | '/central'
     | '/api/admin/administrators'
+    | '/api/admin/campanha'
     | '/api/admin/domain'
     | '/api/admin/entregas'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/suporte-chat'
     | '/api/admin/users'
+    | '/api/central/campanhas'
     | '/api/central/cobranca'
     | '/api/central/pagamento-bewe'
     | '/api/central/suporte'
@@ -715,12 +737,14 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/central/'
     | '/api/admin/administrators'
+    | '/api/admin/campanha'
     | '/api/admin/domain'
     | '/api/admin/entregas'
     | '/api/admin/loyalty'
     | '/api/admin/payment-settings'
     | '/api/admin/suporte-chat'
     | '/api/admin/users'
+    | '/api/central/campanhas'
     | '/api/central/cobranca'
     | '/api/central/pagamento-bewe'
     | '/api/central/suporte'
@@ -769,12 +793,14 @@ export interface RootRouteChildren {
   ApiShippingRoute: typeof ApiShippingRouteWithChildren
   ProdutoSlugRoute: typeof ProdutoSlugRoute
   ApiAdminAdministratorsRoute: typeof ApiAdminAdministratorsRoute
+  ApiAdminCampanhaRoute: typeof ApiAdminCampanhaRoute
   ApiAdminDomainRoute: typeof ApiAdminDomainRoute
   ApiAdminEntregasRoute: typeof ApiAdminEntregasRoute
   ApiAdminLoyaltyRoute: typeof ApiAdminLoyaltyRoute
   ApiAdminPaymentSettingsRoute: typeof ApiAdminPaymentSettingsRoute
   ApiAdminSuporteChatRoute: typeof ApiAdminSuporteChatRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
+  ApiCentralCampanhasRoute: typeof ApiCentralCampanhasRoute
   ApiCentralCobrancaRoute: typeof ApiCentralCobrancaRoute
   ApiCentralPagamentoBeweRoute: typeof ApiCentralPagamentoBeweRoute
   ApiCentralSuporteRoute: typeof ApiCentralSuporteRoute
@@ -1044,6 +1070,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminAdministratorsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin/campanha': {
+      id: '/api/admin/campanha'
+      path: '/api/admin/campanha'
+      fullPath: '/api/admin/campanha'
+      preLoaderRoute: typeof ApiAdminCampanhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/domain': {
       id: '/api/admin/domain'
       path: '/api/admin/domain'
@@ -1084,6 +1117,13 @@ declare module '@tanstack/react-router' {
       path: '/api/admin/users'
       fullPath: '/api/admin/users'
       preLoaderRoute: typeof ApiAdminUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/central/campanhas': {
+      id: '/api/central/campanhas'
+      path: '/api/central/campanhas'
+      fullPath: '/api/central/campanhas'
+      preLoaderRoute: typeof ApiCentralCampanhasRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/central/cobranca': {
@@ -1298,12 +1338,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiShippingRoute: ApiShippingRouteWithChildren,
   ProdutoSlugRoute: ProdutoSlugRoute,
   ApiAdminAdministratorsRoute: ApiAdminAdministratorsRoute,
+  ApiAdminCampanhaRoute: ApiAdminCampanhaRoute,
   ApiAdminDomainRoute: ApiAdminDomainRoute,
   ApiAdminEntregasRoute: ApiAdminEntregasRoute,
   ApiAdminLoyaltyRoute: ApiAdminLoyaltyRoute,
   ApiAdminPaymentSettingsRoute: ApiAdminPaymentSettingsRoute,
   ApiAdminSuporteChatRoute: ApiAdminSuporteChatRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
+  ApiCentralCampanhasRoute: ApiCentralCampanhasRoute,
   ApiCentralCobrancaRoute: ApiCentralCobrancaRoute,
   ApiCentralPagamentoBeweRoute: ApiCentralPagamentoBeweRoute,
   ApiCentralSuporteRoute: ApiCentralSuporteRoute,

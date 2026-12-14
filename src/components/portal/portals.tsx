@@ -50,6 +50,7 @@ import { getSupabase } from "@/lib/supabase";
 import { EFFECTIVE_ORDERS_FILTER } from "@/lib/orders";
 import { ErrorState, LoadingState } from "@/components/shop/states";
 import { MyPlanCard } from "@/components/portal/MyPlanCard";
+import { PanelCampaignSlot } from "@/components/portal/PanelCampaignSlot";
 import { AdminDomainSettings } from "@/components/portal/AdminDomainSettings";
 import type { PortalSection } from "./PortalLayout";
 
@@ -337,6 +338,7 @@ export function PortalOverview({ portal }: { portal: PortalKey }) {
     return (
       <div className="space-y-8">
         <MyPlanCard />
+        <PanelCampaignSlot />
         <section>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
