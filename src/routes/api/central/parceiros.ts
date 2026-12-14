@@ -1,0 +1,181 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { reply, requestUser, siteOrigin } from "@/server/billing/context";
+import { inviteRedirect } from "@/routes/api/admin/administrators";
+import { partnerFromBody } from "@/lib/partners";
+
+/**
+ * Central > Parceiros (só o super admin).
+ * GET                    → parceiros (lojas e comissões) e lojas para ligar.
+ * POST save { id?, ... } → cria/edita. Na criação, liga a conta do e-mail ou manda convite
+ *                          para o parceiro criar a senha (cai na área /parceiro).
+ * POST link { store_id, partner_id | null } → liga (ou desliga) uma loja a um parceiro.
+ * POST invite { id }     → reenvia o convite de quem ainda não criou a conta.
+ */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+async function platformAdmin(request: Request) {
+  const ctx = await requestUser(request);
+  if ("error" in ctx) return ctx;
+  const { data, error } = await ctx.user.rpc("is_platform_admin");
+  if (error || data !== true)
+    return { error: reply({ error: "Acesso restrito ao administrador da plataforma." }, 403) };
+  return ctx;
+}
+
+type Ctx = Exclude<Awaited<ReturnType<typeof platformAdmin>>, { error: Response }>;
+
+/** Liga a conta que já existe com o e-mail; senão, convida. Devolve o id da conta ou null. */
+async function attachAccount(ctx: Ctx, request: Request, email: string, name: string) {
+  const { data: existing } = await ctx.admin.rpc("platform_user_id_by_email", { p_email: email });
+  if (typeof existing === "string") return { userId: existing, invited: false };
+  const redirectTo = inviteRedirect(siteOrigin(request));
+  const { data, error } = await ctx.admin.auth.admin.inviteUserByEmail(email, {
+    data: { full_name: name, account_type: "partner" },
+    ...(redirectTo ? { redirectTo } : {}),
+  });
+  if (error || !data.user) return { userId: null, invited: false };
+  return { userId: data.user.id, invited: true };
+}
+
+export const Route = createFileRoute("/api/central/parceiros")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        const ctx = await platformAdmin(request);
+        if ("error" in ctx) return ctx.error;
+        const [partners, stores] = await Promise.all([
+          ctx.user.rpc("platform_partners_overview"),
+          ctx.admin.from("stores").select("id,name,slug").order("name"),
+        ]);
+        if (partners.error)
+          return reply(
+            {
+              error: /platform_partners_overview/.test(partners.error.message)
+                ? "Os parceiros ainda não existem no banco: falta aplicar a migration 20270112120000_parceiros_de_vendas."
+                : "Não foi possível ler os parceiros.",
+            },
+            503,
+          );
+        const { data: links } = await ctx.admin
+          .from("store_partner_links")
+          .select("store_id,partner_id");
+        return reply({
+          partners: partners.data ?? [],
+          stores: stores.data ?? [],
+          links: links ?? [],
+          origin: siteOrigin(request),
+        });
+      },
+      POST: async ({ request }) => {
+        const ctx = await platformAdmin(request);
+        if ("error" in ctx) return ctx.error;
+        const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
+        const action = body?.["action"];
+
+        if (action === "save") {
+          const id = typeof body?.["id"] === "string" && UUID.test(body["id"]) ? body["id"] : null;
+          const input = partnerFromBody(body);
+          if ("error" in input) return reply({ error: input.error }, 400);
+          if (id) {
+            const { error } = await ctx.admin
+              .from("partners")
+              .update({ ...input, updated_at: new Date().toISOString() })
+              .eq("id", id);
+            if (error)
+              return reply(
+                {
+                  error:
+                    error.code === "23505"
+                      ? "Já existe parceiro com esse e-mail ou código."
+                      : "Não foi possível salvar.",
+                },
+                error.code === "23505" ? 409 : 500,
+              );
+            return reply({ id });
+          }
+          const { data, error } = await ctx.admin
+            .from("partners")
+            .insert({ ...input, created_by: ctx.auth.id })
+            .select("id")
+            .single();
+          if (error)
+            return reply(
+              {
+                error:
+                  error.code === "23505"
+                    ? "Já existe parceiro com esse e-mail ou código."
+                    : "Não foi possível cadastrar.",
+              },
+              error.code === "23505" ? 409 : 500,
+            );
+          const newId = (data as { id: string }).id;
+          const account = await attachAccount(ctx, request, input.email, input.name);
+          if (account.userId)
+            await ctx.admin.from("partners").update({ user_id: account.userId }).eq("id", newId);
+          return reply({
+            id: newId,
+            invited: account.invited,
+            account: account.userId !== null,
+          });
+        }
+
+        if (action === "invite") {
+          const id = typeof body?.["id"] === "string" && UUID.test(body["id"]) ? body["id"] : "";
+          const { data } = await ctx.admin
+            .from("partners")
+            .select("id,name,email,user_id")
+            .eq("id", id)
+            .maybeSingle();
+          const p = data as {
+            id: string;
+            name: string;
+            email: string;
+            user_id: string | null;
+          } | null;
+          if (!p) return reply({ error: "Parceiro não encontrado." }, 404);
+          if (p.user_id)
+            return reply({ error: "Este parceiro já tem conta. Ele entra em /parceiro." }, 409);
+          const account = await attachAccount(ctx, request, p.email, p.name);
+          if (!account.userId)
+            return reply(
+              {
+                error:
+                  "Não foi possível enviar o convite. Confira as configurações de e-mail do Supabase.",
+              },
+              502,
+            );
+          await ctx.admin.from("partners").update({ user_id: account.userId }).eq("id", p.id);
+          return reply({ ok: true, invited: account.invited });
+        }
+
+        if (action === "link") {
+          const storeId = typeof body?.["store_id"] === "string" ? body["store_id"] : "";
+          const partnerId = body?.["partner_id"];
+          if (!UUID.test(storeId)) return reply({ error: "Escolha a loja." }, 400);
+          if (partnerId === null) {
+            const { error } = await ctx.admin
+              .from("store_partner_links")
+              .delete()
+              .eq("store_id", storeId);
+            if (error) return reply({ error: "Não foi possível desligar." }, 500);
+            return reply({ ok: true });
+          }
+          if (typeof partnerId !== "string" || !UUID.test(partnerId))
+            return reply({ error: "Escolha o parceiro." }, 400);
+          const { error } = await ctx.admin.from("store_partner_links").upsert(
+            {
+              store_id: storeId,
+              partner_id: partnerId,
+              linked_at: new Date().toISOString(),
+              linked_by: ctx.auth.id,
+            },
+            { onConflict: "store_id" },
+          );
+          if (error) return reply({ error: "Não foi possível ligar a loja." }, 500);
+          return reply({ ok: true });
+        }
+        return reply({ error: "Ação desconhecida." }, 400);
+      },
+    },
+  },
+});

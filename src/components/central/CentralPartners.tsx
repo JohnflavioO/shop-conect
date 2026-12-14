@@ -1,0 +1,398 @@
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Copy, Link2, Mail, Pencil, Plus, Unlink } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { billingFetch } from "@/lib/billingApi";
+import {
+  cents,
+  partnerStoreSituation,
+  referralLink,
+  type PartnerInput,
+  type PartnerSummary,
+} from "@/lib/partners";
+
+type ListResponse = {
+  partners: PartnerSummary[];
+  stores: { id: string; name: string; slug: string }[];
+  links: { store_id: string; partner_id: string }[];
+  origin: string;
+};
+
+const KEY = ["central", "parceiros"] as const;
+const EMPTY: PartnerInput & { id?: string } = {
+  name: "",
+  email: "",
+  code: "",
+  commission_pct: 10,
+  active: true,
+};
+
+const TONE = {
+  good: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  warn: "bg-amber-50 text-amber-800 ring-amber-200",
+  danger: "bg-red-50 text-red-700 ring-red-200",
+  neutral: "bg-slate-100 text-slate-700 ring-slate-200",
+} as const;
+
+/** Central > Parceiros: cadastro, link de indicação, lojas ligadas e comissões. */
+export function CentralPartners() {
+  const qc = useQueryClient();
+  const q = useQuery({
+    queryKey: KEY,
+    queryFn: () => billingFetch<ListResponse>("/api/central/parceiros"),
+  });
+  const [draft, setDraft] = useState<(PartnerInput & { id?: string }) | null>(null);
+  const [busy, setBusy] = useState("");
+  const [linkStore, setLinkStore] = useState("");
+  const [linkPartner, setLinkPartner] = useState("");
+
+  const call = async (body: object, what: string) => {
+    setBusy(what);
+    try {
+      const out = await billingFetch<{ id?: string; invited?: boolean; account?: boolean }>(
+        "/api/central/parceiros",
+        body,
+      );
+      await qc.invalidateQueries({ queryKey: KEY });
+      return out;
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Não foi possível concluir.");
+      return null;
+    } finally {
+      setBusy("");
+    }
+  };
+
+  if (q.isPending) return <p className="text-sm text-muted-foreground">Carregando…</p>;
+  if (q.isError)
+    return (
+      <p
+        role="alert"
+        className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm text-red-800"
+      >
+        {q.error instanceof Error ? q.error.message : "Não foi possível carregar os parceiros."}
+      </p>
+    );
+  const { partners, stores, links, origin } = q.data;
+  const linkedTo = new Map(links.map((l) => [l.store_id, l.partner_id]));
+
+  const save = async () => {
+    if (!draft) return;
+    const out = await call({ action: "save", ...draft }, "save");
+    if (!out) return;
+    toast.success(
+      draft.id
+        ? "Parceiro atualizado."
+        : out.invited
+          ? "Parceiro cadastrado. Enviamos um convite por e-mail para ele criar a senha."
+          : out.account
+            ? "Parceiro cadastrado e ligado à conta que já existia com esse e-mail."
+            : "Parceiro cadastrado, mas o convite não foi enviado. Use Reenviar convite.",
+    );
+    setDraft(null);
+  };
+
+  const copy = (text: string) =>
+    void navigator.clipboard.writeText(text).then(
+      () => toast.success("Link copiado."),
+      () => toast.error("Não foi possível copiar."),
+    );
+
+  return (
+    <div className="space-y-6">
+      <section className="space-y-3 rounded-xl border bg-card p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h3 className="text-base font-bold">Parceiros de vendas</h3>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+              Cada parceiro tem um link de indicação. Loja criada pelo link fica ligada a ele, e ele
+              ganha a % de cada mensalidade paga por ela. O parceiro entra em{" "}
+              <strong>/parceiro</strong> e vê só as lojas dele e as comissões.
+            </p>
+          </div>
+          <Button className="gap-2" onClick={() => setDraft({ ...EMPTY })}>
+            <Plus className="size-4" /> Novo parceiro
+          </Button>
+        </div>
+
+        {draft && (
+          <div className="grid gap-4 rounded-lg border bg-secondary/40 p-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="parceiro-nome">Nome</Label>
+              <Input
+                id="parceiro-nome"
+                value={draft.name}
+                maxLength={120}
+                onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="parceiro-email">E-mail (recebe o convite)</Label>
+              <Input
+                id="parceiro-email"
+                type="email"
+                value={draft.email}
+                disabled={Boolean(draft.id)}
+                onChange={(e) => setDraft({ ...draft, email: e.target.value })}
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="parceiro-codigo">Código do link (ex.: joao-vendas)</Label>
+              <Input
+                id="parceiro-codigo"
+                value={draft.code}
+                maxLength={31}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    code: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""),
+                  })
+                }
+              />
+              {draft.code && (
+                <p className="break-all text-xs text-muted-foreground">
+                  {referralLink(origin, draft.code)}
+                </p>
+              )}
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="parceiro-pct">Comissão (% de cada mensalidade paga)</Label>
+              <Input
+                id="parceiro-pct"
+                inputMode="decimal"
+                value={String(draft.commission_pct).replace(".", ",")}
+                onChange={(e) =>
+                  setDraft({
+                    ...draft,
+                    commission_pct:
+                      Number(e.target.value.replace(",", ".").replace(/[^0-9.]/g, "")) || 0,
+                  })
+                }
+              />
+            </div>
+            <label className="flex items-center gap-2 text-sm sm:col-span-2">
+              <input
+                type="checkbox"
+                checked={draft.active}
+                onChange={(e) => setDraft({ ...draft, active: e.target.checked })}
+              />
+              Ativo (desativado: perde o acesso e o link para de ligar lojas novas)
+            </label>
+            <div className="flex gap-2 sm:col-span-2">
+              <Button disabled={busy === "save"} onClick={() => void save()}>
+                {draft.id ? "Salvar" : "Cadastrar e convidar"}
+              </Button>
+              <Button variant="outline" onClick={() => setDraft(null)}>
+                Cancelar
+              </Button>
+            </div>
+          </div>
+        )}
+
+        {partners.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nenhum parceiro cadastrado ainda.</p>
+        ) : (
+          <ul className="space-y-3">
+            {partners.map((p) => {
+              const paying = p.stores.filter((s) => s.subscription_status === "active").length;
+              const link = referralLink(origin, p.code);
+              return (
+                <li key={p.id} className="rounded-lg border p-4">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="flex flex-wrap items-center gap-2 font-semibold">
+                        {p.name}
+                        {!p.active && (
+                          <span className="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700">
+                            Desativado
+                          </span>
+                        )}
+                        {!p.has_account && (
+                          <span className="rounded bg-amber-50 px-2 py-0.5 text-xs text-amber-800">
+                            Convite pendente
+                          </span>
+                        )}
+                      </p>
+                      <p className="text-xs text-muted-foreground">
+                        {p.email} · comissão {String(p.commission_pct).replace(".", ",")}%
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => copy(link)}
+                        className="mt-1 inline-flex max-w-full items-center gap-1.5 break-all text-left text-xs font-medium text-sidebar-primary hover:underline"
+                      >
+                        <Copy className="size-3.5 shrink-0" /> {link}
+                      </button>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {!p.has_account && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="gap-1.5"
+                          disabled={busy === `invite-${p.id}`}
+                          onClick={() =>
+                            void call({ action: "invite", id: p.id }, `invite-${p.id}`).then(
+                              (out) => out && toast.success("Convite enviado."),
+                            )
+                          }
+                        >
+                          <Mail className="size-3.5" /> Reenviar convite
+                        </Button>
+                      )}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="gap-1.5"
+                        onClick={() =>
+                          setDraft({
+                            id: p.id,
+                            name: p.name,
+                            email: p.email,
+                            code: p.code,
+                            commission_pct: Number(p.commission_pct),
+                            active: p.active,
+                          })
+                        }
+                      >
+                        <Pencil className="size-3.5" /> Editar
+                      </Button>
+                    </div>
+                  </div>
+                  <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Lojas</dt>
+                      <dd className="font-semibold">{p.stores.length}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Pagando</dt>
+                      <dd className="font-semibold">{paying}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Comissão neste mês</dt>
+                      <dd className="font-semibold">{cents(p.month_commission_cents)}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-xs text-muted-foreground">Comissão total</dt>
+                      <dd className="font-semibold">{cents(p.total_commission_cents)}</dd>
+                    </div>
+                  </dl>
+                  {p.stores.length > 0 && (
+                    <ul className="mt-3 divide-y rounded-md border text-sm">
+                      {p.stores.map((s) => {
+                        const sit = partnerStoreSituation(s);
+                        return (
+                          <li key={s.id} className="flex flex-wrap items-center gap-2 px-3 py-2">
+                            <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>
+                            <span className="text-xs text-muted-foreground">{s.plan ?? "—"}</span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${TONE[sit.tone]}`}
+                            >
+                              {sit.label}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              {s.by_link ? "pelo link" : "ligada na Central"} ·{" "}
+                              {new Date(s.linked_at).toLocaleDateString("pt-BR")}
+                            </span>
+                            <button
+                              type="button"
+                              aria-label={`Desligar ${s.name} de ${p.name}`}
+                              title="Desligar do parceiro"
+                              disabled={busy !== ""}
+                              onClick={() =>
+                                window.confirm(
+                                  `Desligar ${s.name} de ${p.name}? Os próximos pagamentos deixam de gerar comissão.`,
+                                ) &&
+                                void call(
+                                  { action: "link", store_id: s.id, partner_id: null },
+                                  "link",
+                                )
+                              }
+                              className="rounded p-1 text-slate-500 hover:bg-secondary hover:text-slate-900"
+                            >
+                              <Unlink className="size-3.5" />
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
+
+      {partners.length > 0 && (
+        <section className="space-y-3 rounded-xl border bg-card p-6">
+          <h3 className="text-base font-bold">Ligar uma loja a um parceiro</h3>
+          <p className="text-sm text-muted-foreground">
+            Para vendas fechadas sem o link. A comissão conta a partir de hoje (sem retroativo).
+          </p>
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="ligar-loja">Loja</Label>
+              <select
+                id="ligar-loja"
+                value={linkStore}
+                onChange={(e) => setLinkStore(e.target.value)}
+                className="h-9 min-w-56 rounded-md border bg-card px-2 text-sm"
+              >
+                <option value="">Escolha a loja</option>
+                {stores.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                    {linkedTo.has(s.id)
+                      ? ` (hoje: ${partners.find((p) => p.id === linkedTo.get(s.id))?.name ?? "parceiro"})`
+                      : ""}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="ligar-parceiro">Parceiro</Label>
+              <select
+                id="ligar-parceiro"
+                value={linkPartner}
+                onChange={(e) => setLinkPartner(e.target.value)}
+                className="h-9 min-w-48 rounded-md border bg-card px-2 text-sm"
+              >
+                <option value="">Escolha o parceiro</option>
+                {partners
+                  .filter((p) => p.active)
+                  .map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+              </select>
+            </div>
+            <Button
+              className="gap-2"
+              disabled={
+                !linkStore || !linkPartner || linkedTo.get(linkStore) === linkPartner || busy !== ""
+              }
+              onClick={() =>
+                void call(
+                  { action: "link", store_id: linkStore, partner_id: linkPartner },
+                  "link",
+                ).then((out) => {
+                  if (!out) return;
+                  toast.success("Loja ligada ao parceiro.");
+                  setLinkStore("");
+                  setLinkPartner("");
+                })
+              }
+            >
+              <Link2 className="size-4" /> Ligar
+            </Button>
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}

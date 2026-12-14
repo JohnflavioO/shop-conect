@@ -104,19 +104,22 @@ function AcceptInvite() {
       const main = getSupabase();
       const { data: current } = await main.auth.getSession();
       const other = current.session && current.session.user.id !== session.user.id;
-      if (other) return current.session!.user.email ?? "outra conta";
+      if (other)
+        return { otherEmail: current.session!.user.email ?? "outra conta", partner: false };
       await main.auth.setSession({
         access_token: session.access_token,
         refresh_token: session.refresh_token,
       });
-      return null;
+      // Convite de parceiro de vendas vai para a área do parceiro, não para o painel da loja.
+      const partner = session.user.user_metadata?.["account_type"] === "partner";
+      return { otherEmail: null, partner };
     },
-    onSuccess: async (otherEmail) => {
+    onSuccess: async ({ otherEmail, partner }) => {
       if (otherEmail) {
         setKeptSession(otherEmail);
         return;
       }
-      await navigate({ to: "/admin", replace: true });
+      await navigate({ to: partner ? "/parceiro" : "/admin", replace: true });
     },
     gcTime: 0,
   });

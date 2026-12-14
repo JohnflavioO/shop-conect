@@ -1880,3 +1880,97 @@ describe("lojista escolhe o plano no painel", () => {
     expect(await planOf()).toBe(b.id);
   });
 });
+
+type PartnerDash = {
+  code: string;
+  stores: { name: string }[];
+  months: { paid_cents: number; commission_cents: number }[];
+};
+type PartnerRow = {
+  code: string;
+  stores: { by_link: boolean }[];
+  total_commission_cents: number;
+};
+
+describe("parceiros de vendas", () => {
+  const PARCEIRO = "8a8a8a8a-8a8a-4a8a-8a8a-8a8a8a8a8a8a";
+  const LOJISTA_P = "8b8b8b8b-8b8b-4b8b-8b8b-8b8b8b8b8b8b";
+  const LOJISTA_Q = "8c8c8c8c-8c8c-4c8c-8c8c-8c8c8c8c8c8c";
+  let plan: string;
+  let partner: string;
+  let loja: string;
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values
+      ('${PARCEIRO}', 'parceiro@teste.test'), ('${LOJISTA_P}', 'lp@teste.test'), ('${LOJISTA_Q}', 'lq@teste.test')`);
+    plan = (await one<{ id: string }>(
+      "insert into public.plans (name, price_monthly, trial_days, is_active) values ('Plano Parceiro', 59.9, 0, true) returning id",
+    ))!.id;
+    partner = (await one<{ id: string }>(
+      `insert into public.partners (user_id, name, email, code, commission_pct)
+       values ('${PARCEIRO}', 'João Parceiro', 'parceiro@teste.test', 'joao', 20) returning id`,
+    ))!.id;
+  });
+
+  it("loja criada pelo link fica ligada ao parceiro; código errado é ignorado", async () => {
+    loja = (await as<{ id: string }>(
+      LOJISTA_P,
+      "select public.create_my_store('Loja Indicada', 'loja-indicada', $1, false, null, ' JOAO ') as id",
+      [plan],
+    ))[0]!.id;
+    expect(await one("select partner_id from public.store_partner_links where store_id = $1", [loja])).toEqual({
+      partner_id: partner,
+    });
+    const outra = (await as<{ id: string }>(
+      LOJISTA_Q,
+      "select public.create_my_store('Loja Sem Parceiro', 'loja-sem-parceiro', $1, false, null, 'nao-existe') as id",
+      [plan],
+    ))[0]!.id;
+    expect(await one("select count(*)::int as n from public.store_partner_links where store_id = $1", [outra])).toEqual({
+      n: 0,
+    });
+  });
+
+  it("parceiro vê só as lojas dele e a comissão dos pagamentos depois do vínculo", async () => {
+    const before = "2000-01-01T00:00:00Z";
+    await db.exec(`
+      insert into public.billing_event_log (event_id, stage, type, amount_cents) values
+        ('ev-antes', 'received', 'invoice.paid', 9999), ('ev-1', 'received', 'invoice.paid', 5990),
+        ('ev-2', 'received', 'charge.paid', 5990);
+      insert into public.billing_event_log (event_id, stage, type, store_id, recorded_at) values
+        ('ev-antes', 'processed', 'invoice.paid', '${loja}', '${before}'),
+        ('ev-1', 'processed', 'invoice.paid', '${loja}', now()),
+        ('ev-2', 'processed', 'charge.paid', '${loja}', now());
+    `);
+    const d = (await as<{ d: PartnerDash }>(PARCEIRO, "select public.my_partner_dashboard() as d"))[0]!.d;
+    expect(d.code).toBe("joao");
+    expect(d.stores.map((s) => s.name)).toEqual(["Loja Indicada"]);
+    // Só o invoice.paid depois do vínculo: 59,90 × 20% = 11,98.
+    expect(d.months).toHaveLength(1);
+    expect(d.months[0]!.paid_cents).toBe(5990);
+    expect(d.months[0]!.commission_cents).toBe(1198);
+  });
+
+  it("quem não é parceiro não vê nada; lojista e visitante não leem vínculos nem parceiros", async () => {
+    expect((await as<{ d: unknown }>(LOJISTA_P, "select public.my_partner_dashboard() as d"))[0]!.d).toBeNull();
+    expect(await as(LOJISTA_P, "select * from public.partners")).toEqual([]);
+    expect(await as(LOJISTA_P, "select * from public.store_partner_links")).toEqual([]);
+    await expect(as("anon", "select * from public.partners")).rejects.toThrow();
+    await expect(as(LOJISTA_P, "select * from public.partner_payments($1)", [partner])).rejects.toThrow();
+    await expect(as(LOJISTA_P, "select public.platform_partners_overview()")).rejects.toThrow(/restrito/);
+    await expect(
+      as(PARCEIRO, `insert into public.store_partner_links (store_id, partner_id) values ('${loja}', '${partner}')`),
+    ).rejects.toThrow();
+  });
+
+  it("parceiro desativado perde o acesso; a Central vê os números", async () => {
+    await db.exec(`insert into public.platform_admins (user_id) values ('${OTHER}') on conflict do nothing`);
+    const all = (await as<{ d: PartnerRow[] }>(OTHER, "select public.platform_partners_overview() as d"))[0]!.d;
+    const p = all.find((x) => x.code === "joao")!;
+    expect(p.stores).toHaveLength(1);
+    expect(p.stores[0]!.by_link).toBe(true);
+    expect(p.total_commission_cents).toBe(1198);
+    await db.exec(`update public.partners set active = false where id = '${partner}'`);
+    expect((await as<{ d: unknown }>(PARCEIRO, "select public.my_partner_dashboard() as d"))[0]!.d).toBeNull();
+  });
+});

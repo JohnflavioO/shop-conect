@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, Check, Menu, Minus, X } from "lucide-react";
 import { PLATFORM_NAME } from "@/lib/platformHost";
 import { brl, fetchPlans, type Plan } from "@/lib/plans";
 import { PlatformFooter } from "@/components/platform/PlatformFooter";
+import { captureReferral } from "@/lib/referral";
 
 /**
  * Recursos anunciados só com prova em produção. Ligar cada um quando houver a prova combinada:
@@ -121,6 +122,8 @@ function ClientCase() {
 }
 
 export function PlatformLanding({ initialPlans }: { initialPlans?: Plan[] | undefined }) {
+  // Link de parceiro de vendas (?ref=codigo): guarda para o cadastro da loja.
+  useEffect(() => captureReferral(), []);
   const plans = useQuery({
     queryKey: LANDING_PLANS_KEY,
     queryFn: fetchLandingPlans,
