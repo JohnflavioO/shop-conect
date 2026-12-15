@@ -42,7 +42,10 @@ const COLS: { title: string; links: { href: string; label: string; external?: bo
   },
 ];
 
-export function PlatformFooter() {
+/** Crédito de fotos de terceiros usadas na página (a licença CC BY exige). */
+export type PhotoCredit = { href: string; label: string };
+
+export function PlatformFooter({ credits }: { credits?: PhotoCredit[] } = {}) {
   const year = new Date().getFullYear();
   return (
     <footer className="bg-[#0b1220] text-slate-300">
@@ -85,7 +88,7 @@ export function PlatformFooter() {
         ))}
       </div>
       <div className="border-t border-white/10">
-        <p className="mx-auto max-w-6xl px-5 py-5 text-xs text-slate-400">
+        <p className="mx-auto max-w-6xl px-5 py-5 text-xs text-slate-300">
           {[
             COMPANY.legalName,
             `CNPJ ${COMPANY.cnpj}`,
@@ -96,6 +99,20 @@ export function PlatformFooter() {
             .filter(Boolean)
             .join(" · ")}
         </p>
+        {credits && credits.length > 0 && (
+          <p data-credits className="mx-auto max-w-6xl px-5 pb-5 text-xs text-slate-300">
+            Fotos:{" "}
+            {credits.map((c, i) => (
+              <span key={c.href}>
+                {i > 0 && ", "}
+                <a href={c.href} target="_blank" rel="noreferrer" className="hover:text-white">
+                  {c.label}
+                </a>
+              </span>
+            ))}
+            , Wikimedia Commons.
+          </p>
+        )}
       </div>
     </footer>
   );
