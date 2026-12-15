@@ -15,7 +15,6 @@ import { captureReferral, trackReferral } from "@/lib/referral";
 import {
   DesktopCatalogMock,
   DesktopProductMock,
-  MOCK_PHOTO_CREDITS,
   PanelMock,
   PhoneOrderMock,
   PhoneProductMock,
@@ -62,15 +61,6 @@ const NAV = [
   { href: "#duvidas", label: "Dúvidas" },
 ];
 const BEWE_URL = "https://bewe.shopconect.com.br";
-
-/** Fotos da biblioteca (Wikimedia Commons), creditadas no rodapé. Discretas: só mãos, sem rosto. */
-const PHOTO_CREDITS = [
-  {
-    href: "https://commons.wikimedia.org/wiki/File:Young_businesswoman_holding_her_smartphone_in_the_home_office.jpg",
-    label: "Shixart1985 (CC BY 2.0)",
-  },
-  ...MOCK_PHOTO_CREDITS,
-];
 
 /** Atraso da entrada de cada item do hero (um só assentamento, em sequência). */
 const delay = (i: number) => ({ "--i": i }) as CSSProperties;
@@ -156,7 +146,7 @@ export function PlatformLanding({ initialPlans }: { initialPlans?: Plan[] | unde
         <Faq plans={list} trialDays={trialDays} />
         <FinalCta trialDays={trialDays} />
       </main>
-      <PlatformFooter credits={PHOTO_CREDITS} />
+      <PlatformFooter />
     </div>
   );
 }

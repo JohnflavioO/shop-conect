@@ -252,23 +252,3 @@ export function PanelMock() {
     </div>
   );
 }
-
-/** Créditos das fotos de produto usadas nas telas de exemplo (Wikimedia Commons). */
-export const MOCK_PHOTO_CREDITS = [
-  {
-    href: "https://commons.wikimedia.org/wiki/File:Handmade_historical_medieval_reconstruction_bag_02.jpg",
-    label: "Anastasiya Lvova (CC BY-SA 4.0)",
-  },
-  {
-    href: "https://commons.wikimedia.org/wiki/File:Mens%27_ballroom_shoes,_Eurodance_CZ.jpg",
-    label: "Martin Kozák (domínio público)",
-  },
-  {
-    href: "https://commons.wikimedia.org/wiki/File:Perfume_glass_bottle.jpg",
-    label: "Santeri Viinamäki (CC BY-SA 4.0)",
-  },
-  {
-    href: "https://commons.wikimedia.org/wiki/File:Keramik_Vase_BW_2026-04-04_18-45-36.jpg",
-    label: "Berthold Werner (CC BY-SA 4.0)",
-  },
-];
