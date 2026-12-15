@@ -1,10 +1,25 @@
-import { useEffect, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, Check, Menu, Minus, X } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, Menu, Minus, Plus, X } from "lucide-react";
 import { PLATFORM_NAME } from "@/lib/platformHost";
 import { brl, fetchPlans, type Plan } from "@/lib/plans";
 import { PlatformFooter } from "@/components/platform/PlatformFooter";
 import { captureReferral, trackReferral } from "@/lib/referral";
+import {
+  DesktopCatalogMock,
+  DesktopProductMock,
+  MOCK_PHOTO_CREDITS,
+  PanelMock,
+  PhoneOrderMock,
+  PhoneProductMock,
+} from "@/components/platform/StoreMock";
 
 /**
  * Recursos anunciados só com prova em produção. Ligar cada um quando houver a prova combinada:
@@ -48,6 +63,18 @@ const NAV = [
 ];
 const BEWE_URL = "https://bewe.shopconect.com.br";
 
+/** Fotos da biblioteca (Wikimedia Commons), creditadas no rodapé. Discretas: só mãos, sem rosto. */
+const PHOTO_CREDITS = [
+  {
+    href: "https://commons.wikimedia.org/wiki/File:Young_businesswoman_holding_her_smartphone_in_the_home_office.jpg",
+    label: "Shixart1985 (CC BY 2.0)",
+  },
+  ...MOCK_PHOTO_CREDITS,
+];
+
+/** Atraso da entrada de cada item do hero (um só assentamento, em sequência). */
+const delay = (i: number) => ({ "--i": i }) as CSSProperties;
+
 /** Case real: a loja da Bewê, no ar na plataforma. Capturas da própria loja, sem números inventados. */
 const CASE_POINTS = [
   {
@@ -62,63 +89,32 @@ const CASE_POINTS = [
   { t: "Endereço próprio", d: "bewe.shopconect.com.br, com a marca e as cores da Bewê." },
 ];
 
-function ClientCase() {
-  return (
-    <section id="cliente" className="scroll-mt-16 border-b border-slate-200 bg-slate-50">
-      <div className="mx-auto grid max-w-6xl items-center gap-12 px-5 py-20 md:grid-cols-12">
-        <div className="md:col-span-5">
-          <span className="inline-flex items-center rounded-full bg-[#0a7d57]/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.1em] text-[#0a7d57]">
-            Case real · cliente Shopconect
-          </span>
-          <h2 className="mt-4 text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
-            Bewê Acessórios: loja própria de óculos, no ar na Shopconect.
-          </h2>
-          <p className="mt-4 text-[17px] text-slate-600">
-            A Bewê vende óculos e acessórios com loja própria, catálogo organizado e compra pelo
-            celular, sem comissão sobre as vendas.
-          </p>
-          <dl className="mt-8 grid gap-5 rounded-lg border border-slate-200 bg-white p-6 sm:grid-cols-2">
-            {CASE_POINTS.map((p) => (
-              <div key={p.t}>
-                <dt className="font-semibold">{p.t}</dt>
-                <dd className="mt-1 text-[15px] text-slate-600">{p.d}</dd>
-              </div>
-            ))}
-          </dl>
-          <a
-            href={BEWE_URL}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-8 inline-flex h-11 items-center gap-2 rounded-md border border-[#0b1220] px-5 text-[15px] font-semibold hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0a7d57]"
-          >
-            Visitar a loja da Bewê
-            <span aria-hidden="true">↗</span>
-          </a>
-        </div>
-        <figure className="relative md:col-span-7">
-          <img
-            src="/clientes/bewe-desktop.webp"
-            alt="Página inicial da loja Bewê Acessórios no computador"
-            width={1920}
-            height={1200}
-            loading="lazy"
-            className="hidden w-full rounded-lg border border-slate-200 bg-white shadow-sm sm:block"
-          />
-          <img
-            src="/clientes/bewe-celular.webp"
-            alt="A mesma loja da Bewê no celular"
-            width={780}
-            height={1688}
-            loading="lazy"
-            className="mx-auto block w-[62%] rounded-xl border-4 border-[#0b1220] bg-white shadow-md sm:absolute sm:-bottom-8 sm:right-4 sm:w-[24%]"
-          />
-          <figcaption className="mt-3 text-sm text-slate-500 sm:mt-12">
-            Capturas da loja real em bewe.shopconect.com.br.
-          </figcaption>
-        </figure>
-      </div>
-    </section>
-  );
+/** Revela as seções ao rolar, uma vez. Sem script ou com "reduzir movimento", tudo já aparece. */
+function useReveal() {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = root.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const items = [...el.querySelectorAll<HTMLElement>("[data-reveal]")];
+    // O que já está na tela fica como está; só o que está abaixo da dobra entra ao rolar.
+    const below = items.filter((i) => i.getBoundingClientRect().top > window.innerHeight);
+    items.filter((i) => !below.includes(i)).forEach((i) => i.classList.add("is-in"));
+    el.classList.add("js-reveal");
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const e of entries) {
+          if (!e.isIntersecting) continue;
+          e.target.classList.add("is-in");
+          io.unobserve(e.target);
+        }
+      },
+      { rootMargin: "0px 0px -10% 0px" },
+    );
+    below.forEach((i) => io.observe(i));
+    return () => io.disconnect();
+  }, []);
+  return root;
 }
 
 export function PlatformLanding({ initialPlans }: { initialPlans?: Plan[] | undefined }) {
@@ -146,12 +142,13 @@ export function PlatformLanding({ initialPlans }: { initialPlans?: Plan[] | unde
   };
   // null = ainda sem dados da Central: os textos falam do teste sem citar o número de dias.
   const trialDays = list.length ? Math.max(0, ...list.map((p) => p.trial_days)) : null;
+  const root = useReveal();
   return (
-    <div className="platform-ui min-h-screen bg-white text-[#0b1220] antialiased">
+    <div ref={root} className="platform-ui site min-h-screen">
       <Header />
       <main>
-        <Hero plans={list} trialDays={trialDays} />
-        <Guarantees trialDays={trialDays} />
+        <Hero trialDays={trialDays} />
+        <Guarantees plans={list} trialDays={trialDays} />
         <Resources />
         <ClientCase />
         <Pricing plans={list} state={plansState} />
@@ -159,87 +156,57 @@ export function PlatformLanding({ initialPlans }: { initialPlans?: Plan[] | unde
         <Faq plans={list} trialDays={trialDays} />
         <FinalCta trialDays={trialDays} />
       </main>
-      <PlatformFooter />
+      <PlatformFooter credits={PHOTO_CREDITS} />
     </div>
-  );
-}
-
-/** Rótulo pequeno acima do título de seção, para dar ritmo editorial e indicar o assunto antes do H2. */
-function Eyebrow({ children }: { children: string }) {
-  return (
-    <p className="text-sm font-semibold uppercase tracking-[0.12em] text-[#0a7d57]">{children}</p>
-  );
-}
-
-function PrimaryButton() {
-  return (
-    <a
-      href="/criar-loja"
-      className="inline-flex h-11 items-center justify-center gap-2 rounded-md bg-[#1fcf96] px-5 text-[15px] font-semibold text-[#0b1220] transition-colors hover:bg-[#19b884]"
-    >
-      Criar minha loja <ArrowRight className="size-4" aria-hidden="true" />
-    </a>
   );
 }
 
 function Header() {
   const [open, setOpen] = useState(false);
   return (
-    <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0b1220] text-white">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5">
-        <a href="/" aria-label={`${PLATFORM_NAME}, início`} className="shrink-0">
+    <header className="s-nav">
+      <div className="s-container s-nav__bar">
+        <a href="/" aria-label={`${PLATFORM_NAME}, início`} className="s-nav__logo">
           <img
             src="/shopconect/logo-shopconect.png"
             alt={PLATFORM_NAME}
             width={1058}
             height={236}
-            className="h-7 w-auto"
           />
         </a>
-        <nav aria-label="Principal" className="hidden items-center gap-7 md:flex">
+        <nav aria-label="Principal" className="s-nav__links">
           {NAV.map((i) => (
-            <a key={i.href} href={i.href} className="text-sm text-slate-300 hover:text-white">
+            <a key={i.href} href={i.href}>
               {i.label}
             </a>
           ))}
         </nav>
-        <div className="flex items-center gap-2">
-          <a href="/painel" className="px-2 text-sm font-medium text-white hover:underline">
+        <div className="s-nav__actions">
+          <a href="/painel" className="s-nav__login">
             Entrar
           </a>
-          <a
-            href="/criar-loja"
-            className="hidden h-9 items-center rounded-md bg-[#1fcf96] px-4 text-sm font-semibold text-[#0b1220] hover:bg-[#19b884] sm:inline-flex"
-          >
+          <a href="/criar-loja" className="s-btn s-btn--primary s-nav__cta">
             Criar minha loja
           </a>
           <button
             type="button"
-            className="grid size-9 place-items-center md:hidden"
+            className="s-nav__toggle"
             aria-label={open ? "Fechar menu" : "Abrir menu"}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? <X className="size-5" /> : <Menu className="size-5" />}
+            {open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           </button>
         </div>
       </div>
       {open && (
-        <nav aria-label="Menu" className="border-t border-white/10 px-5 py-2 md:hidden">
+        <nav aria-label="Menu" className="s-container s-nav__menu">
           {NAV.map((i) => (
-            <a
-              key={i.href}
-              href={i.href}
-              onClick={() => setOpen(false)}
-              className="block py-2.5 text-[15px] text-slate-200"
-            >
+            <a key={i.href} href={i.href} onClick={() => setOpen(false)}>
               {i.label}
             </a>
           ))}
-          <a
-            href="/criar-loja"
-            className="my-2 flex h-11 items-center justify-center rounded-md bg-[#1fcf96] font-semibold text-[#0b1220]"
-          >
+          <a href="/criar-loja" className="s-btn s-btn--primary s-btn--block">
             Criar minha loja
           </a>
         </nav>
@@ -248,146 +215,124 @@ function Header() {
   );
 }
 
-function Hero({ plans, trialDays }: { plans: Plan[]; trialDays: number | null }) {
-  const featured = featuredId(plans);
+function Hero({ trialDays }: { trialDays: number | null }) {
   return (
-    <section className="relative overflow-hidden bg-[#0b1220] text-white">
-      {/* Glows decorativos: só cor e desfoque, sem imagem de banco. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -right-40 -top-40 size-[520px] rounded-full bg-[#1fcf96] opacity-[0.14] blur-[120px]"
-      />
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -bottom-56 -left-32 size-[460px] rounded-full bg-[#3c4ad6] opacity-[0.16] blur-[120px]"
-      />
-      <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-5 pb-20 pt-12 md:grid-cols-12 md:pb-32 md:pt-20">
-        <div className="md:col-span-7">
-          <p className="text-sm font-semibold text-[#1fcf96]">Plataforma de lojas virtuais</p>
-          <h1 className="mt-4 text-[36px] font-bold leading-[1.05] tracking-tight md:text-[58px]">
+    <section className="s-night s-hero">
+      <div className="s-container s-hero__grid">
+        <div className="s-hero__text">
+          <h1 className="s-settle" style={delay(1)}>
             Sua loja virtual própria, sem pagar comissão por venda.
           </h1>
-          <p className="mt-6 max-w-xl text-[17px] leading-relaxed text-slate-300 md:text-lg">
+          <p className="s-lead s-settle" style={delay(2)}>
             Catálogo com fotos, variações e estoque, pedidos organizados num painel e endereço
             próprio. Você paga só o plano: as vendas são suas.
           </p>
-          <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-            <a
-              href="/criar-loja"
-              className="inline-flex h-12 items-center justify-center gap-2 rounded-md bg-[#1fcf96] px-6 text-[15px] font-semibold text-[#0b1220] transition-colors hover:bg-[#19b884]"
-            >
+          <div className="s-hero__actions s-settle" style={delay(3)}>
+            <a href="/criar-loja" className="s-btn s-btn--primary">
               {trialDays === 0 ? "Criar minha loja" : "Começar teste grátis"}
-              <ArrowRight className="size-4" aria-hidden="true" />
+              <ArrowRight size={16} aria-hidden="true" />
             </a>
-            <a
-              href="#planos"
-              className="inline-flex h-12 items-center justify-center rounded-md border border-white/30 px-6 text-[15px] font-semibold text-white transition-colors hover:bg-white/10"
-            >
+            <a href="#planos" className="s-btn s-btn--ghost">
               Ver planos e preços
             </a>
           </div>
-          <ul className="mt-8 flex flex-col gap-2 text-sm text-slate-300 sm:flex-row sm:gap-6">
+          <ul className="s-checks s-settle" style={delay(4)}>
             {[
               trialDays ? `${trialDays} dias grátis` : "Teste grátis",
               "Sem cartão no cadastro",
               "Cancele quando quiser",
             ].map((t) => (
-              <li key={t} className="flex items-center gap-2">
-                <Check className="size-4 text-[#1fcf96]" aria-hidden="true" />
+              <li key={t}>
+                <Check size={16} aria-hidden="true" />
                 {t}
               </li>
             ))}
           </ul>
         </div>
-        <aside className="relative md:col-span-5 md:pt-6" aria-label="Resumo dos planos">
-          {/* Vitrine real de uma loja Shopconect (Bewê), atrás do card de planos — não é mockup genérico. */}
-          <div className="pointer-events-none absolute -right-4 -top-10 hidden w-[92%] -rotate-2 overflow-hidden rounded-xl border border-white/10 shadow-[0_30px_60px_-20px_rgba(0,0,0,.6)] md:block">
-            <img
-              src="/clientes/bewe-desktop.webp"
-              alt=""
-              width={1920}
-              height={1200}
-              className="block w-full opacity-90"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-[#0b1220] via-transparent to-transparent" />
+        {/* Uma loja de exemplo no computador e no celular (montada em HTML, dados fictícios). */}
+        <figure className="s-stage" aria-label="Exemplo de loja na Shopconect">
+          <div
+            className="s-screen s-stage__desk s-settle"
+            style={delay(2)}
+            data-slot="hero-desktop"
+            data-kind="product"
+          >
+            <DesktopCatalogMock />
           </div>
-          <div className="relative rounded-lg bg-white p-6 text-[#0b1220] shadow-[0_24px_48px_-16px_rgba(0,0,0,.45)] md:p-7 md:ml-6 md:mt-24">
-            <p className="text-sm font-semibold text-slate-600">Planos mensais</p>
-            {plans.length > 0 ? (
-              <ul className="mt-4 divide-y divide-slate-200 border-y border-slate-200">
-                {plans.map((p) => (
-                  <li key={p.id} className="flex items-baseline justify-between gap-4 py-4">
-                    <div>
-                      <p className="font-semibold">
-                        {p.name}
-                        {p.id === featured && (
-                          <span className="ml-2 text-xs font-semibold text-[#0a7d57]">
-                            mais completo
-                          </span>
-                        )}
-                      </p>
-                      <p className="mt-0.5 text-sm text-slate-600">
-                        {p.max_products ? `Até ${p.max_products} produtos` : "Produtos sem limite"}
-                        {p.allow_templates ? " · 3 templates" : ""}
-                      </p>
-                    </div>
-                    <p className="shrink-0 text-right">
-                      <span className="text-xl font-bold tabular-nums">{brl(p.price_monthly)}</span>
-                      <span className="text-sm text-slate-600">/mês</span>
-                    </p>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="mt-4 border-y border-slate-200 py-6 text-sm text-slate-600">
-                Os valores dos planos estão na tabela abaixo.
-              </p>
-            )}
-            <dl className="mt-5 grid grid-cols-2 gap-4 text-sm">
-              <div>
-                <dt className="text-slate-600">Taxa sobre as vendas</dt>
-                <dd className="mt-0.5 font-semibold">Nenhuma</dd>
-              </div>
-              <div>
-                <dt className="text-slate-600">Fidelidade</dt>
-                <dd className="mt-0.5 font-semibold">Nenhuma</dd>
-              </div>
-            </dl>
-            <a
-              href="#planos"
-              className="mt-6 inline-flex text-sm font-semibold text-[#0a7d57] underline-offset-4 hover:underline"
-            >
-              Comparar os planos
-            </a>
+          <div
+            className="s-screen s-stage__phone s-settle"
+            style={delay(5)}
+            data-slot="hero-phone"
+            data-kind="product"
+          >
+            <PhoneProductMock />
           </div>
-          <p className="relative mt-3 hidden text-xs text-slate-400 md:ml-6 md:block">
-            Ao fundo: a loja real da Bewê, cliente Shopconect.
-          </p>
-        </aside>
+          <figcaption>Exemplo de loja, no computador e no celular.</figcaption>
+        </figure>
       </div>
     </section>
   );
 }
-/** Faixa de garantias logo após o Hero: repete em destaque só o que já é dito ali (nada novo). */
-function Guarantees({ trialDays }: { trialDays: number | null }) {
+
+/** Faixa de garantias logo após o Hero, com o resumo dos planos ao lado (nada novo). */
+function Guarantees({ plans, trialDays }: { plans: Plan[]; trialDays: number | null }) {
+  const featured = featuredId(plans);
   const items = [
     { k: "0%", d: "de comissão sobre as vendas" },
     { k: "Sem fidelidade", d: "cancele quando quiser, sem multa" },
     { k: trialDays ? `${trialDays} dias` : "Teste grátis", d: "grátis, sem cartão no cadastro" },
   ];
   return (
-    <section className="relative overflow-hidden bg-[#0b1220]">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-0 h-full w-[700px] -translate-x-1/2 bg-[#1fcf96] opacity-[0.07] blur-[100px]"
-      />
-      <div className="relative mx-auto grid max-w-6xl gap-10 px-5 py-14 sm:grid-cols-3 sm:divide-x sm:divide-white/10">
-        {items.map((i) => (
-          <div key={i.d} className="sm:px-8 sm:first:pl-0 sm:last:pr-0">
-            <p className="text-3xl font-bold tracking-tight text-[#1fcf96] sm:text-[34px]">{i.k}</p>
-            <p className="mt-1 text-[15px] text-slate-300">{i.d}</p>
-          </div>
-        ))}
+    <section className="s-night s-band">
+      <div className="s-container s-band__grid">
+        <dl className="s-figures">
+          {items.map((i) => (
+            <div key={i.d}>
+              <dt>{i.k}</dt>
+              <dd>{i.d}</dd>
+            </div>
+          ))}
+        </dl>
+        <aside className="s-summary" aria-label="Resumo dos planos">
+          <p className="s-summary__title">Planos mensais</p>
+          {plans.length > 0 ? (
+            <ul>
+              {plans.map((p) => (
+                <li key={p.id}>
+                  <div>
+                    <p className="s-summary__name">
+                      {p.name}
+                      {p.id === featured && <span className="s-summary__tag">mais completo</span>}
+                    </p>
+                    <p className="s-summary__meta">
+                      {p.max_products ? `Até ${p.max_products} produtos` : "Produtos sem limite"}
+                      {p.allow_templates ? ", 3 templates" : ""}
+                    </p>
+                  </div>
+                  <p className="s-summary__price">
+                    <strong>{brl(p.price_monthly)}</strong>
+                    <span>/mês</span>
+                  </p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="s-summary__empty">Os valores dos planos estão na tabela abaixo.</p>
+          )}
+          <dl>
+            <div>
+              <dt>Taxa sobre as vendas</dt>
+              <dd>Nenhuma</dd>
+            </div>
+            <div>
+              <dt>Fidelidade</dt>
+              <dd>Nenhuma</dd>
+            </div>
+          </dl>
+          <a href="#planos" className="s-summary__link">
+            Comparar os planos
+          </a>
+        </aside>
       </div>
     </section>
   );
@@ -427,35 +372,153 @@ const GROUPS: { title: string; lead: string; items: string[] }[] = [
   },
 ];
 
+/** A tela de cada aba: a loja de exemplo e o painel, montados em HTML (dados fictícios). */
+const GROUP_MEDIA: Record<string, { screen: ReactNode; phone: boolean; caption: string }> = {
+  Vender: {
+    screen: <DesktopProductMock />,
+    phone: false,
+    caption: "Exemplo: produto com variação, cupom e carrinho.",
+  },
+  Atender: {
+    screen: <PhoneOrderMock />,
+    phone: true,
+    caption: "Exemplo: o cliente acompanha o pedido até a retirada.",
+  },
+  Gerir: {
+    screen: <PanelMock />,
+    phone: false,
+    caption: "Exemplo: logo, cores, template e endereço no painel.",
+  },
+};
+
 function Resources() {
+  const [active, setActive] = useState(0);
+  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  // Setas trocam de aba, como em qualquer lista de abas.
+  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
+    const step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!step) return;
+    e.preventDefault();
+    const next = (active + step + GROUPS.length) % GROUPS.length;
+    setActive(next);
+    tabs.current[next]?.focus();
+  };
   return (
-    <section id="recursos" className="scroll-mt-16 border-b border-slate-200">
-      <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
-        <Eyebrow>Recursos</Eyebrow>
-        <h2 className="mt-2 max-w-2xl text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
-          Do cadastro do produto ao pedido entregue.
-        </h2>
-        <div className="mt-10 grid border-t border-slate-200 md:grid-cols-3">
+    <section id="recursos" className="s-section">
+      <div className="s-container" data-reveal>
+        <div className="s-head">
+          <h2>Do cadastro do produto ao pedido entregue.</h2>
+        </div>
+        <div className="s-tabs" role="tablist" aria-label="Recursos" onKeyDown={onKey}>
           {GROUPS.map((g, i) => (
-            <div
+            <button
               key={g.title}
-              className={`py-7 md:px-7 ${i > 0 ? "border-t border-slate-200 md:border-l md:border-t-0" : "md:pl-0"}`}
+              ref={(el) => {
+                tabs.current[i] = el;
+              }}
+              type="button"
+              role="tab"
+              id={`recurso-tab-${i}`}
+              aria-controls={`recurso-painel-${i}`}
+              aria-selected={i === active}
+              tabIndex={i === active ? 0 : -1}
+              className="s-tab"
+              onClick={() => setActive(i)}
             >
-              <h3 className="text-sm font-semibold uppercase tracking-[0.12em] text-[#0a7d57]">
-                {g.title}
-              </h3>
-              <p className="mt-3 text-[17px] font-medium leading-snug">{g.lead}</p>
-              <ul className="mt-5 space-y-2.5 text-[15px] text-slate-700">
-                {g.items.map((t) => (
-                  <li key={t} className="flex gap-2.5">
-                    <Check className="mt-0.5 size-4 shrink-0 text-[#0a7d57]" aria-hidden="true" />
-                    {t}
-                  </li>
-                ))}
-              </ul>
-            </div>
+              {g.title}
+            </button>
           ))}
         </div>
+        {GROUPS.map((g, i) => {
+          const m = GROUP_MEDIA[g.title];
+          return (
+            <div
+              key={g.title}
+              role="tabpanel"
+              id={`recurso-painel-${i}`}
+              aria-labelledby={`recurso-tab-${i}`}
+              hidden={i !== active}
+              className="s-panel"
+            >
+              <div>
+                <h3>{g.lead}</h3>
+                <ul>
+                  {g.items.map((t) => (
+                    <li key={t}>
+                      <Check size={16} aria-hidden="true" />
+                      {t}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {m && (
+                <figure className="s-panel__media">
+                  <div
+                    className={`s-frame s-frame--wide ${m.phone ? "s-phone-well" : "s-frame--mock"}`}
+                    data-slot={`recurso-${i}`}
+                    data-kind="product"
+                  >
+                    {m.phone ? <div className="s-phone-well__screen">{m.screen}</div> : m.screen}
+                  </div>
+                  <figcaption>{m.caption}</figcaption>
+                </figure>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function ClientCase() {
+  return (
+    <section id="cliente" className="s-section s-section--well">
+      <div className="s-container">
+        <div className="s-case__head" data-reveal>
+          <div className="s-head s-head--flush">
+            <h2>Bewê Acessórios: loja própria de óculos, no ar na Shopconect.</h2>
+            <p className="s-lead">
+              A Bewê vende óculos e acessórios com loja própria, catálogo organizado e compra pelo
+              celular, sem comissão sobre as vendas.
+            </p>
+          </div>
+          <a href={BEWE_URL} target="_blank" rel="noreferrer" className="s-btn s-btn--ink">
+            Visitar a loja da Bewê
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </a>
+        </div>
+        <figure className="s-case__show" data-reveal>
+          <div className="s-frame s-frame--wide" data-slot="case-desktop" data-kind="product">
+            <img
+              src="/clientes/bewe-desktop.webp"
+              alt="Página inicial da loja Bewê Acessórios no computador"
+              width={1920}
+              height={1200}
+              loading="lazy"
+            />
+          </div>
+          <div className="s-case__phone" data-slot="case-phone" data-kind="product">
+            <img
+              src="/clientes/bewe-celular.webp"
+              alt="A mesma loja da Bewê no celular"
+              width={780}
+              height={1688}
+              loading="lazy"
+            />
+          </div>
+          <figcaption>
+            Case real, cliente Shopconect: capturas da loja em bewe.shopconect.com.br.
+          </figcaption>
+        </figure>
+        <dl className="s-points" data-reveal>
+          {CASE_POINTS.map((p) => (
+            <div key={p.t}>
+              <dt>{p.t}</dt>
+              <dd>{p.d}</dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   );
@@ -493,10 +556,8 @@ export const ROWS: Row[] = [
 ];
 
 function Cell({ v }: { v: string | boolean }) {
-  if (v === true)
-    return <Check className="size-4 text-[#0a7d57]" aria-label="Incluído" role="img" />;
-  if (v === false)
-    return <Minus className="size-4 text-slate-400" aria-label="Não incluído" role="img" />;
+  if (v === true) return <Check size={18} className="s-yes" aria-label="Incluído" role="img" />;
+  if (v === false) return <Minus size={18} className="s-no" aria-label="Não incluído" role="img" />;
   return <span>{v}</span>;
 }
 
@@ -508,63 +569,57 @@ const featuredId = (plans: Plan[]) =>
 
 function Pricing({ plans, state }: { plans: Plan[]; state: PlansState }) {
   const featured = featuredId(plans);
+  const fc = (p: Plan) => (p.id === featured ? "is-featured" : undefined);
   return (
-    <section id="planos" className="scroll-mt-16 border-b border-slate-200 bg-slate-50">
-      <div className="mx-auto max-w-6xl px-5 py-16 md:py-20">
-        <Eyebrow>Planos</Eyebrow>
-        <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight md:text-[34px]">
-          Preços simples, sem letra miúda.
-        </h2>
-        <p className="mt-3 max-w-2xl text-slate-600">
-          Sem fidelidade e sem porcentagem sobre as suas vendas. Troque de plano quando precisar.
-        </p>
+    <section id="planos" className="s-section">
+      <div className="s-container">
+        <div className="s-head" data-reveal>
+          <h2>Preços simples, sem letra miúda.</h2>
+          <p className="s-lead">
+            Sem fidelidade e sem porcentagem sobre as suas vendas. Troque de plano quando precisar.
+          </p>
+        </div>
         {plans.length === 0 ? (
-          <div className="mt-10 flex min-h-[360px] flex-col items-start justify-center rounded-md border border-slate-300 bg-white p-8">
+          <div className="s-plans-state">
             {state.failed ? (
               <>
-                <p className="text-lg font-semibold">Não conseguimos carregar os planos agora.</p>
-                <p className="mt-2 text-slate-600">
+                <strong>Não conseguimos carregar os planos agora.</strong>
+                <p>
                   Verifique a sua conexão e tente de novo, ou fale com suporte@shopconect.com.br.
                 </p>
                 <button
                   type="button"
                   onClick={state.retry}
                   disabled={state.retrying}
-                  className="mt-6 inline-flex h-11 items-center rounded-md bg-[#0b1220] px-5 font-semibold text-white"
+                  className="s-btn s-btn--ink"
                 >
                   {state.retrying ? "Tentando…" : "Tentar de novo"}
                 </button>
               </>
             ) : (
-              <p className="text-slate-600" role="status">
-                Carregando os planos…
-              </p>
+              <p role="status">Carregando os planos…</p>
             )}
           </div>
         ) : (
           <>
             {/* Celular: um cartão por plano, com o comparativo completo em cada um. */}
-            <div className="mt-10 grid gap-5 md:hidden">
+            <div className="s-plan-cards">
               {plans.map((p) => (
                 <article
                   key={p.id}
-                  className={`rounded-md border bg-white p-5 ${p.id === featured ? "border-2 border-[#0b1220]" : "border-slate-300"}`}
+                  className={`s-plan-card ${p.id === featured ? "s-plan-card--featured" : ""}`}
                 >
-                  {p.id === featured && (
-                    <p className="mb-2 inline-flex rounded-full bg-[#0b1220] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#1fcf96]">
-                      Mais completo
-                    </p>
-                  )}
-                  <h3 className="mt-1 text-xl font-bold">{p.name}</h3>
-                  <p className="mt-1 text-2xl font-bold tabular-nums">
+                  <h3>{p.name}</h3>
+                  {p.id === featured && <p className="s-tag">Mais completo</p>}
+                  <p className="s-plan-card__price">
                     {brl(p.price_monthly)}
-                    <span className="text-base font-normal text-slate-600">/mês</span>
+                    <span>/mês</span>
                   </p>
-                  <dl className="mt-4 divide-y divide-slate-200 border-t border-slate-200 text-[15px]">
+                  <dl>
                     {ROWS.slice(1).map((r) => (
-                      <div key={r.label} className="flex items-center justify-between gap-4 py-2.5">
-                        <dt className="text-slate-600">{r.label}</dt>
-                        <dd className="text-right font-medium">
+                      <div key={r.label}>
+                        <dt>{r.label}</dt>
+                        <dd>
                           <Cell v={r.value(p)} />
                         </dd>
                       </div>
@@ -575,44 +630,27 @@ function Pricing({ plans, state }: { plans: Plan[]; state: PlansState }) {
               ))}
             </div>
             {/* Computador: tabela lado a lado. */}
-            <table className="mt-10 hidden w-full border-collapse text-left text-[15px] md:table">
+            <table className="s-table">
               <thead>
                 <tr>
-                  <th scope="col" className="w-2/5 border-b-2 border-[#0b1220] py-4 pr-4">
+                  <th scope="col">
                     <span className="sr-only">Recurso</span>
                   </th>
                   {plans.map((p) => (
-                    <th
-                      key={p.id}
-                      scope="col"
-                      className={`border-b-2 border-[#0b1220] px-5 py-4 align-bottom ${p.id === featured ? "border-x-2 border-t-2 bg-white" : ""}`}
-                    >
-                      {p.id === featured && (
-                        <span className="mb-2 inline-flex rounded-full bg-[#0b1220] px-3 py-1 text-xs font-semibold uppercase tracking-wide text-[#1fcf96]">
-                          Mais completo
-                        </span>
-                      )}
-                      <span className="block text-lg font-bold">{p.name}</span>
-                      {p.description && (
-                        <span className="mt-1 block text-sm font-normal leading-snug text-slate-600">
-                          {p.description}
-                        </span>
-                      )}
+                    <th key={p.id} scope="col" className={fc(p)}>
+                      {p.id === featured && <span className="s-tag">Mais completo</span>}
+                      <span className="s-table__name">{p.name}</span>
+                      {p.description && <span className="s-table__desc">{p.description}</span>}
                     </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {ROWS.map((r) => (
-                  <tr key={r.label} className="border-b border-slate-200">
-                    <th scope="row" className="py-3.5 pr-4 font-normal text-slate-600">
-                      {r.label}
-                    </th>
+                  <tr key={r.label}>
+                    <th scope="row">{r.label}</th>
                     {plans.map((p) => (
-                      <td
-                        key={p.id}
-                        className={`px-5 py-3.5 font-medium tabular-nums ${p.id === featured ? "border-x-2 border-[#0b1220] bg-white" : ""}`}
-                      >
+                      <td key={p.id} className={fc(p)}>
                         <Cell v={r.value(p)} />
                       </td>
                     ))}
@@ -621,10 +659,7 @@ function Pricing({ plans, state }: { plans: Plan[]; state: PlansState }) {
                 <tr>
                   <td />
                   {plans.map((p) => (
-                    <td
-                      key={p.id}
-                      className={`px-5 pb-6 pt-2 ${p.id === featured ? "border-x-2 border-b-2 border-[#0b1220] bg-white" : ""}`}
-                    >
+                    <td key={p.id} className={fc(p)}>
                       <PlanCta plan={p} featured={p.id === featured} />
                     </td>
                   ))}
@@ -643,11 +678,7 @@ function PlanCta({ plan, featured }: { plan: Plan; featured: boolean }) {
     <a
       href="/criar-loja"
       aria-label={`Começar com o plano ${plan.name}`}
-      className={`mt-5 inline-flex h-11 w-full items-center justify-center rounded-md px-4 text-sm font-semibold ${
-        featured
-          ? "bg-[#1fcf96] text-[#0b1220] hover:bg-[#19b884]"
-          : "border border-[#0b1220] text-[#0b1220] hover:bg-slate-100"
-      }`}
+      className={`s-btn s-btn--block ${featured ? "s-btn--primary" : "s-btn--ghost"}`}
     >
       Começar com o {plan.name}
     </a>
@@ -657,33 +688,39 @@ function PlanCta({ plan, featured }: { plan: Plan; featured: boolean }) {
 function Setup({ plans }: { plans: Plan[] }) {
   const fee = plans.find((p) => p.setup_fee > 0)?.setup_fee;
   return (
-    <section id="implantacao" className="scroll-mt-16 border-b border-slate-200">
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 md:grid-cols-12">
-        <div className="md:col-span-5">
-          <Eyebrow>Implantação</Eyebrow>
-          <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight">
-            Implantação assistida
-          </h2>
-          <p className="mt-3 text-[17px] text-slate-600">
+    <section id="implantacao" className="s-section s-section--well">
+      <div className="s-container s-split">
+        <figure className="s-split__media" data-reveal>
+          <div className="s-frame" data-slot="implantacao">
+            <img
+              src="/shopconect/pessoas/celular-no-escritorio.webp"
+              alt="Mão segurando um celular sobre um caderno de anotações, ao lado do notebook"
+              width={1600}
+              height={1068}
+              loading="lazy"
+            />
+          </div>
+        </figure>
+        <div data-reveal>
+          <h2>Implantação assistida</h2>
+          <p className="s-lead s-split__lead">
             Opcional. A equipe monta a loja com você para ela já abrir pronta para vender.
           </p>
+          <dl className="s-facts">
+            <div>
+              <dt>Valor</dt>
+              <dd className="s-facts__price">{fee ? brl(fee) : "Na tabela de planos"}</dd>
+              <dd className="s-facts__note">pagamento único, em até 2x no cartão</dd>
+            </div>
+            <div>
+              <dt>O que inclui</dt>
+              <dd>
+                Configuração da loja, ajuda no cadastro dos produtos e orientação para conectar o
+                domínio.
+              </dd>
+            </div>
+          </dl>
         </div>
-        <dl className="grid gap-x-8 gap-y-5 text-[15px] md:col-span-7 md:grid-cols-2">
-          <div className="border-t border-slate-200 pt-4">
-            <dt className="text-slate-500">Valor</dt>
-            <dd className="mt-1 text-2xl font-bold tabular-nums">
-              {fee ? brl(fee) : "Na tabela de planos"}
-            </dd>
-            <dd className="text-sm text-slate-600">pagamento único, em até 2x no cartão</dd>
-          </div>
-          <div className="border-t border-slate-200 pt-4">
-            <dt className="text-slate-500">O que inclui</dt>
-            <dd className="mt-1 text-slate-700">
-              Configuração da loja, ajuda no cadastro dos produtos e orientação para conectar o
-              domínio.
-            </dd>
-          </div>
-        </dl>
       </div>
     </section>
   );
@@ -724,27 +761,17 @@ function Faq({ plans, trialDays }: { plans: Plan[]; trialDays: number | null }) 
     ...(limits ? [{ q: "Quantos produtos posso cadastrar?", a: `${limits}.` }] : []),
   ];
   return (
-    <section id="duvidas" className="scroll-mt-16 border-b border-slate-200">
-      <div className="mx-auto grid max-w-6xl gap-8 px-5 py-16 md:grid-cols-12 md:py-20">
-        <div className="md:col-span-4">
-          <Eyebrow>Dúvidas</Eyebrow>
-          <h2 className="mt-2 text-[28px] font-bold leading-tight tracking-tight">
-            Perguntas frequentes
-          </h2>
-        </div>
-        <div className="border-t border-slate-200 md:col-span-8">
+    <section id="duvidas" className="s-section">
+      <div className="s-container s-faq">
+        <h2 data-reveal>Perguntas frequentes</h2>
+        <div className="s-faq__list" data-reveal>
           {items.map((i) => (
-            <details key={i.q} className="group border-b border-slate-200">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 py-4 text-[16px] font-semibold">
+            <details key={i.q}>
+              <summary>
                 {i.q}
-                <span
-                  aria-hidden="true"
-                  className="text-xl font-normal text-slate-400 transition-transform group-open:rotate-45"
-                >
-                  +
-                </span>
+                <Plus size={20} aria-hidden="true" />
               </summary>
-              <p className="pb-5 text-[15px] leading-relaxed text-slate-600">{i.a}</p>
+              <p>{i.a}</p>
             </details>
           ))}
         </div>
@@ -755,17 +782,17 @@ function Faq({ plans, trialDays }: { plans: Plan[]; trialDays: number | null }) 
 
 function FinalCta({ trialDays }: { trialDays: number | null }) {
   return (
-    <section className="bg-[#0b1220] text-white">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 border-t border-white/10 px-5 py-14 md:flex-row md:items-center md:justify-between">
-        <h2 className="text-[26px] font-bold leading-tight tracking-tight">
-          Monte sua loja no seu ritmo.
+    <section className="s-night s-close">
+      <div className="s-container s-close__row">
+        <div>
+          <h2>Monte sua loja no seu ritmo.</h2>
           {(trialDays === null || trialDays > 0) && (
-            <span className="mt-1 block text-base font-normal text-slate-300">
-              {trialDays ? `${trialDays} dias grátis` : "Teste grátis"}, sem cartão.
-            </span>
+            <p>{trialDays ? `${trialDays} dias grátis` : "Teste grátis"}, sem cartão.</p>
           )}
-        </h2>
-        <PrimaryButton />
+        </div>
+        <a href="/criar-loja" className="s-btn s-btn--primary">
+          Criar minha loja <ArrowRight size={16} aria-hidden="true" />
+        </a>
       </div>
     </section>
   );
