@@ -5,7 +5,8 @@ export type PartnerInput = {
   name: string;
   email: string;
   code: string;
-  commission_pct: number;
+  /** Comissão especial (%). null = segue a tabela por plano. */
+  commission_pct: number | null;
   active: boolean;
 };
 
@@ -19,7 +20,46 @@ export type PartnerStore = {
   linked_at: string;
   by_link?: boolean;
   created_at?: string;
+  billing_cycle?: "monthly" | "semiannual" | null;
+  current_period_end?: string | null;
+  last_paid_at?: string | null;
+  paid_this_month?: boolean;
+  total_commission_cents?: number;
 };
+
+/** Plano na tabela do programa: quanto o parceiro ganha em cada pagamento. */
+export type PartnerPlan = {
+  id: string;
+  name: string;
+  price_monthly: number;
+  semiannual_discount_pct: number;
+  commission_pct: number;
+  monthly_commission_cents: number;
+  semiannual_commission_cents: number | null;
+};
+
+/** Plano como a Central edita a tabela. */
+export type PlanCommission = {
+  id: string;
+  name: string;
+  price_monthly: number;
+  is_active: boolean;
+  semiannual_discount_pct: number;
+  commission_pct: number;
+};
+
+/** Comissão de um pagamento: % sobre o valor pago, em centavos. */
+export function commissionCents(
+  priceReais: number,
+  pct: number,
+  cycle: "monthly" | "semiannual" = "monthly",
+  discountPct = 0,
+) {
+  const paid = cycle === "semiannual" ? priceReais * 6 * (1 - discountPct / 100) : priceReais;
+  return Math.round((paid * 100 * pct) / 100);
+}
+
+export const pctLabel = (pct: number) => `${String(pct).replace(".", ",")}%`;
 
 export type PartnerSummary = PartnerInput & {
   id: string;
@@ -64,9 +104,19 @@ export const whatsappLink = (phone: string) =>
 export type PartnerDashboard = {
   name: string;
   code: string;
-  commission_pct: number;
+  commission_pct: number | null;
+  plans: PartnerPlan[];
   stores: PartnerStore[];
-  months: { month: string; paid_cents: number; commission_cents: number }[];
+  months: { month: string; payments: number; paid_cents: number; commission_cents: number }[];
+  payments: {
+    store: string;
+    plan: string | null;
+    billing_cycle: string;
+    paid_at: string;
+    paid_cents: number;
+    pct: number;
+    commission_cents: number;
+  }[];
 };
 
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
@@ -78,19 +128,21 @@ export function partnerFromBody(
   const name = typeof b?.["name"] === "string" ? b["name"].trim().slice(0, 120) : "";
   const email = typeof b?.["email"] === "string" ? b["email"].trim().toLowerCase() : "";
   const code = typeof b?.["code"] === "string" ? b["code"].trim().toLowerCase() : "";
-  const pct = Number(b?.["commission_pct"]);
+  const rawPct = b?.["commission_pct"];
+  const pct = rawPct === null || rawPct === undefined || rawPct === "" ? null : Number(rawPct);
   if (name.length < 2) return { error: "Informe o nome do parceiro." };
   if (!EMAIL.test(email)) return { error: "Informe um e-mail válido." };
   if (!REFERRAL_CODE.test(code))
     return {
       error: "Código do link: 3 a 31 letras minúsculas, números ou hífen (ex.: joao-vendas).",
     };
-  if (!Number.isFinite(pct) || pct < 0 || pct > 100) return { error: "Comissão: de 0 a 100 (%)." };
+  if (pct !== null && (!Number.isFinite(pct) || pct < 0 || pct > 100))
+    return { error: "Comissão especial: de 0 a 100 (%), ou deixe vazio para seguir a tabela." };
   return {
     name,
     email,
     code,
-    commission_pct: Math.round(pct * 100) / 100,
+    commission_pct: pct === null ? null : Math.round(pct * 100) / 100,
     active: b?.["active"] !== false,
   };
 }
@@ -113,6 +165,32 @@ export function partnerStoreSituation(
       return { label: "Cancelada", tone: "danger" as const };
     default:
       return { label: "Sem assinatura", tone: "neutral" as const };
+  }
+}
+
+/**
+ * Comissão do mês de cada loja indicada. Só é confirmada quando o pagamento entra; até lá aparece
+ * como aguardando. Semestral pago vale até o fim do período.
+ */
+export function storeCommissionStatus(s: PartnerStore, now = new Date()) {
+  if (s.paid_this_month) return { label: "Comissão do mês confirmada", tone: "good" as const };
+  const periodEnd = s.current_period_end ? new Date(s.current_period_end) : null;
+  if (s.billing_cycle === "semiannual" && s.last_paid_at && periodEnd && periodEnd > now)
+    return {
+      label: `Semestral pago até ${periodEnd.toLocaleDateString("pt-BR")}`,
+      tone: "good" as const,
+    };
+  switch (s.subscription_status) {
+    case "trialing":
+      return { label: "Em teste: sem cobrança ainda", tone: "neutral" as const };
+    case "active":
+      return { label: "Aguardando o pagamento do mês", tone: "warn" as const };
+    case "past_due":
+      return { label: "Pagamento atrasado: sem comissão até pagar", tone: "danger" as const };
+    case "canceled":
+      return { label: "Assinatura cancelada: sem comissão", tone: "danger" as const };
+    default:
+      return { label: "Sem cobrança: não gera comissão", tone: "neutral" as const };
   }
 }
 

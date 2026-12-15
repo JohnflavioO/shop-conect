@@ -53,3 +53,34 @@ describe("pedidos de parceria", () => {
     expect(whatsappLink("85999990000")).toBe("https://wa.me/5585999990000");
   });
 });
+
+describe("comissão por plano", () => {
+  it("calcula a comissão mensal e semestral e a situação do mês", async () => {
+    const { commissionCents, storeCommissionStatus, partnerFromBody } = await import("./partners");
+    expect(commissionCents(59.9, 20)).toBe(1198);
+    expect(commissionCents(100, 30, "semiannual", 25)).toBe(13500);
+    const base = { name: "L", plan: "P", store_status: "active", linked_at: "2027-01-01" };
+    expect(
+      storeCommissionStatus({ ...base, subscription_status: "active", paid_this_month: true }).tone,
+    ).toBe("good");
+    expect(storeCommissionStatus({ ...base, subscription_status: "active" }).label).toBe(
+      "Aguardando o pagamento do mês",
+    );
+    expect(storeCommissionStatus({ ...base, subscription_status: "past_due" }).tone).toBe("danger");
+    expect(
+      storeCommissionStatus(
+        {
+          ...base,
+          subscription_status: "active",
+          billing_cycle: "semiannual",
+          last_paid_at: "2027-01-02",
+          current_period_end: "2027-07-02T12:00:00Z",
+        },
+        new Date("2027-03-01"),
+      ).label,
+    ).toMatch(/Semestral pago até/);
+    expect(
+      partnerFromBody({ name: "Ana", email: "a@b.c", code: "ana", commission_pct: "" }),
+    ).toMatchObject({ commission_pct: null });
+  });
+});

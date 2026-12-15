@@ -12,6 +12,7 @@ import { partnerFromBody } from "@/lib/partners";
  * POST invite { id }     → reenvia o convite de quem ainda não criou a conta.
  * POST save { application_id } → aprova o pedido do "Seja um parceiro" ao cadastrar.
  * POST reject { application_id } → recusa o pedido.
+ * POST plan_commissions { items: [{ plan_id, pct }] } → tabela de comissão por plano.
  */
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
@@ -45,9 +46,10 @@ export const Route = createFileRoute("/api/central/parceiros")({
       GET: async ({ request }) => {
         const ctx = await platformAdmin(request);
         if ("error" in ctx) return ctx.error;
-        const [partners, stores] = await Promise.all([
+        const [partners, stores, plans] = await Promise.all([
           ctx.user.rpc("platform_partners_overview"),
           ctx.admin.from("stores").select("id,name,slug").order("name"),
+          ctx.user.rpc("platform_partner_plans"),
         ]);
         if (partners.error)
           return reply(
@@ -71,6 +73,7 @@ export const Route = createFileRoute("/api/central/parceiros")({
           stores: stores.data ?? [],
           links: links ?? [],
           applications: applications ?? [],
+          plans: plans.error ? null : (plans.data ?? []),
           origin: siteOrigin(request),
         });
       },
@@ -140,6 +143,29 @@ export const Route = createFileRoute("/api/central/parceiros")({
             invited: account.invited,
             account: account.userId !== null,
           });
+        }
+
+        if (action === "plan_commissions") {
+          const items = Array.isArray(body?.["items"]) ? (body["items"] as unknown[]) : [];
+          const clean: { id: string; pct: number }[] = [];
+          for (const it of items.slice(0, 50)) {
+            const r = it as Record<string, unknown> | null;
+            const id = typeof r?.["plan_id"] === "string" ? r["plan_id"] : "";
+            const pct = Number(r?.["pct"]);
+            if (!UUID.test(id)) return reply({ error: "Plano inválido." }, 400);
+            if (!Number.isFinite(pct) || pct < 0 || pct > 100)
+              return reply({ error: "Comissão por plano: de 0 a 100 (%)." }, 400);
+            clean.push({ id, pct: Math.round(pct * 100) / 100 });
+          }
+          for (const c of clean) {
+            const { error } = await ctx.admin
+              .from("plans")
+              .update({ partner_commission_pct: c.pct })
+              .eq("id", c.id);
+            if (error)
+              return reply({ error: "Não foi possível salvar a tabela de comissão." }, 500);
+          }
+          return reply({ ok: true });
         }
 
         if (action === "reject") {

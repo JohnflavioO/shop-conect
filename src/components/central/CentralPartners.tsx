@@ -17,14 +17,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { billingFetch } from "@/lib/billingApi";
+import { CentralPlanCommissions } from "@/components/central/CentralPlanCommissions";
 import {
   cents,
   partnerStoreSituation,
+  pctLabel,
   referralLink,
   suggestCode,
   whatsappLink,
   type PartnerApplication,
   type PartnerInput,
+  type PlanCommission,
   type PartnerSummary,
 } from "@/lib/partners";
 
@@ -33,6 +36,7 @@ type ListResponse = {
   stores: { id: string; name: string; slug: string }[];
   links: { store_id: string; partner_id: string }[];
   applications: PartnerApplication[];
+  plans: PlanCommission[] | null;
   origin: string;
 };
 
@@ -41,7 +45,7 @@ const EMPTY: PartnerInput & { id?: string } = {
   name: "",
   email: "",
   code: "",
-  commission_pct: 10,
+  commission_pct: null,
   active: true,
 };
 type Draft = PartnerInput & { id?: string; application_id?: string };
@@ -230,13 +234,33 @@ export function CentralPartners() {
         )}
       </section>
 
+      {q.data.plans ? (
+        <CentralPlanCommissions
+          plans={q.data.plans}
+          busy={busy !== ""}
+          onSave={async (items) => {
+            const out = await call({ action: "plan_commissions", items }, "plans");
+            if (out) toast.success("Tabela de comissão salva. Vale para os próximos pagamentos.");
+            return Boolean(out);
+          }}
+        />
+      ) : (
+        <p
+          role="alert"
+          className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900"
+        >
+          A comissão por plano ainda não existe no banco: falta aplicar a migration
+          20270115120000_comissao_por_plano.
+        </p>
+      )}
+
       <section className="space-y-3 rounded-xl border bg-card p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <h3 className="text-base font-bold">Parceiros de vendas</h3>
             <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
               Cada parceiro tem um link de indicação. Loja criada pelo link fica ligada a ele, e ele
-              ganha a % de cada mensalidade paga por ela. O parceiro entra em{" "}
+              ganha a comissão do plano a cada pagamento confirmado dela. O parceiro entra em{" "}
               <strong>/parceiro</strong> e vê só as lojas dele e as comissões.
             </p>
           </div>
@@ -291,19 +315,25 @@ export function CentralPartners() {
               )}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="parceiro-pct">Comissão (% de cada mensalidade paga)</Label>
+              <Label htmlFor="parceiro-pct">Comissão especial (%) — opcional</Label>
               <Input
                 id="parceiro-pct"
                 inputMode="decimal"
-                value={String(draft.commission_pct).replace(".", ",")}
-                onChange={(e) =>
-                  setDraft({
-                    ...draft,
-                    commission_pct:
-                      Number(e.target.value.replace(",", ".").replace(/[^0-9.]/g, "")) || 0,
-                  })
+                placeholder="Vazio: segue a tabela por plano"
+                value={
+                  draft.commission_pct === null
+                    ? ""
+                    : String(draft.commission_pct).replace(".", ",")
                 }
+                onChange={(e) => {
+                  const t = e.target.value.replace(",", ".").replace(/[^0-9.]/g, "");
+                  setDraft({ ...draft, commission_pct: t === "" ? null : Number(t) });
+                }}
               />
+              <p className="text-xs text-muted-foreground">
+                Preencha só se este parceiro tiver uma % combinada diferente da tabela, para todos
+                os planos.
+              </p>
             </div>
             <label className="flex items-center gap-2 text-sm sm:col-span-2">
               <input
@@ -349,7 +379,10 @@ export function CentralPartners() {
                         )}
                       </p>
                       <p className="text-xs text-muted-foreground">
-                        {p.email} · comissão {String(p.commission_pct).replace(".", ",")}%
+                        {p.email} ·{" "}
+                        {p.commission_pct === null
+                          ? "comissão pela tabela de planos"
+                          : `comissão especial ${pctLabel(Number(p.commission_pct))}`}
                       </p>
                       <button
                         type="button"
@@ -385,7 +418,8 @@ export function CentralPartners() {
                             name: p.name,
                             email: p.email,
                             code: p.code,
-                            commission_pct: Number(p.commission_pct),
+                            commission_pct:
+                              p.commission_pct === null ? null : Number(p.commission_pct),
                             active: p.active,
                           })
                         }
@@ -426,6 +460,7 @@ export function CentralPartners() {
                               {sit.label}
                             </span>
                             <span className="text-xs text-muted-foreground">
+                              {s.paid_this_month ? "mês pago · " : ""}
                               {s.by_link ? "pelo link" : "ligada na Central"} ·{" "}
                               {new Date(s.linked_at).toLocaleDateString("pt-BR")}
                             </span>
