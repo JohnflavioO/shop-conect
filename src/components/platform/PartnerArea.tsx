@@ -11,7 +11,9 @@ import {
   cents,
   monthLabel,
   partnerStoreSituation,
+  pctLabel,
   referralLink,
+  storeCommissionStatus,
   type PartnerDashboard,
 } from "@/lib/partners";
 
@@ -167,8 +169,10 @@ function Dashboard({ data }: { data: PartnerDashboard }) {
       <div>
         <h1 className="text-2xl font-bold">Olá, {data.name.split(" ")[0]}!</h1>
         <p className="mt-1 text-sm text-slate-600">
-          Você ganha {String(data.commission_pct).replace(".", ",")}% de cada mensalidade paga pelas
-          lojas que indicou.
+          {data.commission_pct === null
+            ? "Você ganha a comissão do plano a cada pagamento das lojas que indicou, enquanto elas seguirem pagando."
+            : `Você tem comissão especial de ${pctLabel(Number(data.commission_pct))} sobre cada pagamento das lojas que indicou, em qualquer plano.`}{" "}
+          A comissão é confirmada quando o pagamento da loja entra.
         </p>
       </div>
 
@@ -201,6 +205,50 @@ function Dashboard({ data }: { data: PartnerDashboard }) {
         <Kpi icon={Wallet} label="Comissão total" value={cents(total)} />
       </div>
 
+      {data.plans.length > 0 && (
+        <section className="rounded-xl border bg-white">
+          <h2 className="border-b px-5 py-3 text-sm font-bold">Quanto você ganha por plano</h2>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[480px] text-sm">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-wider text-slate-500">
+                  <th className="px-5 py-2 font-semibold">Plano</th>
+                  <th className="px-5 py-2 text-right font-semibold">Mensalidade</th>
+                  <th className="px-5 py-2 text-right font-semibold">Comissão</th>
+                  <th className="px-5 py-2 text-right font-semibold">Você ganha por mês</th>
+                  <th className="px-5 py-2 text-right font-semibold">No semestral</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {data.plans.map((p) => (
+                  <tr key={p.id}>
+                    <td className="px-5 py-2 font-medium">{p.name}</td>
+                    <td className="px-5 py-2 text-right tabular-nums">
+                      {cents(Math.round(Number(p.price_monthly) * 100))}
+                    </td>
+                    <td className="px-5 py-2 text-right tabular-nums">
+                      {pctLabel(Number(p.commission_pct))}
+                    </td>
+                    <td className="px-5 py-2 text-right font-semibold tabular-nums text-[#0a7d57]">
+                      {cents(p.monthly_commission_cents)}
+                    </td>
+                    <td className="px-5 py-2 text-right tabular-nums text-slate-600">
+                      {p.semiannual_commission_cents === null
+                        ? "—"
+                        : cents(p.semiannual_commission_cents)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="border-t px-5 py-3 text-xs text-slate-500">
+            Recorrente: a cada mensalidade paga pela loja indicada. No semestral, a comissão vem de
+            uma vez sobre o valor dos 6 meses. Mês sem pagamento não gera comissão.
+          </p>
+        </section>
+      )}
+
       <section className="rounded-xl border bg-white">
         <h2 className="border-b px-5 py-3 text-sm font-bold">Suas lojas</h2>
         {data.stores.length === 0 ? (
@@ -211,6 +259,7 @@ function Dashboard({ data }: { data: PartnerDashboard }) {
           <ul className="divide-y">
             {data.stores.map((s) => {
               const sit = partnerStoreSituation(s);
+              const com = storeCommissionStatus(s);
               return (
                 <li
                   key={`${s.slug}-${s.linked_at}`}
@@ -223,8 +272,14 @@ function Dashboard({ data }: { data: PartnerDashboard }) {
                   >
                     {sit.label}
                   </span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-xs font-semibold ring-1 ${TONE[com.tone]}`}
+                  >
+                    {com.label}
+                  </span>
                   <span className="text-xs text-slate-500">
                     desde {new Date(s.linked_at).toLocaleDateString("pt-BR")}
+                    {s.total_commission_cents ? ` · total ${cents(s.total_commission_cents)}` : ""}
                   </span>
                 </li>
               );
@@ -244,7 +299,8 @@ function Dashboard({ data }: { data: PartnerDashboard }) {
             <thead>
               <tr className="text-left text-xs uppercase tracking-wider text-slate-500">
                 <th className="px-5 py-2 font-semibold">Mês</th>
-                <th className="px-5 py-2 text-right font-semibold">Mensalidades pagas</th>
+                <th className="px-5 py-2 text-right font-semibold">Pagamentos</th>
+                <th className="px-5 py-2 text-right font-semibold">Valor pago pelas lojas</th>
                 <th className="px-5 py-2 text-right font-semibold">Sua comissão</th>
               </tr>
             </thead>
@@ -252,6 +308,7 @@ function Dashboard({ data }: { data: PartnerDashboard }) {
               {data.months.map((m) => (
                 <tr key={m.month}>
                   <td className="px-5 py-2">{monthLabel(m.month)}</td>
+                  <td className="px-5 py-2 text-right tabular-nums">{m.payments}</td>
                   <td className="px-5 py-2 text-right tabular-nums">{cents(m.paid_cents)}</td>
                   <td className="px-5 py-2 text-right font-semibold tabular-nums">
                     {cents(m.commission_cents)}
@@ -265,6 +322,38 @@ function Dashboard({ data }: { data: PartnerDashboard }) {
           O pagamento da comissão é combinado com a Shopconect.
         </p>
       </section>
+
+      {data.payments.length > 0 && (
+        <section className="rounded-xl border bg-white">
+          <h2 className="border-b px-5 py-3 text-sm font-bold">Últimas comissões confirmadas</h2>
+          <ul className="divide-y">
+            {data.payments.map((p) => (
+              <li
+                key={`${p.paid_at}-${p.store}`}
+                className="flex flex-wrap items-center gap-3 px-5 py-3 text-sm"
+              >
+                <span className="w-24 text-xs text-slate-500">
+                  {new Date(p.paid_at).toLocaleDateString("pt-BR")}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-medium">
+                  {p.store}
+                  <span className="font-normal text-slate-500">
+                    {" "}
+                    · {p.plan ?? "plano"}{" "}
+                    {p.billing_cycle === "semiannual" ? "(semestral)" : "(mensal)"}
+                  </span>
+                </span>
+                <span className="text-xs text-slate-500 tabular-nums">
+                  {pctLabel(Number(p.pct))} de {cents(p.paid_cents)}
+                </span>
+                <span className="font-semibold tabular-nums text-[#0a7d57]">
+                  {cents(p.commission_cents)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

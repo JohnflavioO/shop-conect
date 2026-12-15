@@ -1956,7 +1956,8 @@ describe("parceiros de vendas", () => {
     expect(await as(LOJISTA_P, "select * from public.partners")).toEqual([]);
     expect(await as(LOJISTA_P, "select * from public.store_partner_links")).toEqual([]);
     await expect(as("anon", "select * from public.partners")).rejects.toThrow();
-    await expect(as(LOJISTA_P, "select * from public.partner_payments($1)", [partner])).rejects.toThrow();
+    expect(await as(LOJISTA_P, "select * from public.partner_commissions")).toEqual([]);
+    await expect(as("anon", "select * from public.partner_commissions")).rejects.toThrow();
     await expect(as(LOJISTA_P, "select public.platform_partners_overview()")).rejects.toThrow(/restrito/);
     await expect(
       as(PARCEIRO, `insert into public.store_partner_links (store_id, partner_id) values ('${loja}', '${partner}')`),
@@ -2081,5 +2082,82 @@ describe("integrações: importar e exportar produtos por planilha", () => {
     expect((await exportAs(LOJISTA)).find((r) => r.sku === "CAM-01")!.price).toBe(64.9);
     await expect(as("anon", "select public.admin_export_products()")).rejects.toThrow();
     await expect(as("anon", "select public.admin_import_products('[]'::jsonb)")).rejects.toThrow();
+  });
+});
+
+describe("comissão por plano, confirmada a cada pagamento", () => {
+  const PARC = "7a7a7a7a-7a7a-4a7a-8a7a-7a7a7a7a7a7a";
+  const LOJ = "7b7b7b7b-7b7b-4b7b-8b7b-7b7b7b7b7b7b";
+  let plan: string;
+  let partner: string;
+  let loja: string;
+  type Dash = {
+    commission_pct: number | null;
+    plans: { name: string; commission_pct: number; monthly_commission_cents: number; semiannual_commission_cents: number | null }[];
+    stores: { name: string; paid_this_month: boolean; total_commission_cents: number }[];
+    months: { payments: number; commission_cents: number }[];
+    payments: { store: string; plan: string; pct: number; commission_cents: number }[];
+  };
+  const dash = async () => (await as<{ d: Dash }>(PARC, "select public.my_partner_dashboard() as d"))[0]!.d;
+  const pay = (id: string, cents: number, type = "invoice.paid") =>
+    db.exec(`insert into public.billing_event_log (event_id, stage, type, amount_cents) values ('${id}', 'received', '${type}', ${cents});
+      insert into public.billing_event_log (event_id, stage, type, store_id) values ('${id}', 'processed', '${type}', '${loja}');`);
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${PARC}', 'parc-plano@teste.test'), ('${LOJ}', 'loj-plano@teste.test')`);
+    plan = (await one<{ id: string }>(
+      "insert into public.plans (name, price_monthly, trial_days, is_active, partner_commission_pct, semiannual_discount_pct) values ('Plano Comissão', 100, 0, true, 30, 25) returning id",
+    ))!.id;
+    partner = (await one<{ id: string }>(
+      `insert into public.partners (user_id, name, email, code) values ('${PARC}', 'Ana Parceira', 'parc-plano@teste.test', 'ana-plano') returning id`,
+    ))!.id;
+    loja = (await as<{ id: string }>(
+      LOJ,
+      "select public.create_my_store('Loja da Ana', 'loja-da-ana', $1, false, null, 'ana-plano') as id",
+      [plan],
+    ))[0]!.id;
+  });
+
+  it("parceiro vê a tabela de planos com quanto ganha em cada pagamento", async () => {
+    const d = await dash();
+    expect(d.commission_pct).toBeNull();
+    expect(d.plans.find((p) => p.name === "Plano Comissão")).toMatchObject({
+      commission_pct: 30,
+      monthly_commission_cents: 3000,
+      semiannual_commission_cents: 13500,
+    });
+    expect(d.stores[0]).toMatchObject({ name: "Loja da Ana", paid_this_month: false, total_commission_cents: 0 });
+  });
+
+  it("sem pagamento não há comissão; cada mensalidade paga confirma uma, com a % do dia", async () => {
+    expect((await dash()).months).toEqual([]);
+    await pay("cp-1", 10000);
+    await pay("cp-1", 10000).catch(() => undefined);
+    await pay("cp-x", 10000, "charge.paid");
+    let d = await dash();
+    expect(d.stores[0]).toMatchObject({ paid_this_month: true, total_commission_cents: 3000 });
+    expect(d.payments).toEqual([expect.objectContaining({ store: "Loja da Ana", plan: "Plano Comissão", pct: 30, commission_cents: 3000 })]);
+    await db.exec(`update public.plans set partner_commission_pct = 10 where id = '${plan}'`);
+    await pay("cp-2", 10000);
+    d = await dash();
+    expect(d.payments.map((p) => p.commission_cents)).toEqual([1000, 3000]);
+    expect(d.months).toEqual([expect.objectContaining({ payments: 2, commission_cents: 4000 })]);
+  });
+
+  it("comissão especial do parceiro vale no lugar da tabela; falha na comissão não trava a cobrança", async () => {
+    await db.exec(`update public.partners set commission_pct = 50 where id = '${partner}'`);
+    await pay("cp-3", 10000);
+    expect((await dash()).payments[0]!.commission_cents).toBe(5000);
+    // Valor ausente no aviso: a cobrança registra normalmente, só não gera comissão.
+    await db.exec(`insert into public.billing_event_log (event_id, stage, type, store_id) values ('cp-sem-valor', 'processed', 'invoice.paid', '${loja}')`);
+    expect(await one("select count(*)::int as n from public.partner_commissions where event_id = 'cp-sem-valor'")).toEqual({ n: 0 });
+  });
+
+  it("lojista não lê comissões; Central lê a tabela de planos", async () => {
+    expect(await as(LOJ, "select * from public.partner_commissions")).toEqual([]);
+    await expect(as(LOJ, "select public.platform_partner_plans()")).rejects.toThrow(/restrito/);
+    await db.exec(`insert into public.platform_admins (user_id) values ('${OTHER}') on conflict do nothing`);
+    const plans = (await as<{ d: { name: string; commission_pct: number }[] }>(OTHER, "select public.platform_partner_plans() as d"))[0]!.d;
+    expect(plans.find((p) => p.name === "Plano Comissão")!.commission_pct).toBe(10);
   });
 });
