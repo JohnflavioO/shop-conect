@@ -26,6 +26,7 @@ import {
   MessageCircle,
   Megaphone,
   Handshake,
+  BriefcaseBusiness,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -54,6 +55,7 @@ import { CentralBilling } from "@/components/central/CentralBilling";
 import { CentralSupport } from "@/components/central/CentralSupport";
 import { CentralCampaigns } from "@/components/central/CentralCampaigns";
 import { CentralPartners } from "@/components/central/CentralPartners";
+import { CentralPartnerKit } from "@/components/central/CentralPartnerKit";
 import { BewePaymentMigration } from "@/components/central/BewePaymentMigration";
 import { SUBSCRIPTION, usePlans, type SetupFeeStatus, type SubscriptionStatus } from "@/lib/plans";
 
@@ -195,7 +197,15 @@ function Notice({
   );
 }
 
-type Section = "visao" | "lojas" | "planos" | "pagamentos" | "suporte" | "campanhas" | "parceiros";
+type Section =
+  | "visao"
+  | "lojas"
+  | "planos"
+  | "pagamentos"
+  | "suporte"
+  | "campanhas"
+  | "parceiros"
+  | "kit-parceiro";
 const SECTIONS: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: "visao", label: "Visão geral", icon: LayoutDashboard },
   { id: "lojas", label: "Lojas", icon: Store },
@@ -204,6 +214,7 @@ const SECTIONS: { id: Section; label: string; icon: LucideIcon }[] = [
   { id: "suporte", label: "Suporte", icon: MessageCircle },
   { id: "campanhas", label: "Campanhas no painel", icon: Megaphone },
   { id: "parceiros", label: "Parceiros", icon: Handshake },
+  { id: "kit-parceiro", label: "Kit do parceiro", icon: BriefcaseBusiness },
 ];
 const DAY = 86_400_000;
 
@@ -315,6 +326,7 @@ function CentralDashboard() {
           {section === "suporte" && <CentralSupport />}
           {section === "campanhas" && <CentralCampaigns />}
           {section === "parceiros" && <CentralPartners />}
+          {section === "kit-parceiro" && <CentralPartnerKit />}
           {section === "pagamentos" && (
             <>
               <CentralBilling />

@@ -1,7 +1,19 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Copy, Loader2, LogOut, Store, TrendingUp, Wallet } from "lucide-react";
+import {
+  BriefcaseBusiness,
+  Copy,
+  LayoutDashboard,
+  Loader2,
+  LogOut,
+  MousePointerClick,
+  Store,
+  TrendingUp,
+  UserPlus,
+  Wallet,
+} from "lucide-react";
+import { PartnerKit } from "@/components/platform/PartnerKit";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -153,6 +165,83 @@ function Kpi({ icon: Icon, label, value }: { icon: typeof Store; label: string; 
   );
 }
 
+type Funnel = { clicks: number; signups: number; stores: number };
+
+/** Funil do link: cliques → abriram o cadastro → lojas criadas (30 dias e total). */
+function LinkFunnel() {
+  const q = useQuery({
+    queryKey: [...KEY, "funil"],
+    queryFn: async () => {
+      const { data, error } = await getSupabase().rpc("my_partner_funnel");
+      if (error) throw new Error("funil");
+      return data as { last_30_days: Funnel; total: Funnel } | null;
+    },
+  });
+  if (!q.data) return null;
+  const f = q.data.last_30_days;
+  const steps = [
+    {
+      icon: MousePointerClick,
+      label: "Cliques no seu link",
+      value: f.clicks,
+      total: q.data.total.clicks,
+    },
+    { icon: UserPlus, label: "Abriram o cadastro", value: f.signups, total: q.data.total.signups },
+    { icon: Store, label: "Lojas criadas", value: f.stores, total: q.data.total.stores },
+  ];
+  return (
+    <section className="rounded-xl border bg-white p-5">
+      <h2 className="text-sm font-bold">Seu link nos últimos 30 dias</h2>
+      <p className="mt-1 text-xs text-slate-500">
+        Cada pessoa conta uma vez por etapa. Use para ver se a divulgação está trazendo lojistas.
+      </p>
+      <ol className="mt-4 grid gap-3 sm:grid-cols-3">
+        {steps.map((s, i) => (
+          <li key={s.label} className="relative rounded-lg bg-slate-50 p-4">
+            <p className="flex items-center gap-2 text-xs font-semibold text-slate-500">
+              <s.icon className="size-4 text-[#0a7d57]" /> {i + 1}. {s.label}
+            </p>
+            <p className="mt-1 text-2xl font-bold tabular-nums">{s.value}</p>
+            <p className="text-xs text-slate-500">desde o início: {s.total}</p>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function PartnerHome({ data }: { data: PartnerDashboard }) {
+  const [tab, setTab] = useState<"resumo" | "kit">("resumo");
+  const link = referralLink(typeof window === "undefined" ? "" : window.location.origin, data.code);
+  const tabs = [
+    { id: "resumo" as const, label: "Resumo e comissões", icon: LayoutDashboard },
+    { id: "kit" as const, label: "Kit de vendas", icon: BriefcaseBusiness },
+  ];
+  return (
+    <div className="space-y-6">
+      <div
+        role="tablist"
+        aria-label="Área do parceiro"
+        className="flex gap-1 rounded-lg border bg-white p-1"
+      >
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className={`inline-flex flex-1 items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-semibold ${tab === t.id ? "bg-[#0b1220] text-white" : "text-slate-600 hover:bg-slate-100"}`}
+          >
+            <t.icon className="size-4" /> {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === "resumo" ? <Dashboard data={data} /> : <PartnerKit link={link} name={data.name} />}
+    </div>
+  );
+}
+
 function Dashboard({ data }: { data: PartnerDashboard }) {
   const link = referralLink(typeof window === "undefined" ? "" : window.location.origin, data.code);
   const thisMonth = new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 7);
@@ -204,6 +293,8 @@ function Dashboard({ data }: { data: PartnerDashboard }) {
         />
         <Kpi icon={Wallet} label="Comissão total" value={cents(total)} />
       </div>
+
+      <LinkFunnel />
 
       {data.plans.length > 0 && (
         <section className="rounded-xl border bg-white">
@@ -409,7 +500,7 @@ export function PartnerArea() {
     );
   return (
     <Shell onSignOut={() => void signOut()}>
-      <Dashboard data={q.data} />
+      <PartnerHome data={q.data} />
     </Shell>
   );
 }

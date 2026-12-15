@@ -97,7 +97,7 @@ describe("migration base da Bewe", () => {
 
   it("cria os buckets de imagem e as configurações iniciais", async () => {
     const buckets = await db.query<{ id: string }>("select id from storage.buckets order by id");
-    expect(buckets.rows.map((b) => b.id)).toEqual(["homepage-banners", "panel-campaigns", "product-images"]);
+    expect(buckets.rows.map((b) => b.id)).toEqual(["homepage-banners", "panel-campaigns", "partner-kit", "product-images"]);
     const company = await one<{ trade_name: string }>("select trade_name from public.platform_company_profile");
     expect(company?.trade_name).toBe("Bewe Acessórios");
     const loyalty = await one<{ enabled: boolean }>("select enabled from public.loyalty_settings");
@@ -2159,5 +2159,47 @@ describe("comissão por plano, confirmada a cada pagamento", () => {
     await db.exec(`insert into public.platform_admins (user_id) values ('${OTHER}') on conflict do nothing`);
     const plans = (await as<{ d: { name: string; commission_pct: number }[] }>(OTHER, "select public.platform_partner_plans() as d"))[0]!.d;
     expect(plans.find((p) => p.name === "Plano Comissão")!.commission_pct).toBe(10);
+  });
+});
+
+describe("kit do parceiro e funil do link", () => {
+  const PARC = "6a6a6a6a-6a6a-4a6a-8a6a-6a6a6a6a6a6a";
+  const LOJ = "6b6b6b6b-6b6b-4b6b-8b6b-6b6b6b6b6b6b";
+  const V1 = "11111111-1111-4111-8111-111111111111";
+  const V2 = "22222222-2222-4222-8222-222222222222";
+  type Funnel = { clicks: number; signups: number; stores: number };
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${PARC}', 'kit@teste.test'), ('${LOJ}', 'kit-loja@teste.test');
+      insert into public.partners (user_id, name, email, code) values ('${PARC}', 'Kit Parceiro', 'kit@teste.test', 'kit-parceiro');
+      insert into public.partner_kit_items (kind, title, body, published) values ('material', 'Rascunho escondido', '', false);`);
+  });
+
+  it("parceiro ativo vê só o kit publicado; lojista e visitante não veem", async () => {
+    const titles = (await as<{ title: string }>(PARC, "select title from public.partner_kit_items")).map((r) => r.title);
+    expect(titles).toContain("Primeira abordagem");
+    expect(titles).not.toContain("Rascunho escondido");
+    expect(await as(LOJ, "select * from public.partner_kit_items")).toEqual([]);
+    await expect(as("anon", "select * from public.partner_kit_items")).rejects.toThrow();
+    await expect(
+      as(PARC, "insert into public.partner_kit_items (kind, title) values ('pitch', 'Invasão')"),
+    ).rejects.toThrow();
+  });
+
+  it("funil conta cada visitante uma vez por etapa e ignora código errado", async () => {
+    for (const [v, kind] of [[V1, "click"], [V1, "click"], [V2, "click"], [V1, "signup"]] as const)
+      await as("anon", "select public.track_referral(' KIT-PARCEIRO ', $1, $2)", [kind, v]);
+    await as("anon", "select public.track_referral('nao-existe', 'click', $1)", [V1]);
+    await as("anon", "select public.track_referral('kit-parceiro', 'outra', $1)", [V1]);
+    const plan = (await one<{ id: string }>(
+      "insert into public.plans (name, price_monthly, trial_days, is_active) values ('Plano Kit', 10, 0, true) returning id",
+    ))!.id;
+    await as(LOJ, "select public.create_my_store('Loja do Kit', 'loja-do-kit', $1, false, null, 'kit-parceiro')", [plan]);
+    const f = (await as<{ f: { last_30_days: Funnel; total: Funnel } }>(PARC, "select public.my_partner_funnel() as f"))[0]!.f;
+    expect(f.last_30_days).toEqual({ clicks: 2, signups: 1, stores: 1 });
+    expect(f.total).toEqual({ clicks: 2, signups: 1, stores: 1 });
+    expect((await as<{ f: unknown }>(LOJ, "select public.my_partner_funnel() as f"))[0]!.f).toBeNull();
+    await expect(as("anon", "select * from public.partner_referral_events")).rejects.toThrow();
+    await expect(as(LOJ, "select public.platform_partner_funnels()")).rejects.toThrow(/restrito/);
   });
 });

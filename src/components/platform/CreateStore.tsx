@@ -20,7 +20,7 @@ import { slugify, validateSlug } from "@/lib/storeSlug";
 import { storeAddress } from "@/lib/platformHost";
 import { openShopconectPayment } from "@/lib/billingApi";
 import { PasswordField, PasswordMatchHint } from "@/components/auth/PasswordField";
-import { captureReferral, clearReferral, readReferral } from "@/lib/referral";
+import { captureReferral, clearReferral, readReferral, trackReferral } from "@/lib/referral";
 
 /** Loja escolhida antes de confirmar o e-mail: volta preenchida depois da confirmação. */
 const PENDING_KEY = "shopconect:nova-loja";
@@ -94,7 +94,13 @@ export function CreateStore() {
   }, []);
 
   // Link de parceiro (?ref=): guarda para ir junto no cadastro.
-  useEffect(() => captureReferral(), []);
+  // Conta no funil do parceiro: clique (se veio pelo link agora) e abertura do cadastro.
+  useEffect(() => {
+    const clicked = captureReferral();
+    if (clicked) void trackReferral(clicked, "click");
+    const code = readReferral();
+    if (code) void trackReferral(code, "signup");
+  }, []);
 
   // Primeiro plano ativo já vem marcado.
   const firstPlan = activePlans[0]?.id;

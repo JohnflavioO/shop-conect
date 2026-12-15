@@ -46,10 +46,11 @@ export const Route = createFileRoute("/api/central/parceiros")({
       GET: async ({ request }) => {
         const ctx = await platformAdmin(request);
         if ("error" in ctx) return ctx.error;
-        const [partners, stores, plans] = await Promise.all([
+        const [partners, stores, plans, funnels] = await Promise.all([
           ctx.user.rpc("platform_partners_overview"),
           ctx.admin.from("stores").select("id,name,slug").order("name"),
           ctx.user.rpc("platform_partner_plans"),
+          ctx.user.rpc("platform_partner_funnels"),
         ]);
         if (partners.error)
           return reply(
@@ -74,6 +75,7 @@ export const Route = createFileRoute("/api/central/parceiros")({
           links: links ?? [],
           applications: applications ?? [],
           plans: plans.error ? null : (plans.data ?? []),
+          funnels: funnels.error ? {} : (funnels.data ?? {}),
           origin: siteOrigin(request),
         });
       },

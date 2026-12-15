@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const rpc = vi.hoisted(() => ({ data: null as unknown }));
@@ -14,7 +14,50 @@ vi.mock("@/lib/supabase", () => ({
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => undefined } } }),
       signOut: async () => ({}),
     },
-    rpc: async () => ({ data: rpc.data, error: null }),
+    rpc: async (name: string) => ({
+      data:
+        name === "my_partner_funnel"
+          ? {
+              last_30_days: { clicks: 7, signups: 3, stores: 1 },
+              total: { clicks: 9, signups: 4, stores: 2 },
+            }
+          : rpc.data,
+      error: null,
+    }),
+    from: () => {
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        order: () => chain,
+        then: (ok: (v: unknown) => unknown) =>
+          Promise.resolve({
+            data: [
+              {
+                id: "k1",
+                kind: "message",
+                title: "Primeira abordagem",
+                body: "Oi! Sou {parceiro}: {link}",
+                channel: "whatsapp",
+                file_url: null,
+                sort_order: 0,
+                published: true,
+              },
+              {
+                id: "k2",
+                kind: "pitch",
+                title: "Por que a Shopconect",
+                body: "Sem comissão por venda.",
+                channel: null,
+                file_url: null,
+                sort_order: 0,
+                published: true,
+              },
+            ],
+            error: null,
+          }).then(ok),
+      };
+      return chain;
+    },
   }),
 }));
 const { PartnerArea } = await import("./PartnerArea");
@@ -78,6 +121,14 @@ describe("área do parceiro", () => {
     expect(screen.getByText("Quanto você ganha por plano")).toBeTruthy();
     expect(screen.getByText("Aguardando o pagamento do mês")).toBeTruthy();
     expect(screen.getByText("Últimas comissões confirmadas")).toBeTruthy();
+    expect(await screen.findByText("Seu link nos últimos 30 dias")).toBeTruthy();
+    expect(screen.getByText("7")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /Kit de vendas/ }));
+    expect(await screen.findByText(/Oi! Sou João: .*criar-loja\?ref=joao/)).toBeTruthy();
+    expect(screen.getByText("Enviar no WhatsApp").closest("a")?.getAttribute("href")).toMatch(
+      /^https:\/\/wa\.me\/\?text=/,
+    );
+    expect(screen.getByText("Por que a Shopconect")).toBeTruthy();
   });
   it("conta que não é parceiro não vê dados", async () => {
     rpc.data = null;

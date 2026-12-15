@@ -12,16 +12,45 @@ export function normalizeReferral(value: string | null | undefined): string | nu
   return REFERRAL_CODE.test(code) ? code : null;
 }
 
-/** Guarda o ?ref= da URL atual (o último link clicado vale). */
+/** Guarda o ?ref= da URL atual (o último link clicado vale). Devolve o código guardado. */
 export function captureReferral(
   search: string = typeof window === "undefined" ? "" : window.location.search,
-) {
+): string | null {
   const code = normalizeReferral(new URLSearchParams(search).get("ref"));
-  if (!code) return;
+  if (!code) return null;
   try {
     localStorage.setItem(KEY, JSON.stringify({ code, at: Date.now() }));
   } catch {
     /* sem armazenamento: só vale se criar a loja direto pelo link */
+  }
+  return code;
+}
+
+const VISITOR_KEY = "shopconect:visitante";
+
+/** Identificador aleatório deste navegador, só para contar cada visitante uma vez no funil. */
+export function visitorId(): string | null {
+  try {
+    const saved = localStorage.getItem(VISITOR_KEY);
+    if (saved && /^[0-9a-f-]{36}$/.test(saved)) return saved;
+    const id = crypto.randomUUID();
+    localStorage.setItem(VISITOR_KEY, id);
+    return id;
+  } catch {
+    return null;
+  }
+}
+
+/** Registra uma etapa do funil do parceiro. Falha em silêncio: nunca atrapalha o visitante. */
+export async function trackReferral(code: string, kind: "click" | "signup") {
+  const visitor = visitorId();
+  if (!visitor) return;
+  try {
+    const { getSupabase, isSupabaseConfigured } = await import("@/lib/supabase");
+    if (!isSupabaseConfigured()) return;
+    await getSupabase().rpc("track_referral", { p_code: code, p_kind: kind, p_visitor: visitor });
+  } catch {
+    /* funil é só estatística */
   }
 }
 

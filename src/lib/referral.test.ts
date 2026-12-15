@@ -15,3 +15,12 @@ describe("link de indicação", () => {
     expect(normalizeReferral("ab")).toBeNull();
   });
 });
+
+describe("funil do link", () => {
+  it("o visitante tem um identificador fixo neste navegador", async () => {
+    const { visitorId } = await import("./referral");
+    const a = visitorId();
+    expect(a).toMatch(/^[0-9a-f-]{36}$/);
+    expect(visitorId()).toBe(a);
+  });
+});

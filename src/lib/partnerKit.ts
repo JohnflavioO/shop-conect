@@ -1,0 +1,98 @@
+/** Kit do parceiro: tipos, conferência do cadastro na Central e mensagens com o link do parceiro. */
+import { imageInfo } from "@/lib/campaigns";
+
+export type KitKind = "material" | "message" | "pitch";
+export type KitChannel = "whatsapp" | "instagram" | "email";
+
+export type KitItem = {
+  id: string;
+  kind: KitKind;
+  title: string;
+  body: string;
+  channel: KitChannel | null;
+  file_url: string | null;
+  sort_order: number;
+  published: boolean;
+};
+
+export type KitInput = Omit<KitItem, "id">;
+
+export const KIT_KINDS: { kind: KitKind; label: string; hint: string }[] = [
+  {
+    kind: "message",
+    label: "Mensagens prontas",
+    hint: "Use {link} e {parceiro}: cada parceiro vê com os dados dele.",
+  },
+  {
+    kind: "material",
+    label: "Materiais",
+    hint: "Artes, apresentação em PDF ou link (Canva, Drive).",
+  },
+  { kind: "pitch", label: "Roteiro de venda", hint: "Argumentos e respostas para dúvidas comuns." },
+];
+
+export const CHANNEL_LABEL: Record<KitChannel, string> = {
+  whatsapp: "WhatsApp",
+  instagram: "Instagram",
+  email: "E-mail",
+};
+
+/** Arquivo do kit: até 3 MB, imagem (JPG, PNG, WebP) ou PDF, conferido pelos bytes. */
+export const KIT_FILE_MAX = 3 * 1024 * 1024;
+
+export function kitFileType(
+  bytes: Uint8Array,
+): "image/jpeg" | "image/png" | "image/webp" | "application/pdf" | null {
+  if (bytes.length > 5 && String.fromCharCode(...bytes.slice(0, 5)) === "%PDF-")
+    return "application/pdf";
+  return imageInfo(bytes)?.type ?? null;
+}
+
+/** Troca {link} e {parceiro} pelos dados do parceiro. */
+export function fillKitText(text: string, data: { link: string; parceiro: string }) {
+  return text.replace(/\{link\}/gi, data.link).replace(/\{parceiro\}/gi, data.parceiro);
+}
+
+/** Abre o WhatsApp com a mensagem pronta (o parceiro escolhe o contato). */
+export const whatsappShare = (text: string) => `https://wa.me/?text=${encodeURIComponent(text)}`;
+
+/** Confere e limpa o item vindo da Central. */
+export function kitItemFromBody(b: Record<string, unknown> | null): KitInput | { error: string } {
+  const kind = b?.["kind"];
+  if (kind !== "material" && kind !== "message" && kind !== "pitch")
+    return { error: "Tipo inválido." };
+  const title = typeof b?.["title"] === "string" ? b["title"].trim() : "";
+  const body = typeof b?.["body"] === "string" ? b["body"].replace(/\r\n/g, "\n").trim() : "";
+  const fileRaw = typeof b?.["file_url"] === "string" ? b["file_url"].trim() : "";
+  const channelRaw = b?.["channel"];
+  const order = Number(b?.["sort_order"] ?? 0);
+  if (title.length < 2 || title.length > 120) return { error: "Título: de 2 a 120 letras." };
+  if (body.length > 4000) return { error: "Texto: até 4.000 letras." };
+  if (kind === "message" && !/\{link\}/i.test(body))
+    return { error: "A mensagem precisa ter {link}, para levar o link de indicação do parceiro." };
+  if (kind === "pitch" && body.length < 10) return { error: "Escreva o texto do roteiro." };
+  if (kind === "material" && !fileRaw)
+    return { error: "Envie o arquivo ou informe o link do material." };
+  if (fileRaw && (!/^https:\/\//i.test(fileRaw) || fileRaw.length > 2048))
+    return { error: "O link do material precisa começar com https://." };
+  const channel =
+    kind === "message" &&
+    (channelRaw === "whatsapp" || channelRaw === "instagram" || channelRaw === "email")
+      ? channelRaw
+      : kind === "message"
+        ? "whatsapp"
+        : null;
+  return {
+    kind,
+    title,
+    body,
+    channel,
+    file_url: kind === "material" ? fileRaw : null,
+    sort_order: Number.isFinite(order) ? Math.max(0, Math.min(9999, Math.round(order))) : 0,
+    published: b?.["published"] === true,
+  };
+}
+
+/** O arquivo é PDF (pelo endereço)? */
+export const isPdf = (url: string) => /\.pdf($|\?)/i.test(url);
+export const isImage = (url: string) => /\.(png|jpe?g|webp)($|\?)/i.test(url);
