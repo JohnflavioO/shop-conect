@@ -84,6 +84,21 @@ export function PlatformFooter() {
         ))}
       </div>
       <div className="border-t border-white/10">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-5 py-6">
+          <p className="text-xs uppercase tracking-wide text-slate-500">Empresas associadas</p>
+          <a href="https://studioondesign.com.br" target="_blank" rel="noreferrer" className="text-sm font-semibold text-slate-300 hover:text-white">
+            Studio On Design
+          </a>
+          <img
+            src="/parceiros/onconnect-logo.png"
+            alt="On Connect"
+            width={1388}
+            height={331}
+            className="h-5 w-auto opacity-80"
+          />
+        </div>
+      </div>
+      <div className="border-t border-white/10">
         <p className="mx-auto max-w-6xl px-5 py-5 text-xs text-slate-400">
           {[
             COMPANY.legalName,
