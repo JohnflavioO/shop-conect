@@ -37,6 +37,7 @@ type ListResponse = {
   links: { store_id: string; partner_id: string }[];
   applications: PartnerApplication[];
   plans: PlanCommission[] | null;
+  funnels?: Record<string, { clicks: number; signups: number; stores: number }>;
   origin: string;
 };
 
@@ -446,6 +447,13 @@ export function CentralPartners() {
                       <dd className="font-semibold">{cents(p.total_commission_cents)}</dd>
                     </div>
                   </dl>
+                  {q.data.funnels?.[p.id] && (
+                    <p className="mt-2 text-xs text-muted-foreground">
+                      Link nos últimos 30 dias: {q.data.funnels[p.id]!.clicks} cliques ·{" "}
+                      {q.data.funnels[p.id]!.signups} abriram o cadastro ·{" "}
+                      {q.data.funnels[p.id]!.stores} lojas criadas
+                    </p>
+                  )}
                   {p.stores.length > 0 && (
                     <ul className="mt-3 divide-y rounded-md border text-sm">
                       {p.stores.map((s) => {

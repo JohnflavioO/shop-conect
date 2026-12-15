@@ -56,6 +56,7 @@ import { Route as ApiAdminSuporteChatRouteImport } from './routes/api/admin/supo
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin/users'
 import { Route as ApiCentralCampanhasRouteImport } from './routes/api/central/campanhas'
 import { Route as ApiCentralCobrancaRouteImport } from './routes/api/central/cobranca'
+import { Route as ApiCentralKitParceiroRouteImport } from './routes/api/central/kit-parceiro'
 import { Route as ApiCentralPagamentoBeweRouteImport } from './routes/api/central/pagamento-bewe'
 import { Route as ApiCentralParceirosRouteImport } from './routes/api/central/parceiros'
 import { Route as ApiCentralSuporteRouteImport } from './routes/api/central/suporte'
@@ -309,6 +310,11 @@ const ApiCentralCobrancaRoute = ApiCentralCobrancaRouteImport.update({
   path: '/api/central/cobranca',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCentralKitParceiroRoute = ApiCentralKitParceiroRouteImport.update({
+  id: '/api/central/kit-parceiro',
+  path: '/api/central/kit-parceiro',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCentralPagamentoBeweRoute = ApiCentralPagamentoBeweRouteImport.update({
   id: '/api/central/pagamento-bewe',
   path: '/api/central/pagamento-bewe',
@@ -452,6 +458,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/users': typeof ApiAdminUsersRoute
   '/api/central/campanhas': typeof ApiCentralCampanhasRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
+  '/api/central/kit-parceiro': typeof ApiCentralKitParceiroRoute
   '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
   '/api/central/parceiros': typeof ApiCentralParceirosRoute
   '/api/central/suporte': typeof ApiCentralSuporteRoute
@@ -516,6 +523,7 @@ export interface FileRoutesByTo {
   '/api/admin/users': typeof ApiAdminUsersRoute
   '/api/central/campanhas': typeof ApiCentralCampanhasRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
+  '/api/central/kit-parceiro': typeof ApiCentralKitParceiroRoute
   '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
   '/api/central/parceiros': typeof ApiCentralParceirosRoute
   '/api/central/suporte': typeof ApiCentralSuporteRoute
@@ -583,6 +591,7 @@ export interface FileRoutesById {
   '/api/admin/users': typeof ApiAdminUsersRoute
   '/api/central/campanhas': typeof ApiCentralCampanhasRoute
   '/api/central/cobranca': typeof ApiCentralCobrancaRoute
+  '/api/central/kit-parceiro': typeof ApiCentralKitParceiroRoute
   '/api/central/pagamento-bewe': typeof ApiCentralPagamentoBeweRoute
   '/api/central/parceiros': typeof ApiCentralParceirosRoute
   '/api/central/suporte': typeof ApiCentralSuporteRoute
@@ -651,6 +660,7 @@ export interface FileRouteTypes {
     | '/api/admin/users'
     | '/api/central/campanhas'
     | '/api/central/cobranca'
+    | '/api/central/kit-parceiro'
     | '/api/central/pagamento-bewe'
     | '/api/central/parceiros'
     | '/api/central/suporte'
@@ -715,6 +725,7 @@ export interface FileRouteTypes {
     | '/api/admin/users'
     | '/api/central/campanhas'
     | '/api/central/cobranca'
+    | '/api/central/kit-parceiro'
     | '/api/central/pagamento-bewe'
     | '/api/central/parceiros'
     | '/api/central/suporte'
@@ -781,6 +792,7 @@ export interface FileRouteTypes {
     | '/api/admin/users'
     | '/api/central/campanhas'
     | '/api/central/cobranca'
+    | '/api/central/kit-parceiro'
     | '/api/central/pagamento-bewe'
     | '/api/central/parceiros'
     | '/api/central/suporte'
@@ -840,6 +852,7 @@ export interface RootRouteChildren {
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
   ApiCentralCampanhasRoute: typeof ApiCentralCampanhasRoute
   ApiCentralCobrancaRoute: typeof ApiCentralCobrancaRoute
+  ApiCentralKitParceiroRoute: typeof ApiCentralKitParceiroRoute
   ApiCentralPagamentoBeweRoute: typeof ApiCentralPagamentoBeweRoute
   ApiCentralParceirosRoute: typeof ApiCentralParceirosRoute
   ApiCentralSuporteRoute: typeof ApiCentralSuporteRoute
@@ -1186,6 +1199,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCentralCobrancaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/central/kit-parceiro': {
+      id: '/api/central/kit-parceiro'
+      path: '/api/central/kit-parceiro'
+      fullPath: '/api/central/kit-parceiro'
+      preLoaderRoute: typeof ApiCentralKitParceiroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/central/pagamento-bewe': {
       id: '/api/central/pagamento-bewe'
       path: '/api/central/pagamento-bewe'
@@ -1409,6 +1429,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminUsersRoute: ApiAdminUsersRoute,
   ApiCentralCampanhasRoute: ApiCentralCampanhasRoute,
   ApiCentralCobrancaRoute: ApiCentralCobrancaRoute,
+  ApiCentralKitParceiroRoute: ApiCentralKitParceiroRoute,
   ApiCentralPagamentoBeweRoute: ApiCentralPagamentoBeweRoute,
   ApiCentralParceirosRoute: ApiCentralParceirosRoute,
   ApiCentralSuporteRoute: ApiCentralSuporteRoute,
