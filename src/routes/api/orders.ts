@@ -325,6 +325,10 @@ export const Route = createFileRoute("/api/orders")({
             total: updatedTotal,
             provider_checkout_url: null,
             payment_link_created_at: null,
+            // Na mesma gravação do frete: o banco recusa pedido de retirada sem o nome de quem retira.
+            pickup_contact_name: isPickup ? pickupAuthorization.name : null,
+            pickup_contact_cpf: isPickup ? pickupAuthorization.cpf || null : null,
+            pickup_vehicle_plate: isPickup ? pickupAuthorization.plate || null : null,
           })
           .eq("id", order.id)
           .eq("user_id", auth.user.id)
@@ -431,9 +435,6 @@ export const Route = createFileRoute("/api/orders")({
             shipping_district: address.district,
             shipping_city: address.city,
             shipping_state: address.state,
-            pickup_contact_name: isPickup ? pickupAuthorization.name : null,
-            pickup_contact_cpf: isPickup ? pickupAuthorization.cpf || null : null,
-            pickup_vehicle_plate: isPickup ? pickupAuthorization.plate || null : null,
           })
           .eq("id", order.id)
           .eq("user_id", auth.user.id);
