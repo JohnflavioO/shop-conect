@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { BannerLink } from "@/components/shop/homeParts";
 import { ProductCard } from "@/components/shop/ProductCard";
+import { PromoCarousel } from "@/components/shop/PromoCarousel";
 import type { HomeData } from "./homeData";
 
 /** Template Minimalista: banner editorial com margens, categorias em texto, fotos grandes. */
@@ -116,31 +117,40 @@ export function HomeMinimal(d: HomeData) {
           Estamos preparando a vitrine. Volte em breve.
         </p>
       ) : (
-        d.shelves.map((s, index) => (
-          <section
-            key={s.title}
-            aria-labelledby={`n-shelf-${index}`}
-            className="mx-auto max-w-6xl px-4 py-14 sm:px-8 sm:py-20"
-          >
-            <h2 id={`n-shelf-${index}`} className={`${caps} text-center text-graphite`}>
-              {s.title}
-            </h2>
-            <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-8">
-              {s.items.slice(0, s.items.length >= 6 ? 6 : 3).map((product) => (
-                <ProductCard key={product.slug} product={product} />
-              ))}
-            </div>
-            <div className="mt-10 text-center">
-              <Link
-                to="/catalogo"
-                {...(s.category ? { search: { categoria: s.category } } : {})}
-                className={`${caps} inline-block border-b border-graphite pb-1 text-graphite`}
-              >
-                Ver todos
-              </Link>
-            </div>
-          </section>
-        ))
+        d.shelves.map((s, index) =>
+          s.promo ? (
+            <PromoCarousel
+              key="promo"
+              title={s.title}
+              items={s.items}
+              headingId={`n-shelf-${index}`}
+            />
+          ) : (
+            <section
+              key={s.title}
+              aria-labelledby={`n-shelf-${index}`}
+              className="mx-auto max-w-6xl px-4 py-14 sm:px-8 sm:py-20"
+            >
+              <h2 id={`n-shelf-${index}`} className={`${caps} text-center text-graphite`}>
+                {s.title}
+              </h2>
+              <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-3 sm:gap-x-8">
+                {s.items.slice(0, s.items.length >= 6 ? 6 : 3).map((product) => (
+                  <ProductCard key={product.slug} product={product} />
+                ))}
+              </div>
+              <div className="mt-10 text-center">
+                <Link
+                  to="/catalogo"
+                  {...(s.category ? { search: { categoria: s.category } } : {})}
+                  className={`${caps} inline-block border-b border-graphite pb-1 text-graphite`}
+                >
+                  Ver todos
+                </Link>
+              </div>
+            </section>
+          ),
+        )
       )}
 
       {d.miniBanner && (

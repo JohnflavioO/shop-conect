@@ -338,6 +338,7 @@
   --color-emerald-700: #6ee7b7;
   --color-emerald-800: #a7f3d0;
   --color-emerald-900: #d1fae5;
+  --color-emerald-950: #ecfdf5;
   --color-sky-50: #16303d;
   --color-sky-100: #1c3d4d;
   --color-sky-200: #22495c;
@@ -350,6 +351,7 @@
   --color-blue-700: #93c5fd;
   --color-blue-800: #bfdbfe;
   --color-blue-900: #dbeafe;
+  --color-blue-950: #eff6ff;
   /* .platform-ui fixa --color-*: repetidos aqui para o modo escuro valer por cima dele. */
   --color-background: var(--background);
   --color-foreground: var(--foreground);

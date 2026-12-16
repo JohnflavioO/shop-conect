@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowRight, Package } from "lucide-react";
 import { BannerLink } from "@/components/shop/homeParts";
 import { ProductCard } from "@/components/shop/ProductCard";
+import { PromoCarousel } from "@/components/shop/PromoCarousel";
 import type { HomeData } from "./homeData";
 
 /** Template Moderno: banner em caixa arredondada, categorias em pílulas, vitrines largas. */
@@ -10,36 +11,39 @@ export function HomeModern(d: HomeData) {
   const blocks = categories.filter((c) => coverOf(c)).slice(0, 2);
   const [first, ...rest] = d.shelves;
 
-  const shelf = (s: HomeData["shelves"][number], index: number) => (
-    <section
-      key={s.title}
-      aria-labelledby={`m-shelf-${index}`}
-      className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10"
-    >
-      <div className="flex items-center justify-between gap-4">
-        <h2
-          id={`m-shelf-${index}`}
-          className="text-2xl font-bold tracking-tight text-graphite sm:text-3xl"
-        >
-          {s.title}
-        </h2>
-        <Link
-          to="/catalogo"
-          {...(s.category ? { search: { categoria: s.category } } : {})}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-graphite/15 px-4 py-2 text-sm font-semibold text-graphite transition hover:border-brand hover:text-brand"
-        >
-          Ver todos <ArrowRight className="size-4" />
-        </Link>
-      </div>
-      <div className="-mx-4 mt-6 flex snap-x gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0">
-        {s.items.slice(0, 3).map((product) => (
-          <div key={product.slug} className="w-[72%] shrink-0 snap-start sm:w-auto">
-            <ProductCard product={product} />
-          </div>
-        ))}
-      </div>
-    </section>
-  );
+  const shelf = (s: HomeData["shelves"][number], index: number) =>
+    s.promo ? (
+      <PromoCarousel key="promo" title={s.title} items={s.items} headingId={`m-shelf-${index}`} />
+    ) : (
+      <section
+        key={s.title}
+        aria-labelledby={`m-shelf-${index}`}
+        className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10"
+      >
+        <div className="flex items-center justify-between gap-4">
+          <h2
+            id={`m-shelf-${index}`}
+            className="text-2xl font-bold tracking-tight text-graphite sm:text-3xl"
+          >
+            {s.title}
+          </h2>
+          <Link
+            to="/catalogo"
+            {...(s.category ? { search: { categoria: s.category } } : {})}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-graphite/15 px-4 py-2 text-sm font-semibold text-graphite transition hover:border-brand hover:text-brand"
+          >
+            Ver todos <ArrowRight className="size-4" />
+          </Link>
+        </div>
+        <div className="-mx-4 mt-6 flex snap-x gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-6 sm:overflow-visible sm:px-0">
+          {s.items.slice(0, 3).map((product) => (
+            <div key={product.slug} className="w-[72%] shrink-0 snap-start sm:w-auto">
+              <ProductCard product={product} />
+            </div>
+          ))}
+        </div>
+      </section>
+    );
 
   return (
     <>
