@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { categoriesOf, filterCatalog, type CatalogProduct } from "./catalog";
 import { withPromotions } from "./supabaseCatalog";
+import { promotionMenuLabelOf } from "./promotionMenuLabel";
 
 const product = (over: Partial<CatalogProduct>): CatalogProduct => ({
   slug: "p-1",
@@ -47,5 +48,13 @@ describe("catalog filters", () => {
     expect(list[0]).toMatchObject({ customerPrice: 99.9, originalPrice: 129.9 });
     expect(list[1]?.originalPrice).toBeUndefined();
     expect(filterCatalog(list, { promocao: true }).map((p) => p.slug)).toEqual(["p-1"]);
+  });
+});
+
+describe("promotion menu name", () => {
+  it("uses the saved name or falls back to the default", () => {
+    expect(promotionMenuLabelOf({ label: "  Ofertas " })).toBe("Ofertas");
+    expect(promotionMenuLabelOf({ label: "" })).toBe("Promoção");
+    expect(promotionMenuLabelOf(null)).toBe("Promoção");
   });
 });

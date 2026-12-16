@@ -419,6 +419,29 @@ describe("migration base da Bewe", () => {
       await as("anon", "select setting_key from public.platform_settings"),
     ).toEqual([{ setting_key: "manual_stock_confirmation" }]);
   });
+
+  it("nome do menu de promoções: lojista grava, visitante lê, vazio ou longo é recusado", async () => {
+    const store = "00000000-0000-4000-8000-000000000001";
+    await as(
+      ADMIN,
+      `insert into public.platform_settings (store_id, setting_key, setting_value)
+       values ($1, 'promotion_menu_label', '{"label": "Ofertas"}')`,
+      [store],
+    );
+    expect(
+      await as(
+        "anon",
+        "select setting_value from public.platform_settings where setting_key = 'promotion_menu_label'",
+      ),
+    ).toEqual([{ setting_value: { label: "Ofertas" } }]);
+    for (const bad of ['{"label": "  "}', `{"label": "${"x".repeat(31)}"}`, '{"label": 1}'])
+      await expect(
+        db.query(
+          "update public.platform_settings set setting_value = $1::jsonb where setting_key = 'promotion_menu_label'",
+          [bad],
+        ),
+      ).rejects.toThrow(/promotion_menu_label/);
+  });
 });
 
 describe("base de lojas (fase 1.1)", () => {

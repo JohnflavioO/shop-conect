@@ -16,6 +16,7 @@ import {
   Layers3,
 } from "lucide-react";
 import { getSupabase } from "@/lib/supabase";
+import { PromotionMenuLabelCard } from "./PromotionMenuLabelCard";
 
 type MarketingKind = "promocoes" | "cupons";
 type Promotion = {
@@ -423,6 +424,8 @@ export function AdminMarketingSection({ kind }: { kind: MarketingKind }) {
           </div>
         </div>
       </section>
+
+      {!isCoupon && <PromotionMenuLabelCard />}
 
       {notice && (
         <div

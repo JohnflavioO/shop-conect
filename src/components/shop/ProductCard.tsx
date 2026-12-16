@@ -64,7 +64,7 @@ function DiscountBadge({ p }: { p: CatalogProduct }) {
   return (
     <span
       aria-label={`${pct}% de desconto`}
-      className="absolute right-2 top-2 z-10 rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white shadow-sm sm:right-3 sm:top-3"
+      className="absolute right-2 top-2 z-10 rounded-full bg-red-600 px-3 py-1.5 text-sm font-extrabold text-white shadow-md sm:right-3 sm:top-3 sm:px-3.5 sm:text-base"
     >
       -{pct}%
     </span>
