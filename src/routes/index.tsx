@@ -17,6 +17,13 @@ import { HomeMinimal } from "@/components/shop/templates/HomeMinimal";
 import { catalogService } from "@/services";
 import { categoriesOf } from "@/services/catalog";
 import { useCategoryOrder } from "@/lib/useCategoryOrder";
+import { PromoCarousel } from "@/components/shop/PromoCarousel";
+import type { HomeData } from "@/components/shop/templates/homeData";
+import { homeShelfOrderService, orderShelves, PROMO_SHELF } from "@/services/homeShelfOrder";
+import {
+  DEFAULT_PROMOTION_MENU_LABEL,
+  promotionMenuLabelService,
+} from "@/services/promotionMenuLabel";
 import { BannerLink, type HeroSlide } from "@/components/shop/homeParts";
 import { storeNameFrom, useStoreIdentity } from "@/services/storeIdentity";
 
@@ -121,18 +128,41 @@ function Index() {
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: catalogService.list });
   const products = catalog.data?.products ?? [];
   const categories = categoriesOf(products, useCategoryOrder());
-  /** Uma vitrine por categoria (como nas óticas); sem categorias, mostra os destaques. */
-  const shelves = (
+  const promoLabel = useQuery({
+    queryKey: ["promotion-menu-label"],
+    queryFn: promotionMenuLabelService.get,
+    retry: false,
+  }).data;
+  const shelfOrder = useQuery({
+    queryKey: ["home-shelf-order"],
+    queryFn: homeShelfOrderService.get,
+    retry: false,
+  }).data;
+  /**
+   * Vitrines: as promoções (carrossel de até 8) e uma por categoria (como nas óticas), na ordem
+   * escolhida em Aparência; sem ordem salva, promoções primeiro. Sem categorias, os destaques.
+   */
+  const promoItems = products.filter((p) => p.originalPrice != null).slice(0, 8);
+  const shelves: HomeData["shelves"] = (
     categories.length > 0
-      ? categories.map((category) => ({
-          title: category,
-          category,
-          items: products.filter((p) => p.category === category).slice(0, 6),
-        }))
+      ? orderShelves([PROMO_SHELF, ...categories], shelfOrder ?? []).map((key) =>
+          key === PROMO_SHELF
+            ? {
+                title: promoLabel ?? DEFAULT_PROMOTION_MENU_LABEL,
+                category: null,
+                promo: true,
+                items: promoItems,
+              }
+            : {
+                title: key,
+                category: key,
+                items: products.filter((p) => p.category === key).slice(0, 6),
+              },
+        )
       : [{ title: "Produtos em destaque", category: null, items: products.slice(0, 8) }]
   )
     .filter((shelf) => shelf.items.length > 0)
-    .slice(0, 6);
+    .slice(0, 7);
   const coverOf = (category: string) =>
     products.find((p) => p.category === category && p.images[0])?.images[0];
 
@@ -333,36 +363,45 @@ function Index() {
           </div>
         </section>
       ) : shelves.length > 0 ? (
-        shelves.map((shelf, index) => (
-          <section
-            key={shelf.title}
-            aria-labelledby={`shelf-${index}`}
-            className={index % 2 === 0 ? "bg-secondary" : "bg-white"}
-          >
-            <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12">
-              <div className="flex items-end justify-between gap-4">
-                <h2
-                  id={`shelf-${index}`}
-                  className="border-b-2 border-brand pb-1.5 text-xl font-medium tracking-tight text-graphite sm:text-2xl"
-                >
-                  {shelf.title}
-                </h2>
-                <Link
-                  to="/catalogo"
-                  {...(shelf.category ? { search: { categoria: shelf.category } } : {})}
-                  className="inline-flex items-center gap-1.5 text-sm font-semibold text-graphite hover:text-brand"
-                >
-                  Ver todos <ArrowRight className="size-4" />
-                </Link>
+        shelves.map((shelf, index) =>
+          shelf.promo ? (
+            <PromoCarousel
+              key="promo"
+              title={shelf.title}
+              items={shelf.items}
+              headingId={`shelf-${index}`}
+            />
+          ) : (
+            <section
+              key={shelf.title}
+              aria-labelledby={`shelf-${index}`}
+              className={index % 2 === 0 ? "bg-secondary" : "bg-white"}
+            >
+              <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12">
+                <div className="flex items-end justify-between gap-4">
+                  <h2
+                    id={`shelf-${index}`}
+                    className="border-b-2 border-brand pb-1.5 text-xl font-medium tracking-tight text-graphite sm:text-2xl"
+                  >
+                    {shelf.title}
+                  </h2>
+                  <Link
+                    to="/catalogo"
+                    {...(shelf.category ? { search: { categoria: shelf.category } } : {})}
+                    className="inline-flex items-center gap-1.5 text-sm font-semibold text-graphite hover:text-brand"
+                  >
+                    Ver todos <ArrowRight className="size-4" />
+                  </Link>
+                </div>
+                <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-7 sm:gap-5 lg:grid-cols-4 xl:gap-6">
+                  {shelf.items.slice(0, 4).map((product) => (
+                    <ProductCard key={product.slug} product={product} />
+                  ))}
+                </div>
               </div>
-              <div className="mt-5 grid grid-cols-2 gap-3 sm:mt-7 sm:gap-5 lg:grid-cols-4 xl:gap-6">
-                {shelf.items.slice(0, 4).map((product) => (
-                  <ProductCard key={product.slug} product={product} />
-                ))}
-              </div>
-            </div>
-          </section>
-        ))
+            </section>
+          ),
+        )
       ) : (
         <section className="mx-auto max-w-7xl px-4 py-10">
           <div className="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-10 text-center">

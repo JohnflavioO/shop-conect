@@ -442,6 +442,27 @@ describe("migration base da Bewe", () => {
         ),
       ).rejects.toThrow(/promotion_menu_label/);
   });
+
+  it("ordem da vitrine: lojista grava, visitante lê, formato inválido é recusado", async () => {
+    const store = "00000000-0000-4000-8000-000000000001";
+    await as(
+      ADMIN,
+      `insert into public.platform_settings (store_id, setting_key, setting_value)
+       values ($1, 'home_shelf_order', '{"order": ["__promocao__", "Óculos"]}')`,
+      [store],
+    );
+    expect(
+      await as(
+        "anon",
+        "select setting_value from public.platform_settings where setting_key = 'home_shelf_order'",
+      ),
+    ).toEqual([{ setting_value: { order: ["__promocao__", "Óculos"] } }]);
+    await expect(
+      db.query(
+        `update public.platform_settings set setting_value = '{"order": "x"}' where setting_key = 'home_shelf_order'`,
+      ),
+    ).rejects.toThrow(/home_shelf_order/);
+  });
 });
 
 describe("base de lojas (fase 1.1)", () => {
