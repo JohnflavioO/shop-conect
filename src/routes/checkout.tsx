@@ -917,12 +917,10 @@ function Checkout() {
                   </section>
                 )}
                 <section className="rounded-2xl border border-emerald-200 bg-gradient-to-r from-emerald-50 to-white p-5 shadow-sm sm:p-6">
-                  <h2 className="font-display font-semibold">
-                    Pagamento protegido pela InfinitePay
-                  </h2>
+                  <h2 className="font-display font-semibold">Pagamento protegido</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
-                    Você concluirá o pagamento no ambiente oficial da InfinitePay, com Pix ou
-                    cartão. Os dados do pedido ficam registrados na loja.
+                    Você concluirá o pagamento no ambiente seguro do meio de pagamento da loja. Os
+                    dados do pedido ficam registrados na loja.
                   </p>
                 </section>
                 <div className="sticky bottom-0 z-20 -mx-4 flex flex-col gap-3 border-t border-slate-200 bg-white/95 px-4 py-4 shadow-[0_-8px_24px_rgba(15,23,42,0.08)] backdrop-blur sm:static sm:mx-0 sm:flex-row sm:items-center sm:justify-between sm:rounded-2xl sm:border sm:px-5">

@@ -333,7 +333,7 @@ function CustomerAccount() {
                                     onClick={() => {
                                       if (
                                         window.confirm(
-                                          "Cancelar e remover este pedido da sua lista? O link externo da InfinitePay pode continuar acessível. Se um pagamento for confirmado após o cancelamento, ele será encaminhado para análise de reembolso.",
+                                          "Cancelar e remover este pedido da sua lista? O link externo de pagamento pode continuar acessível. Se um pagamento for confirmado após o cancelamento, ele será encaminhado para análise de reembolso.",
                                         )
                                       )
                                         deleteOrder.mutate(o.id);
