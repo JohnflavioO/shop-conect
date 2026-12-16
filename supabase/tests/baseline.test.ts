@@ -1421,6 +1421,23 @@ describe("Mercado Pago: renovação de token", () => {
       /permission denied/,
     );
   });
+  it("a loja pode guardar a conexão com o C6; provedor desconhecido continua recusado", async () => {
+    const BEWE = "00000000-0000-4000-8000-000000000001";
+    const id = (await one<{ id: string }>(
+      `select public.store_payment_connect($1, 'c6', 'test', gen_random_uuid(), 'C6 Bank (Pix)', '3456',
+         'x', 'y', 'z', 1, null) as id`,
+      [BEWE],
+    ))!.id;
+    expect(await one("select provider from public.store_payment_connections where id = $1", [id])).toEqual({
+      provider: "c6",
+    });
+    await expect(
+      one(
+        `select public.store_payment_connect($1, 'banco_x', 'test', gen_random_uuid(), '', '', 'x', 'y', 'z', 1, null)`,
+        [BEWE],
+      ),
+    ).rejects.toThrow(/store_payment_connections_provider/);
+  });
   it("troca a credencial da mesma conexão e revogar desliga e tira as formas", async () => {
     const BEWE = "00000000-0000-4000-8000-000000000001";
     const id = (await one<{ id: string }>(

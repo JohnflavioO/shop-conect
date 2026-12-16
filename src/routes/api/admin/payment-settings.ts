@@ -10,6 +10,7 @@ import {
   type ConnectionRow,
 } from "@/server/payments/storeConnections";
 import { connectPagarme, stoneWebhookUrl } from "@/server/payments/connectPagarme";
+import { connectC6 } from "@/server/payments/connectC6";
 import { authorizeUrl, mercadoPagoApp, signState } from "@/server/payments/mercadopago";
 
 /**
@@ -149,6 +150,38 @@ export const Route = createFileRoute("/api/admin/payment-settings")({
               },
               platform,
             );
+            return result.ok ? reply(result) : reply({ error: result.error }, result.status);
+          } catch (e) {
+            if (e instanceof CredentialsKeyMissingError)
+              return reply({ error: "Pagamentos ainda não liberados no servidor." }, 503);
+            return reply({ error: "Não foi possível conectar. Tente de novo." }, 503);
+          }
+        }
+        if (body?.["action"] === "connect-c6") {
+          if (body["confirmOwner"] !== true)
+            return reply({ error: "Confirme que a conta C6 é da sua loja." }, 400);
+          const text = (k: string) => (typeof body[k] === "string" ? (body[k] as string) : "");
+          const cert = body["certificate"] as Record<string, unknown> | null | undefined;
+          const str = (v: unknown) => (typeof v === "string" ? v : "");
+          try {
+            const result = await connectC6(ctx.admin, {
+              storeId: ctx.storeId,
+              actorId: ctx.actorId,
+              environment: text("environment"),
+              clientId: text("clientId"),
+              clientSecret: text("clientSecret"),
+              pixKey: text("pixKey"),
+              certificate:
+                cert?.["kind"] === "pem"
+                  ? { kind: "pem", cert: str(cert["cert"]), key: str(cert["key"]) }
+                  : cert?.["kind"] === "pfx"
+                    ? {
+                        kind: "pfx",
+                        pfxBase64: str(cert["pfxBase64"]),
+                        passphrase: str(cert["passphrase"]),
+                      }
+                    : null,
+            });
             return result.ok ? reply(result) : reply({ error: result.error }, result.status);
           } catch (e) {
             if (e instanceof CredentialsKeyMissingError)
