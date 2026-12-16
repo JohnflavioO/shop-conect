@@ -13,6 +13,8 @@ type Search = {
   q?: string | undefined;
   categoria?: string | undefined;
   disponivel?: boolean | undefined;
+  /** Só os produtos com promoção ativa (item "Promoção" do menu). */
+  promocao?: boolean | undefined;
 };
 
 export const Route = createFileRoute("/catalogo")({
@@ -20,6 +22,7 @@ export const Route = createFileRoute("/catalogo")({
     q: typeof s["q"] === "string" ? s["q"] : undefined,
     categoria: typeof s["categoria"] === "string" ? s["categoria"] : undefined,
     disponivel: s["disponivel"] === true || s["disponivel"] === "true" ? true : undefined,
+    promocao: s["promocao"] === true || s["promocao"] === "true" ? true : undefined,
   }),
   head: ({ matches }) => ({
     meta: [
@@ -55,7 +58,9 @@ function Catalog() {
     <SiteShell>
       <div className="mx-auto max-w-7xl px-4 py-5 sm:py-10">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-bold sm:text-3xl">Catálogo</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">
+            {search.promocao ? "Promoção" : "Catálogo"}
+          </h1>
         </div>
         <div className="mt-4 grid gap-5 sm:mt-8 md:grid-cols-[220px_1fr] md:gap-10">
           <aside className="min-w-0 space-y-3 text-sm md:space-y-6">
@@ -69,7 +74,7 @@ function Catalog() {
               {[undefined, ...categories].map((c) => (
                 <button
                   key={c ?? "all"}
-                  onClick={() => set({ categoria: c })}
+                  onClick={() => set({ categoria: c, promocao: undefined })}
                   className={`shrink-0 rounded-full border px-4 py-2 text-xs font-semibold md:block md:rounded-none md:border-0 md:bg-transparent md:px-0 md:py-1 md:text-sm ${search.categoria === c ? "border-foreground bg-foreground text-background md:text-foreground" : "border-border bg-card text-muted-foreground md:font-normal"}`}
                 >
                   {c ?? "Todas"}
@@ -95,7 +100,9 @@ function Catalog() {
               />
             ) : list.length === 0 ? (
               <EmptyState title="Nenhum produto encontrado">
-                Ajuste a busca ou os filtros.
+                {search.promocao
+                  ? "Nenhum produto em promoção agora."
+                  : "Ajuste a busca ou os filtros."}
               </EmptyState>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-3">

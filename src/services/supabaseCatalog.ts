@@ -123,6 +123,30 @@ const COLOR_SELECT = `${PUBLIC_SELECT},colors_enabled,color_options`;
 export const isMissingStockColumn = (e: { code?: string; message?: string } | null) =>
   !!e && (e.code === "42703" || /stock_quantity/.test(e.message ?? ""));
 
+/** Aplica o preço da promoção ativa: o preço cheio vira `originalPrice` (riscado). */
+export function withPromotions<T extends CatalogProduct>(
+  products: T[],
+  promos: { product_id: string; promo_price: number | string }[],
+): T[] {
+  const byId = new Map(promos.map((p) => [p.product_id, toPrice(p.promo_price)]));
+  return products.map((p) => {
+    const promo = byId.get(p.slug);
+    return promo != null && p.customerPrice != null && promo < p.customerPrice
+      ? { ...p, originalPrice: p.customerPrice, customerPrice: promo }
+      : p;
+  });
+}
+
+/** Promoções ativas da loja; sem a migration ou com erro, a loja segue com o preço cheio. */
+async function promotionPrices(client: SupabaseClient, store: string) {
+  try {
+    const { data, error } = await client.rpc("storefront_promotion_prices", { p_store: store });
+    return error ? [] : ((data ?? []) as { product_id: string; promo_price: number | string }[]);
+  } catch {
+    return [];
+  }
+}
+
 export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
   const withStockFallback = async (
     run: (
@@ -143,7 +167,7 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
     listPublished: async (storeId?: string): Promise<SupabaseCatalogProduct[]> => {
       const client = sb();
       const store = storeId ?? (await currentStoreId());
-      const [data, setting] = await Promise.all([
+      const [data, setting, promos] = await Promise.all([
         withStockFallback(
           (s) =>
             client
@@ -162,18 +186,22 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
           .eq("setting_key", "manual_stock_confirmation")
           .eq("store_id", store)
           .maybeSingle(),
+        promotionPrices(client, store),
       ]);
       const manual = setting.error
         ? true
         : (setting.data?.setting_value as { enabled?: boolean } | null)?.enabled !== false;
-      return ((data ?? []) as unknown as SbProductRow[])
-        .map(fromSupabase)
-        .map((p) => ({ ...p, stockConfirmed: manual ? p.stockConfirmed : true }));
+      return withPromotions(
+        ((data ?? []) as unknown as SbProductRow[])
+          .map(fromSupabase)
+          .map((p) => ({ ...p, stockConfirmed: manual ? p.stockConfirmed : true })),
+        promos,
+      );
     },
     get: async (id: string): Promise<SupabaseCatalogProduct | null> => {
       const client = sb();
       const store = await currentStoreId();
-      const [data, setting] = await Promise.all([
+      const [data, setting, promos] = await Promise.all([
         withStockFallback(
           (s) =>
             client
@@ -193,13 +221,17 @@ export function createSupabaseCatalog(sb: () => SupabaseClient = getSupabase) {
           .eq("setting_key", "manual_stock_confirmation")
           .eq("store_id", store)
           .maybeSingle(),
+        promotionPrices(client, store),
       ]);
       if (!data) return null;
       const product = fromSupabase(data as unknown as SbProductRow);
       const manual = setting.error
         ? true
         : (setting.data?.setting_value as { enabled?: boolean } | null)?.enabled !== false;
-      return { ...product, stockConfirmed: manual ? product.stockConfirmed : true };
+      return withPromotions(
+        [{ ...product, stockConfirmed: manual ? product.stockConfirmed : true }],
+        promos,
+      )[0]!;
     },
     listAdmin: async (): Promise<SupabaseCatalogProduct[]> => {
       const store = await adminStoreId();

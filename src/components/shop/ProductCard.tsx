@@ -51,6 +51,21 @@ export const availabilityLabel = (p: CatalogProduct) =>
 export const priceLabel = (p: CatalogProduct) =>
   p.customerPrice != null ? formatPrice(p.customerPrice, p.currency) : "Preço sob consulta";
 
+/** Preço com o valor cheio riscado antes, quando o produto está em promoção. */
+export function PriceWithPromo({ p }: { p: CatalogProduct }) {
+  if (p.originalPrice == null) return <>{priceLabel(p)}</>;
+  return (
+    <>
+      <s className="mr-2 text-[0.65em] font-normal opacity-60">
+        <span className="sr-only">De </span>
+        {formatPrice(p.originalPrice, p.currency)}
+      </s>
+      <span className="sr-only">por </span>
+      {priceLabel(p)}
+    </>
+  );
+}
+
 export function ProductCard({ product }: { product: CatalogProduct }) {
   const cart = useCart();
   const navigate = useNavigate();
@@ -172,7 +187,9 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
             )}
           </div>
           <p className="mt-4 text-sm font-normal text-graphite">{product.name}</p>
-          <p className="mt-1 text-sm text-graphite/60">{priceLabel(product)}</p>
+          <p className="mt-1 text-sm text-graphite/60">
+            <PriceWithPromo p={product} />
+          </p>
         </Link>
         <button
           type="button"
@@ -212,7 +229,9 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
             <p className="mt-1 line-clamp-2 font-semibold leading-snug text-graphite">
               {product.name}
             </p>
-            <p className="mt-auto pt-3 text-xl font-bold text-graphite">{priceLabel(product)}</p>
+            <p className="mt-auto pt-3 text-xl font-bold text-graphite">
+              <PriceWithPromo p={product} />
+            </p>
           </div>
         </Link>
         <button
@@ -283,7 +302,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
           )}
           <div className="mt-auto flex flex-col pt-2 sm:min-h-[5.25rem] sm:pt-3">
             <p className="font-display text-lg font-bold tracking-tight sm:text-xl">
-              {priceLabel(product)}
+              <PriceWithPromo p={product} />
             </p>
             <p
               className={`mt-1 text-[11px] sm:mt-2 ${unavailable ? "text-destructive" : "text-muted-foreground"}`}

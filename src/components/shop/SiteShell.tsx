@@ -27,13 +27,20 @@ import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { User } from "@supabase/supabase-js";
 import { useStoreIdentity } from "@/services/storeIdentity";
 
-/** Categorias do menu: as cadastradas no catálogo (até 7), na mesma consulta em cache da home. */
-function useNavCategories() {
+/**
+ * Itens do menu: "Promoção" enquanto houver produto com promoção ativa, depois as categorias
+ * cadastradas (até 7), na mesma consulta em cache da home.
+ */
+function useNavCategories(): { label: string; search: { categoria?: string; promocao?: true } }[] {
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: catalogService.list, retry: false });
   const order = useCategoryOrder();
-  return categoriesOf(catalog.data?.products ?? [], order)
+  const products = catalog.data?.products ?? [];
+  const categories = categoriesOf(products, order)
     .slice(0, 7)
     .map((category) => ({ label: category, search: { categoria: category } }));
+  return products.some((p) => p.originalPrice != null)
+    ? [{ label: "Promoção", search: { promocao: true } }, ...categories]
+    : categories;
 }
 
 /**

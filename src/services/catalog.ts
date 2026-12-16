@@ -12,6 +12,8 @@ export type CatalogProduct = {
   /** Unidades disponíveis; null = origem não informa estoque. */
   stock: number | null;
   customerPrice: number | null;
+  /** Preço sem a promoção ativa (riscado); ausente quando o produto não está em promoção. */
+  originalPrice?: number | null;
   currency: string | null;
   /** Escolha de cor ligada no cadastro (como em lojas de óculos). */
   colorsEnabled: boolean;
@@ -62,7 +64,12 @@ export const formatPrice = (value: number, currency: string | null) =>
 
 export const filterCatalog = (
   list: CatalogProduct[],
-  f: { q?: string | undefined; categoria?: string | undefined; disponivel?: boolean | undefined },
+  f: {
+    q?: string | undefined;
+    categoria?: string | undefined;
+    disponivel?: boolean | undefined;
+    promocao?: boolean | undefined;
+  },
 ) => {
   const term = (f.q ?? "").toLowerCase();
   return list.filter(
@@ -71,6 +78,7 @@ export const filterCatalog = (
         p.name.toLowerCase().includes(term) ||
         (p.sku ?? "").toLowerCase().includes(term)) &&
       (!f.categoria || p.category === f.categoria) &&
-      (!f.disponivel || p.inStock !== false),
+      (!f.disponivel || p.inStock !== false) &&
+      (!f.promocao || p.originalPrice != null),
   );
 };

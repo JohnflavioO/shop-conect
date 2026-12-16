@@ -20,7 +20,7 @@ import { SiteShell } from "@/components/shop/SiteShell";
 import { ProductComparison } from "@/components/shop/ProductComparison";
 import { ShippingEstimate } from "@/components/shop/ShippingEstimate";
 import { trackAddToCart, trackViewItem } from "@/lib/analytics";
-import { availabilityLabel, priceLabel, ProductImage } from "@/components/shop/ProductCard";
+import { availabilityLabel, PriceWithPromo, ProductImage } from "@/components/shop/ProductCard";
 import { EmptyState, ErrorState, LoadingState } from "@/components/shop/states";
 import { Button } from "@/components/ui/button";
 import { useCart } from "@/lib/cart";
@@ -532,7 +532,7 @@ function ProductPage() {
                 <div className="mt-5 border-b border-border/70 pb-5 pt-3">
                   <>
                     <p className="font-display text-4xl font-bold text-foreground">
-                      {priceLabel(p)}
+                      <PriceWithPromo p={p} />
                     </p>
                     {loyaltyEarn > 0 && (
                       <Link
@@ -751,7 +751,9 @@ function ProductPage() {
                     <p className="line-clamp-2 min-h-10 text-sm font-semibold leading-5 text-foreground">
                       {item.name}
                     </p>
-                    <p className="mt-2 text-base font-bold">{priceLabel(item)}</p>
+                    <p className="mt-2 text-base font-bold">
+                      <PriceWithPromo p={item} />
+                    </p>
                     <span className="mt-3 inline-flex items-center text-xs font-semibold text-muted-foreground group-hover:text-brand">
                       Ver produto{" "}
                       <span aria-hidden="true" className="ml-1">
