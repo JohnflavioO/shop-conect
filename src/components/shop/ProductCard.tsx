@@ -51,6 +51,26 @@ export const availabilityLabel = (p: CatalogProduct) =>
 export const priceLabel = (p: CatalogProduct) =>
   p.customerPrice != null ? formatPrice(p.customerPrice, p.currency) : "Preço sob consulta";
 
+/** % de desconto da promoção ativa (0 = sem promoção). */
+const discountPercent = (p: CatalogProduct) =>
+  p.originalPrice && p.customerPrice != null
+    ? Math.round((1 - p.customerPrice / p.originalPrice) * 100)
+    : 0;
+
+/** Selo com o % de desconto, no canto da foto. */
+function DiscountBadge({ p }: { p: CatalogProduct }) {
+  const pct = discountPercent(p);
+  if (pct < 1) return null;
+  return (
+    <span
+      aria-label={`${pct}% de desconto`}
+      className="absolute right-2 top-2 z-10 rounded-full bg-brand px-2.5 py-1 text-xs font-bold text-white shadow-sm sm:right-3 sm:top-3"
+    >
+      -{pct}%
+    </span>
+  );
+}
+
 /** Preço com o valor cheio riscado antes, quando o produto está em promoção. */
 export function PriceWithPromo({ p }: { p: CatalogProduct }) {
   if (p.originalPrice == null) return <>{priceLabel(p)}</>;
@@ -180,6 +200,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
                 className="pointer-events-none absolute inset-0 aspect-[4/5] w-full bg-secondary object-contain p-6 opacity-0 mix-blend-multiply transition-opacity duration-500 group-hover:opacity-100"
               />
             )}
+            <DiscountBadge p={product} />
             {unavailable && (
               <span className="absolute left-3 top-3 text-[11px] uppercase tracking-[0.16em] text-graphite/70">
                 Esgotado
@@ -216,6 +237,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
               alt={product.name}
               className="aspect-square w-full object-contain p-5 mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
             />
+            <DiscountBadge p={product} />
             {unavailable && (
               <span className="absolute left-3 top-3 rounded-full bg-graphite px-3 py-1 text-[10px] font-bold uppercase text-graphite-foreground">
                 Esgotado
@@ -265,6 +287,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
               className="pointer-events-none absolute inset-0 aspect-square w-full bg-white p-2 opacity-0 sm:p-3 transition-opacity duration-300 group-hover:opacity-100"
             />
           )}
+          {!unavailable && <DiscountBadge p={product} />}
           {unavailable && (
             <span
               className={`absolute right-2 z-10 rounded-md bg-foreground/90 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wide text-background shadow-sm top-2`}
