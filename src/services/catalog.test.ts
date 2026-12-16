@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { categoriesOf, filterCatalog, type CatalogProduct } from "./catalog";
+import { withPromotions } from "./supabaseCatalog";
 
 const product = (over: Partial<CatalogProduct>): CatalogProduct => ({
   slug: "p-1",
@@ -34,5 +35,17 @@ describe("catalog filters", () => {
   it("hides only products known to be out of stock", () => {
     const list = [product({ inStock: false }), product({ slug: "p-2", inStock: true })];
     expect(filterCatalog(list, { disponivel: true }).map((p) => p.slug)).toEqual(["p-2"]);
+  });
+  it("applies active promotions and filters the promotion menu", () => {
+    const list = withPromotions(
+      [product({}), product({ slug: "p-2", customerPrice: 50 })],
+      [
+        { product_id: "p-1", promo_price: "99.90" },
+        { product_id: "p-2", promo_price: "60.00" },
+      ],
+    );
+    expect(list[0]).toMatchObject({ customerPrice: 99.9, originalPrice: 129.9 });
+    expect(list[1]?.originalPrice).toBeUndefined();
+    expect(filterCatalog(list, { promocao: true }).map((p) => p.slug)).toEqual(["p-1"]);
   });
 });

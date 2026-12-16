@@ -151,6 +151,43 @@ describe("migration base da Bewe", () => {
     await expect(as("anon", "select id from public.orders")).rejects.toThrow(/permission denied/);
   });
 
+  it("promoção ativa baixa o preço na vitrine e no pedido; vencida ou desligada não", async () => {
+    const productId = await saveProduct(ADMIN, "Óculos Promo", 200);
+    const otherId = await saveProduct(ADMIN, "Óculos Sem Promo", 80);
+    await as(ADMIN, "select public.set_product_stock($1, 5, true)", [productId]);
+    const store = "00000000-0000-4000-8000-000000000001";
+    const promo = await one<{ id: string }>(
+      `insert into public.marketing_promotions (store_id, title, discount_type, discount_value, is_active, target_mode)
+       values ($1, 'Semana do óculos', 'percentage', 25, true, 'products') returning id`,
+      [store],
+    );
+    await db.query("insert into public.marketing_promotion_products (promotion_id, product_id) values ($1, $2)", [promo?.id, productId]);
+    // Vencida e desligada não contam, mesmo com desconto maior.
+    await db.query(
+      `insert into public.marketing_promotions (store_id, title, discount_type, discount_value, is_active, target_mode, starts_at, ends_at)
+       values ($1, 'Vencida', 'fixed', 150, true, 'all', now() - interval '2 days', now() - interval '1 day'),
+              ($1, 'Desligada', 'percentage', 90, false, 'all', null, null)`,
+      [store],
+    );
+
+    const prices = await as<{ product_id: string; promo_price: string }>(
+      "anon",
+      "select product_id, promo_price from public.storefront_promotion_prices($1)",
+      [store],
+    );
+    expect(prices).toEqual([{ product_id: productId, promo_price: "150.00" }]);
+    expect(prices.some((p) => p.product_id === otherId)).toBe(false);
+
+    const order = await one<{ id: string }>("select public.create_order($1, gen_random_uuid(), $2::jsonb) as id", [
+      CUSTOMER,
+      JSON.stringify([{ product_id: productId, qty: 2 }]),
+    ]);
+    const created = await one<{ total: string }>("select total from public.orders where id = $1", [order?.id]);
+    expect(created?.total).toBe("300.00");
+    await db.query("update public.marketing_promotions set is_active = false where id = $1", [promo?.id]);
+    expect(await as("anon", "select * from public.storefront_promotion_prices($1)", [store])).toEqual([]);
+  });
+
   it("aplica desconto de pontos no pedido", async () => {
     await db.exec(
       `update public.loyalty_points_ledger set available_at = now() - interval '1 minute' where user_id = '${CUSTOMER}' and kind = 'earn'`,
