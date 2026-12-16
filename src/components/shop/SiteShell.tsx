@@ -26,6 +26,10 @@ import { useCategoryOrder } from "@/lib/useCategoryOrder";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 import type { User } from "@supabase/supabase-js";
 import { useStoreIdentity } from "@/services/storeIdentity";
+import {
+  DEFAULT_PROMOTION_MENU_LABEL,
+  promotionMenuLabelService,
+} from "@/services/promotionMenuLabel";
 
 /**
  * Itens do menu: as categorias cadastradas (até 7) e, depois delas, "Promoção" enquanto
@@ -38,8 +42,16 @@ function useNavCategories(): { label: string; search: { categoria?: string; prom
   const categories = categoriesOf(products, order)
     .slice(0, 7)
     .map((category) => ({ label: category, search: { categoria: category } }));
+  const promoLabel = useQuery({
+    queryKey: ["promotion-menu-label"],
+    queryFn: promotionMenuLabelService.get,
+    retry: false,
+  }).data;
   return products.some((p) => p.originalPrice != null)
-    ? [...categories, { label: "Promoção", search: { promocao: true } }]
+    ? [
+        ...categories,
+        { label: promoLabel ?? DEFAULT_PROMOTION_MENU_LABEL, search: { promocao: true } },
+      ]
     : categories;
 }
 

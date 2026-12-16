@@ -8,6 +8,10 @@ import { catalogService } from "@/services";
 import { categoriesOf, filterCatalog } from "@/services/catalog";
 import { useCategoryOrder } from "@/lib/useCategoryOrder";
 import { pageTitle } from "@/services/storeIdentity";
+import {
+  DEFAULT_PROMOTION_MENU_LABEL,
+  promotionMenuLabelService,
+} from "@/services/promotionMenuLabel";
 
 type Search = {
   q?: string | undefined;
@@ -47,6 +51,12 @@ function Catalog() {
   const search = Route.useSearch();
   const navigate = useNavigate({ from: "/catalogo" });
   const q = useQuery({ queryKey: ["catalog"], queryFn: catalogService.list });
+  const promoLabel = useQuery({
+    queryKey: ["promotion-menu-label"],
+    queryFn: promotionMenuLabelService.get,
+    enabled: !!search.promocao,
+    retry: false,
+  }).data;
   const set = (patch: Partial<Search>) =>
     void navigate({ search: (s) => ({ ...s, ...patch }), replace: true });
 
@@ -59,7 +69,7 @@ function Catalog() {
       <div className="mx-auto max-w-7xl px-4 py-5 sm:py-10">
         <div className="flex items-center gap-3">
           <h1 className="text-2xl font-bold sm:text-3xl">
-            {search.promocao ? "Promoção" : "Catálogo"}
+            {search.promocao ? (promoLabel ?? DEFAULT_PROMOTION_MENU_LABEL) : "Catálogo"}
           </h1>
         </div>
         <div className="mt-4 grid gap-5 sm:mt-8 md:grid-cols-[220px_1fr] md:gap-10">
