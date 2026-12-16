@@ -96,7 +96,7 @@ function PaymentReturn() {
           <>
             <h1 className="text-2xl font-bold">Confirmando seu pagamento</h1>
             <p className="mt-3 text-muted-foreground">
-              Estamos verificando a transação com a InfinitePay. Não feche esta página.
+              Estamos verificando a transação com o meio de pagamento. Não feche esta página.
             </p>
           </>
         )}
@@ -119,7 +119,7 @@ function PaymentReturn() {
             <h1 className="text-2xl font-bold">Pagamento em processamento</h1>
             <p className="mt-3 text-muted-foreground">
               Ainda não recebemos uma confirmação definitiva. O pedido será atualizado
-              automaticamente assim que a InfinitePay confirmar.
+              automaticamente assim que o meio de pagamento confirmar.
             </p>
             <a className="mt-6 inline-flex rounded-md border px-5 py-3" href="/meus-pedidos">
               Ver meus pedidos
