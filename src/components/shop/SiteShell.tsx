@@ -28,8 +28,8 @@ import type { User } from "@supabase/supabase-js";
 import { useStoreIdentity } from "@/services/storeIdentity";
 
 /**
- * Itens do menu: "Promoção" enquanto houver produto com promoção ativa, depois as categorias
- * cadastradas (até 7), na mesma consulta em cache da home.
+ * Itens do menu: as categorias cadastradas (até 7) e, depois delas, "Promoção" enquanto
+ * houver produto com promoção ativa, na mesma consulta em cache da home.
  */
 function useNavCategories(): { label: string; search: { categoria?: string; promocao?: true } }[] {
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: catalogService.list, retry: false });
@@ -39,7 +39,7 @@ function useNavCategories(): { label: string; search: { categoria?: string; prom
     .slice(0, 7)
     .map((category) => ({ label: category, search: { categoria: category } }));
   return products.some((p) => p.originalPrice != null)
-    ? [{ label: "Promoção", search: { promocao: true } }, ...categories]
+    ? [...categories, { label: "Promoção", search: { promocao: true } }]
     : categories;
 }
 
