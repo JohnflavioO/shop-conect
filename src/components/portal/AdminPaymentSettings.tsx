@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase";
 import { InfinitePayConnect } from "@/components/portal/InfinitePayConnect";
 import { PagarmeConnect, StoneWebhookSteps } from "@/components/portal/PagarmeConnect";
+import { C6Connect } from "@/components/portal/C6Connect";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/shop/states";
 import {
@@ -30,7 +31,7 @@ import {
 
 type Connection = {
   id: string;
-  provider: "infinitepay" | "mercadopago" | "pagarme";
+  provider: "infinitepay" | "mercadopago" | "pagarme" | "c6";
   environment: "test" | "production";
   status: "active" | "replaced" | "disconnected";
   source: "manual" | "oauth" | "legacy_env";
@@ -52,6 +53,7 @@ const PROVIDER = {
   infinitepay: "InfinitePay",
   mercadopago: "Mercado Pago",
   pagarme: "Stone / Pagar.me",
+  c6: "C6 Bank (Pix)",
 };
 const METHOD = { pix: "Pix", credit_card: "Cartão de crédito", boleto: "Boleto" };
 const date = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
@@ -211,6 +213,12 @@ export function AdminPaymentSettings() {
                             ? methods.map((m) => METHOD[m.method]).join(", ")
                             : "nenhuma forma de pagamento"}
                         </p>
+                        {c.provider === "c6" && (
+                          <p className="mt-1 text-xs text-amber-700">
+                            Pix pelo C6 ainda não aparece no checkout (aguardando a aprovação da
+                            integração pelo C6).
+                          </p>
+                        )}
                         {c.provider === "pagarme" && c.environment === "test" && (
                           <p className="mt-1 text-xs text-amber-700">
                             Chave de teste: a loja não vende com ela.
@@ -259,8 +267,8 @@ export function AdminPaymentSettings() {
             )}
           </section>
 
-          <section className="grid gap-4 md:grid-cols-3">
-            {(["infinitepay", "mercadopago", "pagarme"] as const).map((p) => (
+          <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+            {(["infinitepay", "mercadopago", "pagarme", "c6"] as const).map((p) => (
               <div key={p} className="rounded-2xl border bg-card p-5 shadow-sm">
                 <h3 className="font-semibold">{PROVIDER[p]}</h3>
                 <p className="mt-1 text-sm text-muted-foreground">
@@ -268,7 +276,9 @@ export function AdminPaymentSettings() {
                     ? "Pix e cartão. Conecte só com a sua InfiniteTag, sem chave."
                     : p === "mercadopago"
                       ? "Pix, cartão e boleto. Um clique: você entra na sua conta do Mercado Pago e autoriza."
-                      : "Pix, cartão e boleto. Cole a chave secreta da sua conta; validamos na hora."}
+                      : p === "c6"
+                        ? "Pix direto na sua conta PJ do C6. Use as credenciais e o certificado da API Pix do C6."
+                        : "Pix, cartão e boleto. Cole a chave secreta da sua conta; validamos na hora."}
                 </p>
                 {p === "infinitepay" ? (
                   <InfinitePayConnect
@@ -298,6 +308,14 @@ export function AdminPaymentSettings() {
                       void qc.invalidateQueries({ queryKey: ["admin", "payment-settings"] })
                     }
                     replacing={active.some((c) => c.provider === "pagarme")}
+                  />
+                ) : p === "c6" ? (
+                  <C6Connect
+                    send={(body) => api({ method: "POST", body: JSON.stringify(body) })}
+                    onDone={() =>
+                      void qc.invalidateQueries({ queryKey: ["admin", "payment-settings"] })
+                    }
+                    replacing={active.some((c) => c.provider === "c6")}
                   />
                 ) : (
                   <Button className="mt-4 w-full" variant="outline" disabled>
