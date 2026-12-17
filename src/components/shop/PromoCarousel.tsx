@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
 import { ProductCard } from "@/components/shop/ProductCard";
+import { ShelfMoreButton } from "@/components/shop/ShelfMoreButton";
 import type { CatalogProduct } from "@/services/catalog";
 
 /** Avança (ou volta) um card; no fim volta ao começo. */
@@ -94,6 +95,7 @@ export function PromoCarousel({
             </div>
           ))}
         </div>
+        <ShelfMoreButton title={title} promo />
       </div>
     </section>
   );

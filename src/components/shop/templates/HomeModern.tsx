@@ -4,6 +4,7 @@ import { BannerLink } from "@/components/shop/homeParts";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { PromoCarousel } from "@/components/shop/PromoCarousel";
 import { CATEGORY_CIRCLE, CategoryCover } from "@/components/shop/CategoryCover";
+import { ShelfMoreButton } from "@/components/shop/ShelfMoreButton";
 import type { HomeData } from "./homeData";
 
 /** Template Moderno: banner em caixa arredondada, categorias em pílulas, vitrines largas. */
@@ -43,6 +44,7 @@ export function HomeModern(d: HomeData) {
             </div>
           ))}
         </div>
+        <ShelfMoreButton title={s.title} category={s.category} />
       </section>
     );
 
