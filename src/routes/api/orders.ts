@@ -195,6 +195,8 @@ export const Route = createFileRoute("/api/orders")({
             );
         }
         let payment: CheckoutProvider;
+        // Pix na própria página: só Mercado Pago com o Pix ligado pela loja.
+        let pixHere = false;
         try {
           const resolved = await resolveCheckoutAccount(db, storeId);
           if (!resolved)
@@ -206,6 +208,7 @@ export const Route = createFileRoute("/api/orders")({
               { status: 409 },
             );
           payment = checkoutFor(platform, resolved, db);
+          pixHere = resolved.provider === "mercadopago" && resolved.methods.includes("pix");
         } catch {
           return Response.json(
             { error: "Pagamento indisponível no momento. Tente de novo em instantes." },
@@ -363,6 +366,7 @@ export const Route = createFileRoute("/api/orders")({
               checkout_url: order.provider_checkout_url,
               total: Number(order.total),
               loyalty_discount: Number(order.loyalty_discount_amount ?? 0),
+              pix_here: pixHere,
             },
             { status: 200 },
           );
@@ -493,6 +497,7 @@ export const Route = createFileRoute("/api/orders")({
             checkout_url: checkoutUrl,
             total: Number(order.total),
             loyalty_discount: Number(order.loyalty_discount_amount ?? 0),
+            pix_here: pixHere,
           },
           { status: 201 },
         );
