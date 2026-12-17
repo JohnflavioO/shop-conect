@@ -392,7 +392,7 @@ function Checkout() {
                 </div>
               )}
               <form
-                className="space-y-5 pb-24 sm:pb-0"
+                className="space-y-5"
                 onSubmit={(e) => {
                   e.preventDefault();
                   m.mutate();
@@ -967,40 +967,6 @@ function Checkout() {
                     </p>
                   </div>
                 )}
-                <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_30px_-18px_rgba(0,0,0,.35)] backdrop-blur-md sm:hidden">
-                  <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="text-[11px] text-muted-foreground">
-                        {selectedShipping ? "Total com entrega" : "Escolha a entrega"}
-                      </p>
-                      <p className="text-sm font-bold tabular-nums">
-                        {(() => {
-                          const base = summarySubtotal ?? pricing.subtotal;
-                          if (base == null) return "—";
-                          const chosen = selectedShipping
-                            ? shippingOptions.find(
-                                (o) => o.quote_token === selectedShipping.quote_token,
-                              )
-                            : null;
-                          const value = chosen
-                            ? base - loyaltyDiscount + chosen.price
-                            : base - loyaltyDiscount;
-                          return value.toLocaleString("pt-BR", {
-                            style: "currency",
-                            currency: "BRL",
-                          });
-                        })()}
-                      </p>
-                    </div>
-                    <Button
-                      type="submit"
-                      disabled={m.isPending || !selectedShipping}
-                      className="h-11 shrink-0 rounded-xl bg-brand px-5 font-semibold text-white hover:bg-brand-strong"
-                    >
-                      {m.isPending ? "Preparando…" : "Ir para pagamento"}
-                    </Button>
-                  </div>
-                </div>
               </form>
             </>
           )}
