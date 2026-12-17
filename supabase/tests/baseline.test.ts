@@ -2323,3 +2323,13 @@ describe("transportadora por loja", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("foto do círculo da categoria", () => {
+  it("só aceita foto HTTPS; vazio volta para automática", async () => {
+    const c = await one<{ id: string }>("select id from public.product_categories limit 1");
+    if (!c) return;
+    await expect(db.query("update public.product_categories set cover_image_url = 'javascript:alert(1)' where id = $1", [c.id])).rejects.toThrow(/product_categories_cover_check/);
+    await db.query("update public.product_categories set cover_image_url = 'https://x/a.jpg' where id = $1", [c.id]);
+    await db.query("update public.product_categories set cover_image_url = null where id = $1", [c.id]);
+  });
+});

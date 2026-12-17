@@ -16,7 +16,8 @@ import { HomeModern } from "@/components/shop/templates/HomeModern";
 import { HomeMinimal } from "@/components/shop/templates/HomeMinimal";
 import { catalogService } from "@/services";
 import { categoriesOf } from "@/services/catalog";
-import { useCategoryOrder } from "@/lib/useCategoryOrder";
+import { useCategoryCovers, useCategoryOrder } from "@/lib/useCategoryOrder";
+import { categoryCover } from "@/lib/categoryCover";
 import { PromoCarousel } from "@/components/shop/PromoCarousel";
 import type { HomeData } from "@/components/shop/templates/homeData";
 import { homeShelfOrderService, orderShelves, PROMO_SHELF } from "@/services/homeShelfOrder";
@@ -129,6 +130,7 @@ function Index() {
   const catalog = useQuery({ queryKey: ["catalog"], queryFn: catalogService.list });
   const products = catalog.data?.products ?? [];
   const categories = categoriesOf(products, useCategoryOrder());
+  const chosenCovers = useCategoryCovers();
   const promoLabel = useQuery({
     queryKey: ["promotion-menu-label"],
     queryFn: promotionMenuLabelService.get,
@@ -164,8 +166,7 @@ function Index() {
   )
     .filter((shelf) => shelf.items.length > 0)
     .slice(0, 7);
-  const coverOf = (category: string) =>
-    products.find((p) => p.category === category && p.images[0])?.images[0];
+  const coverOf = (category: string) => categoryCover(category, chosenCovers, products);
   const photosOf = (category: string) => [
     ...new Set(products.filter((p) => p.category === category).flatMap((p) => p.images)),
   ];
