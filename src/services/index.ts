@@ -176,6 +176,8 @@ export type MyOrder = {
   /** Link hospedado de pagamento; só é útil enquanto o pedido aguarda pagamento. */
   provider_checkout_url: string | null;
   payment_link_created_at?: string | null;
+  /** Como o cliente escolheu receber (retirada, entrega local ou transportadora). */
+  shipping_snapshot?: { kind?: string | null; method_name?: string | null } | null;
   order_items: { name_snapshot: string; qty: number; unit_price: number; color?: string | null }[];
 };
 
@@ -269,7 +271,7 @@ export const orderService = {
     const { data, error } = await sb
       .from("orders")
       .select(
-        "id,status,total,currency,created_at,shipping_amount,provider_checkout_url,payment_link_created_at,order_items(*)",
+        "id,status,total,currency,created_at,shipping_amount,shipping_snapshot,provider_checkout_url,payment_link_created_at,order_items(*)",
       )
       .eq("store_id", await currentStoreId())
       .neq("status", "cancelled")
