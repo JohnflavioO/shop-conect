@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Minus, Plus, ShoppingBag, Trash2 } from "lucide-react";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { ProductImage } from "@/components/shop/ProductCard";
 import { EmptyState } from "@/components/shop/states";
@@ -67,9 +67,6 @@ function CartPage() {
             >
               <div className="flex items-center justify-between border-b px-4 py-3 sm:px-5">
                 <h2 className="font-bold">Itens do pedido</h2>
-                <Link to="/catalogo" className="text-xs font-semibold text-brand hover:underline">
-                  Continuar comprando
-                </Link>
               </div>
               <ul className="divide-y">
                 {items.map((item) => (
@@ -167,6 +164,17 @@ function CartPage() {
                   </li>
                 ))}
               </ul>
+              <div className="border-t px-4 py-4 sm:px-5">
+                <Button
+                  asChild
+                  variant="outline"
+                  className="h-11 rounded-xl border-graphite/25 px-5 font-semibold text-graphite hover:border-brand hover:text-brand"
+                >
+                  <Link to="/catalogo">
+                    <ArrowLeft className="mr-2 size-4" /> Continuar comprando
+                  </Link>
+                </Button>
+              </div>
             </section>
             <aside className="rounded-2xl border bg-card p-5 shadow-sm lg:sticky lg:top-6">
               <h2 className="text-lg font-extrabold">Resumo do pedido</h2>
@@ -194,15 +202,9 @@ function CartPage() {
                 className="mt-5 h-12 w-full rounded-xl bg-graphite font-bold text-graphite-foreground hover:bg-brand hover:text-brand-foreground"
               >
                 <Link to="/checkout">
-                  Continuar para checkout <ArrowRight className="ml-2 size-4" />
+                  Finalizar compra <ArrowRight className="ml-2 size-4" />
                 </Link>
               </Button>
-              <Link
-                to="/catalogo"
-                className="mt-3 block text-center text-xs font-semibold text-muted-foreground hover:text-brand"
-              >
-                Continuar comprando
-              </Link>
             </aside>
           </div>
         )}
@@ -225,7 +227,7 @@ function CartPage() {
               className="h-11 shrink-0 rounded-xl bg-graphite px-4 text-graphite-foreground hover:bg-brand hover:text-brand-foreground"
             >
               <Link to="/checkout">
-                Finalizar <ArrowRight className="ml-2 size-4" />
+                Finalizar compra <ArrowRight className="ml-2 size-4" />
               </Link>
             </Button>
           </div>

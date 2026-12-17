@@ -262,7 +262,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
           onClick={addToCart}
           className="mt-3 h-11 w-full rounded-full bg-brand text-sm font-semibold text-white transition hover:bg-brand-strong disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground"
         >
-          {unavailable ? "Esgotado" : needsColor ? "Escolher cor" : "Comprar"}
+          {unavailable ? "Esgotado" : needsColor ? "Escolher cor" : "Adicionar ao carrinho"}
         </button>
       </article>
     );
@@ -358,7 +358,7 @@ export function ProductCard({ product }: { product: CatalogProduct }) {
         onClick={addToCart}
         className="mt-2.5 h-10 w-full shrink-0 rounded-lg bg-graphite text-sm font-semibold text-graphite-foreground shadow-sm transition-colors duration-200 hover:bg-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-muted disabled:text-muted-foreground sm:mt-3 sm:h-11"
       >
-        {unavailable ? "Esgotado" : needsColor ? "Escolher cor" : "Comprar"}
+        {unavailable ? "Esgotado" : needsColor ? "Escolher cor" : "Adicionar ao carrinho"}
       </button>
     </article>
   );
