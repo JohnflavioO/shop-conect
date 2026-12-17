@@ -154,7 +154,7 @@ export function AdminContactSettings() {
             maxLength={MESSAGE_MAX}
             value={contact.whatsappMessage}
             onChange={(e) => setContact({ ...contact, whatsappMessage: e.target.value })}
-            placeholder="Olá! Vim pelo site da Bewê e gostaria de ajuda."
+            placeholder="Olá! Vim pelo site da loja e gostaria de ajuda."
           />
           <span className="mt-1 block text-xs font-normal text-muted-foreground">
             O cliente pode mudar antes de enviar. {contact.whatsappMessage.length}/{MESSAGE_MAX}

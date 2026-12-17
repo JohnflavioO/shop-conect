@@ -32,10 +32,10 @@ export const Route = createFileRoute("/admin/produtos")({
   errorComponent: SectionError,
   head: () => ({
     meta: [
-      { title: "Produtos | Bewê" },
-      { name: "description", content: "Gestão de produtos da Bewê Acessórios." },
-      { property: "og:title", content: "Produtos | Bewê" },
-      { property: "og:description", content: "Gestão de produtos da Bewê Acessórios." },
+      { title: "Produtos | Painel da loja" },
+      { name: "description", content: "Gestão de produtos da sua loja." },
+      { property: "og:title", content: "Produtos | Painel da loja" },
+      { property: "og:description", content: "Gestão de produtos da sua loja." },
     ],
   }),
   component: ProductsPage,
