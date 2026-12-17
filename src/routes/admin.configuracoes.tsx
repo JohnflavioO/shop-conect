@@ -51,7 +51,7 @@ type CompanyProfile = {
 const emptyCompanyProfile: CompanyProfile = {
   id: 1,
   legal_name: "",
-  trade_name: "Bewê Acessórios",
+  trade_name: "",
   cnpj: "",
   state_registration: "",
   municipal_registration: "",
@@ -110,7 +110,7 @@ function Field({
 
 export const Route = createFileRoute("/admin/configuracoes")({
   errorComponent: SectionError,
-  head: () => ({ meta: [{ title: "Configurações | Bewê" }] }),
+  head: () => ({ meta: [{ title: "Configurações | Painel da loja" }] }),
   component: StockSettingsPage,
 });
 
@@ -250,7 +250,7 @@ function StockSettingsPage() {
               Empresa e loja
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Dados oficiais da empresa responsável pela Bewê e informações de contato da loja.
+              Dados oficiais da empresa responsável pela loja e informações de contato da loja.
             </p>
           </div>
           <span className="inline-flex w-fit items-center gap-2 rounded-full border bg-card px-3 py-2 text-xs text-muted-foreground">

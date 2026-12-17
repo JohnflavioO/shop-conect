@@ -30,7 +30,7 @@ export const NEUTRAL_THEME: StoreTheme = {
 };
 
 export const THEME_PRESETS: { name: string; theme: StoreTheme }[] = [
-  { name: "Areia (Bewê)", theme: DEFAULT_THEME },
+  { name: "Areia", theme: DEFAULT_THEME },
   {
     name: "Neutro",
     theme: NEUTRAL_THEME,

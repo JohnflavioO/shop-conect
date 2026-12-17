@@ -23,7 +23,7 @@ function focusField(id: string) {
 
 export const Route = createFileRoute("/admin/banners")({
   errorComponent: SectionError,
-  head: () => ({ meta: [{ title: "Banners da home | Bewê" }] }),
+  head: () => ({ meta: [{ title: "Banners da página inicial | Painel da loja" }] }),
   component: () => (
     <AdminGate>
       <HomepageBannersPage />
@@ -282,7 +282,7 @@ function HomepageBannersPage() {
         </p>
         <h2 className="mt-1 text-2xl font-bold">Banners da página inicial</h2>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Gerencie a vitrine principal da Bewê. O banner desktop ocupa toda a largura da área
+          Gerencie a vitrine principal da sua loja. O banner desktop ocupa toda a largura da área
           comercial; cadastre também uma arte mobile para controlar o enquadramento em celulares.
           Use imagens de produtos, marcas e campanhas autorizadas. As imagens devem usar HTTPS.
         </p>

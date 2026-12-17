@@ -40,10 +40,10 @@ export const Route = createFileRoute("/admin/pedidos")({
   errorComponent: SectionError,
   head: () => ({
     meta: [
-      { title: "Pedidos | Bewê" },
+      { title: "Pedidos | Painel da loja" },
       {
         name: "description",
-        content: "Acompanhe e gerencie os pedidos da Bewê Acessórios.",
+        content: "Acompanhe e gerencie os pedidos da sua loja.",
       },
     ],
   }),

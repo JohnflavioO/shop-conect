@@ -290,7 +290,7 @@ function ThemePreview({ theme }: { theme: StoreTheme }) {
             <p className="mt-2 truncate text-[11px]">Óculos {name}</p>
             <p className="text-xs font-semibold text-brand">R$ 189,90</p>
             <span className="mt-1.5 block rounded bg-graphite py-1 text-center text-[10px] font-bold text-graphite-foreground">
-              Comprar
+              Adicionar
             </span>
           </div>
         ))}
