@@ -25,6 +25,7 @@ import {
   promotionMenuLabelService,
 } from "@/services/promotionMenuLabel";
 import { BannerLink, type HeroSlide } from "@/components/shop/homeParts";
+import { CategoryCover } from "@/components/shop/CategoryCover";
 import { storeNameFrom, useStoreIdentity } from "@/services/storeIdentity";
 
 const PLATFORM_META = [
@@ -326,13 +327,11 @@ function Index() {
                   search={{ categoria: category }}
                   className="group flex w-24 shrink-0 flex-col items-center gap-3 text-center sm:w-32"
                 >
-                  <span className="grid size-24 place-items-center overflow-hidden rounded-full bg-sand ring-1 ring-graphite/10 transition group-hover:ring-2 group-hover:ring-brand sm:size-32">
+                  <span className="relative grid size-24 place-items-center overflow-hidden rounded-full bg-sand ring-1 ring-graphite/10 transition group-hover:ring-2 group-hover:ring-brand sm:size-32">
                     {coverOf(category) ? (
-                      <img
-                        src={coverOf(category)}
-                        alt=""
-                        loading="lazy"
-                        className="size-full object-cover mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
+                      <CategoryCover
+                        src={coverOf(category)!}
+                        className="transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : store.isBewe ? (
                       <img src="/bewe-monograma-oficial.png" alt="" className="w-1/2 opacity-60" />

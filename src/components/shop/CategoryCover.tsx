@@ -1,0 +1,24 @@
+/**
+ * Foto da categoria dentro do círculo. A foto aparece inteira (nada cortado) e o resto do
+ * círculo é preenchido pela própria foto, ampliada e desfocada: assim um fundo de outra cor,
+ * enviado pelo lojista, continua até a borda em vez de formar um quadrado.
+ */
+export function CategoryCover({ src, className = "" }: { src: string; className?: string }) {
+  return (
+    <>
+      <img
+        src={src}
+        alt=""
+        aria-hidden
+        loading="lazy"
+        className="absolute inset-0 size-full scale-150 object-cover blur-xl mix-blend-multiply"
+      />
+      <img
+        src={src}
+        alt=""
+        loading="lazy"
+        className={`relative size-full object-contain p-[8%] mix-blend-multiply ${className}`}
+      />
+    </>
+  );
+}
