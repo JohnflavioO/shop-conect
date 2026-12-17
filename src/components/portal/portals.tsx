@@ -52,6 +52,7 @@ import { getSupabase } from "@/lib/supabase";
 import { EFFECTIVE_ORDERS_FILTER } from "@/lib/orders";
 import { ErrorState, LoadingState } from "@/components/shop/states";
 import { MyPlanCard } from "@/components/portal/MyPlanCard";
+import { StoreReadinessCard } from "@/components/portal/StoreReadinessCard";
 import { PanelCampaignSlot } from "@/components/portal/PanelCampaignSlot";
 import { AdminDomainSettings } from "@/components/portal/AdminDomainSettings";
 import { AdminIntegrationsSection } from "@/components/portal/AdminIntegrationsSection";
@@ -360,6 +361,7 @@ export function PortalOverview({ portal }: { portal: PortalKey }) {
           <MyPlanCard />
           <PanelCampaignSlot />
         </div>
+        <StoreReadinessCard publishedProducts={productsQuery.isSuccess ? published : null} />
         <section>
           <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
             <div>
