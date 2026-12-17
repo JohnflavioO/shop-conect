@@ -332,7 +332,7 @@ function Index() {
                         src={coverOf(category)}
                         alt=""
                         loading="lazy"
-                        className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                        className="size-full object-contain p-[8%] mix-blend-multiply transition-transform duration-500 group-hover:scale-105"
                       />
                     ) : store.isBewe ? (
                       <img src="/bewe-monograma-oficial.png" alt="" className="w-1/2 opacity-60" />
