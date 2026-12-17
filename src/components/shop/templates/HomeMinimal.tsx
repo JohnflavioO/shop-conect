@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { BannerLink } from "@/components/shop/homeParts";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { PromoCarousel } from "@/components/shop/PromoCarousel";
+import { ShelfMoreButton } from "@/components/shop/ShelfMoreButton";
 import type { HomeData } from "./homeData";
 
 /** Template Minimalista: banner editorial com margens, categorias em texto, fotos grandes. */
@@ -139,14 +140,8 @@ export function HomeMinimal(d: HomeData) {
                   <ProductCard key={product.slug} product={product} />
                 ))}
               </div>
-              <div className="mt-10 text-center">
-                <Link
-                  to="/catalogo"
-                  {...(s.category ? { search: { categoria: s.category } } : {})}
-                  className={`${caps} inline-block border-b border-graphite pb-1 text-graphite`}
-                >
-                  Ver todos
-                </Link>
+              <div className="mt-4">
+                <ShelfMoreButton title={s.title} category={s.category} />
               </div>
             </section>
           ),
