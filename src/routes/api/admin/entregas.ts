@@ -1,17 +1,21 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
-import { overlappingZones, quoteLocal } from "@/server/shipping/engine";
+import { overlappingZones } from "@/server/shipping/engine";
+import { loadStoreShipping, quoteStore, type StoreShipping } from "@/server/shipping/storeShipping";
+import { randomUUID } from "node:crypto";
+import { CredentialsKeyMissingError } from "@/server/payments/credentials";
 import {
-  BEWE_STORE_ID,
-  legacyCarriersAllowed,
-  loadStoreShipping,
-  type StoreShipping,
-} from "@/server/shipping/storeShipping";
+  checkMelhorEnvioToken,
+  loadCarrierConnection,
+  sealToken,
+  storeCarrierQuoter,
+} from "@/server/shipping/storeCarriers";
 
 /**
  * Entregas da LOJA de quem está no painel. A loja vem só da sessão (my_admin_store_id).
  * GET: configuração, métodos, zonas, o que falta e produtos sem peso/medidas.
- * POST {action}: save_settings | save_pickup | save_local | test_quote. Só dono/admin.
+ * POST {action}: save_settings | save_pickup | save_local | test_quote |
+ *   connect_carrier | disconnect_carrier | save_carrier_services. Só dono/admin.
  */
 const reply = (body: object, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -65,8 +69,11 @@ const validTimezone = (tz: string) => {
 export function shippingMissing(config: StoreShipping, storeId: string) {
   const missing: string[] = [];
   const enabled = config.methods.filter((m) => m.enabled);
-  if (!enabled.length && !legacyCarriersAllowed(storeId))
-    missing.push("Ative pelo menos uma forma de entrega (retirada ou entrega própria).");
+  void storeId;
+  if (!enabled.length && !config.carrierConnected)
+    missing.push(
+      "Ative pelo menos uma forma de entrega (retirada, entrega própria ou transportadora).",
+    );
   if (!config.settings.originCep) missing.push("Informe o CEP de origem da loja.");
   if (!config.settings.pkg) missing.push("Informe o pacote padrão (peso e medidas).");
   const pickup = config.methods.find((m) => m.kind === "pickup");
@@ -105,8 +112,7 @@ export const Route = createFileRoute("/api/admin/entregas")({
             zones: config.zones,
             missing: shippingMissing(config, ctx.storeId),
             products_without_size: withoutSize,
-            // TRANSIÇÃO — sai no PR Entregas 2: só a Bewê vê o aviso das transportadoras.
-            carrier_transition: ctx.storeId === BEWE_STORE_ID,
+            carrier: await carrierStatus(ctx.admin, ctx.storeId),
           });
         } catch {
           return reply({ error: "Não foi possível carregar as entregas." }, 503);
@@ -278,27 +284,144 @@ export const Route = createFileRoute("/api/admin/entregas")({
           return reply({ ok: true });
         }
 
+        if (action === "connect_carrier") {
+          const token = typeof body?.["token"] === "string" ? body["token"].trim() : "";
+          if (token.length < 20 || token.length > 4000 || /\s/.test(token))
+            return reply({ error: "Cole o token completo gerado no Melhor Envio." }, 400);
+          const environment = body?.["environment"] === "sandbox" ? "sandbox" : "production";
+          const check = await checkMelhorEnvioToken(token, environment);
+          if (!check.ok) return reply({ error: check.error }, 400);
+          const { data: existing } = await ctx.admin
+            .from("store_carrier_connections")
+            .select("id")
+            .eq("store_id", ctx.storeId)
+            .eq("provider", "melhor_envio")
+            .maybeSingle();
+          const id = (existing?.id as string | undefined) ?? randomUUID();
+          let sealed;
+          try {
+            sealed = sealToken(token, { connectionId: id, storeId: ctx.storeId });
+          } catch (e) {
+            return reply(
+              {
+                error:
+                  e instanceof CredentialsKeyMissingError
+                    ? "Conexão indisponível: o servidor ainda não tem a chave de criptografia."
+                    : "Não foi possível proteger o token.",
+              },
+              503,
+            );
+          }
+          const now = new Date().toISOString();
+          const { error } = await ctx.admin.from("store_carrier_connections").upsert(
+            {
+              id,
+              store_id: ctx.storeId,
+              provider: "melhor_envio",
+              environment,
+              ...sealed,
+              account_label: check.label,
+              ...(existing ? {} : { connected_by: ctx.actorId, connected_at: now }),
+              updated_by: ctx.actorId,
+              updated_at: now,
+            },
+            { onConflict: "store_id,provider" },
+          );
+          if (error) return reply({ error: "Não foi possível salvar a conexão." }, 503);
+          await ctx.admin.from("store_carrier_audit").insert({
+            store_id: ctx.storeId,
+            provider: "melhor_envio",
+            actor_id: ctx.actorId,
+            action: existing ? "replaced" : "connected",
+            token_last4: sealed.token_last4,
+          });
+          return reply({ ok: true, carrier: await carrierStatus(ctx.admin, ctx.storeId) });
+        }
+
+        if (action === "disconnect_carrier") {
+          const { data: removed } = await ctx.admin
+            .from("store_carrier_connections")
+            .delete()
+            .eq("store_id", ctx.storeId)
+            .eq("provider", "melhor_envio")
+            .select("token_last4");
+          if (removed?.length)
+            await ctx.admin.from("store_carrier_audit").insert({
+              store_id: ctx.storeId,
+              provider: "melhor_envio",
+              actor_id: ctx.actorId,
+              action: "disconnected",
+              token_last4: removed[0]!.token_last4,
+            });
+          return reply({ ok: true, carrier: await carrierStatus(ctx.admin, ctx.storeId) });
+        }
+
+        if (action === "save_carrier_services") {
+          const raw = Array.isArray(body?.["services"]) ? body["services"] : null;
+          if (!raw || raw.length > 40 || raw.some((v) => typeof v !== "string" || v.length > 80))
+            return reply({ error: "Lista de serviços inválida." }, 400);
+          const services = [...new Set((raw as string[]).map((v) => v.trim()).filter(Boolean))];
+          const { data, error } = await ctx.admin
+            .from("store_carrier_connections")
+            .update({ services, updated_by: ctx.actorId, updated_at: new Date().toISOString() })
+            .eq("store_id", ctx.storeId)
+            .eq("provider", "melhor_envio")
+            .select("id");
+          if (error || !data?.length)
+            return reply({ error: "Conecte o Melhor Envio antes de escolher os serviços." }, 400);
+          await ctx.admin.from("store_carrier_audit").insert({
+            store_id: ctx.storeId,
+            provider: "melhor_envio",
+            actor_id: ctx.actorId,
+            action: "services_saved",
+          });
+          return reply({ ok: true });
+        }
+
         if (action === "test_quote") {
           const cep = digits(body?.["cep"]);
           const subtotal = money(body?.["subtotal"]) ?? 100;
           if (cep.length !== 8 || Number.isNaN(subtotal))
             return reply({ error: "Informe um CEP de exemplo válido." }, 400);
           const config = await loadStoreShipping(ctx.admin, ctx.storeId);
-          const result = quoteLocal({
-            settings: config.settings,
-            methods: config.methods,
-            zones: config.zones,
+          const carrier = await loadCarrierConnection(ctx.admin, ctx.storeId);
+          const pkg = config.settings.pkg;
+          const result = await quoteStore({
+            db: ctx.admin,
+            storeId: ctx.storeId,
+            config,
             cep,
+            // Exemplo: um item no pacote padrão (sem pacote, a transportadora avisa o que falta).
+            lines: [
+              {
+                id: "00000000-0000-4000-8000-000000000000",
+                qty: 1,
+                price: subtotal,
+                weight: pkg?.weight ?? null,
+                height: pkg?.height ?? null,
+                width: pkg?.width ?? null,
+                length: pkg?.length ?? null,
+              },
+            ],
             subtotal,
-            now: new Date(),
+            secret: "teste-do-painel",
+            carrierQuoter: carrier ? storeCarrierQuoter(ctx.admin, carrier, fetch, false) : null,
           });
           return reply({
             options: result.options.map((o) => ({
-              service: o.service,
+              service: o.kind === "carrier" ? `${o.provider} ${o.service}` : o.service,
               price: o.price,
               estimated_date: o.estimatedDate,
             })),
-            notices: result.notices.map((n) => n.message),
+            carrier_services: result.options
+              .filter((o) => o.kind === "carrier")
+              .map((o) => `${o.provider} ${o.service}`.trim()),
+            notices: [
+              ...result.notices.map((n) => n.message),
+              ...(result.carriers === "missing_package"
+                ? ["Para cotar transportadora, informe o CEP de origem e o pacote padrão."]
+                : []),
+            ],
           });
         }
         return reply({ error: "Ação inválida." }, 400);
@@ -306,3 +429,32 @@ export const Route = createFileRoute("/api/admin/entregas")({
     },
   },
 });
+
+/** Estado da conexão para a tela: nunca o token, só o final. */
+async function carrierStatus(db: Parameters<typeof loadCarrierConnection>[0], storeId: string) {
+  const { data } = await db
+    .from("store_carrier_connections")
+    .select(
+      "provider,environment,token_last4,account_label,services,connected_at,updated_at,connected_by",
+    )
+    .eq("store_id", storeId)
+    .eq("provider", "melhor_envio")
+    .maybeSingle();
+  if (!data) return { melhor_envio: null };
+  let by: string | null = null;
+  if (data.connected_by) {
+    const { data: u } = await db.auth.admin.getUserById(String(data.connected_by));
+    by = u?.user?.email ?? null;
+  }
+  return {
+    melhor_envio: {
+      environment: data.environment,
+      token_last4: data.token_last4,
+      account_label: data.account_label,
+      services: data.services ?? [],
+      connected_at: data.connected_at,
+      updated_at: data.updated_at,
+      connected_by: by,
+    },
+  };
+}

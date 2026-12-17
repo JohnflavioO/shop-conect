@@ -7,7 +7,6 @@ import {
   carrierProducts,
   checkClosingOption,
   ensureBeweSeed,
-  legacyCarriersAllowed,
   quoteStore,
   readQuote,
   shippingSnapshot,
@@ -15,7 +14,6 @@ import {
   type CartLine,
   type StoreShipping,
 } from "./storeShipping";
-import { legacyCarrierQuoterFor } from "./legacyCarrier";
 
 const SECRET = "segredo-de-teste";
 const LOJA_B = "11111111-1111-4111-8111-111111111111";
@@ -154,11 +152,8 @@ describe("motor de cotação", () => {
   });
 });
 
-describe("transportadoras: transição só da Bewê", () => {
-  it("segunda loja não cota pela conta global", async () => {
-    expect(legacyCarriersAllowed(LOJA_B)).toBe(false);
-    expect(legacyCarrierQuoterFor(LOJA_B, db)).toBeNull();
-    const quoter = vi.fn();
+describe("transportadoras: conta da própria loja", () => {
+  it("loja sem conta conectada não cota transportadora (sem conta global)", async () => {
     const r = await quoteStore({
       db,
       storeId: LOJA_B,
@@ -168,9 +163,8 @@ describe("transportadoras: transição só da Bewê", () => {
       subtotal: 100,
       now: QUARTA_10H,
       secret: SECRET,
-      carrierQuoter: quoter,
+      carrierQuoter: null,
     });
-    expect(quoter).not.toHaveBeenCalled();
     expect(r.carriers).toBe("not_configured");
     expect(r.options.some((o) => o.kind === "carrier")).toBe(false);
   });
@@ -211,10 +205,10 @@ describe("transportadoras: transição só da Bewê", () => {
     expect(r.options).toHaveLength(2);
   });
 
-  it("Bewê cota transportadora e ordena por preço", async () => {
+  it("qualquer loja com conta conectada cota transportadora e ordena por preço", async () => {
     const r = await quoteStore({
       db,
-      storeId: BEWE_STORE_ID,
+      storeId: LOJA_B,
       config: config(),
       cep: "88305000",
       lines,
@@ -313,11 +307,12 @@ describe("fechamento do pedido", () => {
     });
   });
 
-  it("transportadora da Bewê fecha pelo preço cotado dentro da validade", async () => {
-    const q = await quoteFor(BEWE_STORE_ID);
+  it("transportadora fecha pelo preço cotado se a loja segue conectada", async () => {
+    const q = await quoteFor(LOJA_B);
     const carrier = q.options.find((o) => o.kind === "carrier")!;
-    const r = check(carrier.quoteToken, { storeId: BEWE_STORE_ID });
+    const r = check(carrier.quoteToken, { config: config({ carrierConnected: true }) });
     expect(r.ok && r.trustedPrice).toBe(8);
+    expect(check(carrier.quoteToken)).toMatchObject({ ok: false, code: "shipping_unavailable" });
   });
 
   it("cópia do pedido não muda quando a configuração muda depois", async () => {
