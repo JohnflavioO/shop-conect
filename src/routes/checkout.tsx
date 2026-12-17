@@ -2,14 +2,6 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, useRef } from "react";
 import { ArrowRight, CheckCircle2, Coins, LockKeyhole, UserRound } from "lucide-react";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { EmptyState, ErrorState } from "@/components/shop/states";
 import { Button } from "@/components/ui/button";
@@ -33,6 +25,7 @@ import {
 import { pageTitle } from "@/services/storeIdentity";
 import { currentStoreId } from "@/lib/currentStore";
 import { fillFromLastOrder, needsLastOrder, profileFromMetadata } from "@/lib/checkoutProfile";
+import { ensureCheckoutSession, isGuest } from "@/lib/checkoutSession";
 import { LoyaltyName, StoreName } from "@/services/storeIdentity";
 
 export const Route = createFileRoute("/checkout")({
@@ -102,12 +95,11 @@ function Checkout() {
           // Sem pedido anterior: segue com o cadastro.
         }
       }
-      return { authenticated: true, email: user.email ?? "", ...saved };
+      return { authenticated: !isGuest(user), email: user.email ?? "", ...saved };
     },
     staleTime: 60_000,
     retry: false,
   });
-  const [authDialogOpen, setAuthDialogOpen] = useState(false);
   const [delivery, setDelivery] = useState({
     name: "",
     document: "",
@@ -152,13 +144,11 @@ function Checkout() {
   const shippingMutation = useMutation({
     mutationFn: async () => {
       const sb = getSupabase();
-      const { data } = await sb.auth.getSession();
-      if (!data.session)
-        throw new Error("Entre ou crie sua conta para consultar o frete e concluir a compra.");
+      const session = await ensureCheckoutSession(sb);
       const response = await fetch("/api/shipping", {
         method: "POST",
         headers: {
-          Authorization: "Bearer " + data.session.access_token,
+          Authorization: "Bearer " + session.access_token,
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
@@ -223,12 +213,7 @@ function Checkout() {
   const m = useMutation({
     mutationFn: async () => {
       const supabase = getSupabase();
-      const { data, error } = await supabase.auth.getSession();
-      if (error)
-        throw new Error(
-          "Não foi possível iniciar a compra agora. Confira sua conexão ou entre na sua conta para continuar.",
-        );
-      if (!data.session) throw new Error("Entre ou crie sua conta para concluir a compra.");
+      const data = { session: await ensureCheckoutSession(supabase) };
       const cleaned = Object.fromEntries(
         Object.entries(delivery).map(([k, v]) => [k, typeof v === "string" ? v.trim() : ""]),
       ) as typeof delivery;
@@ -309,7 +294,6 @@ function Checkout() {
   });
   useEffect(() => {
     if (!profile.data) return;
-    if (!profile.data.authenticated) setAuthDialogOpen(true);
     const { name, document, phone, email, cep, street, number, complement, district, city, state } =
       profile.data;
     setDelivery({
@@ -329,53 +313,6 @@ function Checkout() {
   return (
     <SiteShell>
       <div className="min-h-screen bg-secondary">
-        <Dialog
-          open={authDialogOpen && profile.data?.authenticated === false}
-          onOpenChange={setAuthDialogOpen}
-        >
-          <DialogContent className="max-w-md overflow-hidden rounded-2xl border-0 p-0 shadow-2xl">
-            <div className="bg-gradient-to-br from-sand to-brand-soft px-6 py-7 text-graphite">
-              <div className="mb-4 grid size-12 place-items-center rounded-2xl bg-brand text-graphite shadow-lg shadow-orange-950/20">
-                <LockKeyhole className="size-6" />
-              </div>
-              <DialogHeader>
-                <DialogTitle className="text-left text-2xl font-bold text-graphite">
-                  Entre para concluir sua compra
-                </DialogTitle>
-                <DialogDescription className="mt-2 text-left leading-6 text-graphite/80">
-                  Para consultar as opções de entrega e finalizar o pedido com segurança, entre na
-                  sua conta ou crie uma gratuitamente.
-                </DialogDescription>
-              </DialogHeader>
-            </div>
-            <div className="space-y-3 px-6 py-5">
-              <div className="flex items-start gap-3 rounded-xl bg-orange-50 p-3 text-sm text-slate-700">
-                <CheckCircle2 className="mt-0.5 size-5 shrink-0 text-brand-strong" />
-                <span>
-                  Seu carrinho será mantido. Depois de entrar, você poderá continuar o checkout sem
-                  adicionar os produtos novamente.
-                </span>
-              </div>
-              <Link
-                to="/entrar"
-                search={{ redirect: "/checkout" }}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-brand px-4 py-3 text-sm font-bold text-white shadow-md shadow-orange-200 transition hover:bg-brand-strong"
-              >
-                Entrar na minha conta <ArrowRight className="size-4" />
-              </Link>
-              <Link
-                to="/cadastro"
-                search={{ redirect: "/checkout" }}
-                className="flex min-h-12 w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-800 transition hover:border-orange-300 hover:bg-orange-50"
-              >
-                <UserRound className="size-4" /> Criar conta gratuitamente
-              </Link>
-              <p className="text-center text-xs text-muted-foreground">
-                É rápido e gratuito. Seus dados ficam protegidos.
-              </p>
-            </div>
-          </DialogContent>
-        </Dialog>
         <div className="mx-auto max-w-5xl px-4 py-8 sm:py-10">
           <div className="mb-7 rounded-2xl bg-gradient-to-r from-sand to-brand-soft px-6 py-6 text-graphite shadow-lg sm:flex sm:items-center sm:justify-between">
             <div>
@@ -412,7 +349,7 @@ function Checkout() {
               {!profile.data?.authenticated && (
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-orange-200 bg-orange-50 px-4 py-3 text-sm">
                   <span className="text-muted-foreground">
-                    Quer agilizar suas próximas compras?
+                    Pode comprar sem cadastro. Quer agilizar as próximas compras?
                   </span>
                   <span className="flex gap-3 font-semibold">
                     <Link to="/entrar" className="text-brand underline underline-offset-4">
@@ -593,17 +530,14 @@ function Checkout() {
                       variant="default"
                       className="min-w-52 bg-brand text-white shadow-md shadow-orange-200 transition hover:bg-brand-strong"
                       disabled={
-                        !profile.data?.authenticated ||
                         shippingMutation.isPending ||
                         ![0, 8].includes(delivery.cep.replace(/[^0-9]/g, "").length)
                       }
                       onClick={() => shippingMutation.mutate()}
                     >
-                      {!profile.data?.authenticated
-                        ? "Entre para consultar o frete"
-                        : shippingMutation.isPending
-                          ? "Consultando opções…"
-                          : "Consultar opções de frete"}
+                      {shippingMutation.isPending
+                        ? "Consultando opções…"
+                        : "Consultar opções de frete"}
                     </Button>
                   </div>
                   {shippingMutation.isError && (
@@ -963,7 +897,7 @@ function Checkout() {
                   <Button
                     type="submit"
                     size="lg"
-                    disabled={!profile.data?.authenticated || m.isPending || !selectedShipping}
+                    disabled={m.isPending || !selectedShipping}
                     className="min-h-12 min-w-64 bg-brand text-white shadow-lg shadow-orange-200 hover:bg-brand-strong"
                   >
                     {m.isPending ? "Preparando seu pagamento…" : "Continuar para pagamento"}
