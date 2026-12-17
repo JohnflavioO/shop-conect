@@ -21,9 +21,14 @@ export function ShelfMoreButton({
         to="/catalogo"
         {...(search ? { search } : {})}
         aria-label={`Ver todos os produtos de ${title}`}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-graphite/20 bg-white px-6 py-3 text-sm font-semibold text-graphite shadow-sm transition hover:border-brand hover:bg-brand hover:text-white sm:w-auto"
+        className="group inline-flex h-12 w-full items-center justify-center gap-3 rounded-full bg-graphite px-1.5 sm:pl-6 text-sm font-semibold tracking-wide text-graphite-foreground shadow-[0_8px_20px_-8px_rgba(0,0,0,0.45)] transition hover:bg-brand active:scale-[0.98] sm:w-auto sm:min-w-[240px]"
       >
-        Ver todos <ArrowRight className="size-4" />
+        {/* Espaço do mesmo tamanho da seta, para o texto ficar no centro no celular. */}
+        <span aria-hidden className="size-9 sm:hidden" />
+        <span className="flex-1 text-center sm:flex-none">Ver todos</span>
+        <span className="grid size-9 place-items-center rounded-full bg-white/15 transition-transform group-hover:translate-x-0.5">
+          <ArrowRight className="size-4" />
+        </span>
       </Link>
     </div>
   );
