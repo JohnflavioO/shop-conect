@@ -149,7 +149,7 @@ export function HomeModern(d: HomeData) {
                     src={coverOf(category)}
                     alt=""
                     loading="lazy"
-                    className="size-full object-contain p-[8%] mix-blend-multiply"
+                    className="size-full object-cover mix-blend-multiply"
                   />
                 ) : (
                   <Package className="size-4 text-graphite/40" />
