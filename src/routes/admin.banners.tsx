@@ -12,6 +12,7 @@ import { AdminGate } from "@/components/portal/AdminGate";
 import { BANNER_SIZES, checkBannerImage } from "@/lib/bannerSizes";
 import { BannerImageField, type BannerImageKind } from "@/components/portal/BannerImageField";
 import { BannerDestinationField } from "@/components/portal/BannerDestinationField";
+import { pageTitle } from "@/services/storeIdentity";
 import { targetProblem, urlToTarget } from "@/lib/bannerLink";
 
 /** Leva a tela até o campo com problema e coloca o cursor nele. */
@@ -23,7 +24,7 @@ function focusField(id: string) {
 
 export const Route = createFileRoute("/admin/banners")({
   errorComponent: SectionError,
-  head: () => ({ meta: [{ title: "Banners da home | Bewê" }] }),
+  head: ({ matches }) => ({ meta: [{ title: pageTitle("Banners da home", matches) }] }),
   component: () => (
     <AdminGate>
       <HomepageBannersPage />
@@ -50,7 +51,7 @@ type Slide = {
 };
 type SlideDraft = Omit<Slide, "id">;
 const emptySlide = (): SlideDraft => ({
-  eyebrow: "Bewê",
+  eyebrow: "",
   title: "",
   description: "",
   image_url: "",
@@ -282,7 +283,7 @@ function HomepageBannersPage() {
         </p>
         <h2 className="mt-1 text-2xl font-bold">Banners da página inicial</h2>
         <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-          Gerencie a vitrine principal da Bewê. O banner desktop ocupa toda a largura da área
+          Gerencie a vitrine principal da loja. O banner desktop ocupa toda a largura da área
           comercial; cadastre também uma arte mobile para controlar o enquadramento em celulares.
           Use imagens de produtos, marcas e campanhas autorizadas. As imagens devem usar HTTPS.
         </p>

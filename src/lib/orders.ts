@@ -71,7 +71,7 @@ const isHttpsUrl = (value: string | null | undefined): value is string => {
 };
 
 /** Mensagem de lembrete; o atendente revisa antes de enviar pelo WhatsApp. */
-export function recoveryMessage(order: RecoverableOrder, storeName = "Bewê") {
+export function recoveryMessage(order: RecoverableOrder, storeName = "nossa loja") {
   const NL = String.fromCharCode(10);
   const firstName = (order.customer_name ?? "").trim().split(" ")[0];
   const items = (order.order_items ?? [])

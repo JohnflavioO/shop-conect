@@ -50,7 +50,10 @@ const orders = [
   },
 ];
 
-vi.mock("@/lib/currentStore", () => ({ adminStoreId: async () => "loja-1" }));
+vi.mock("@/lib/currentStore", () => ({
+  adminStoreId: async () => "loja-1",
+  BEWE_STORE_ID: "00000000-0000-4000-8000-000000000001",
+}));
 
 vi.mock("@/lib/supabase", () => {
   const query = {
@@ -60,6 +63,7 @@ vi.mock("@/lib/supabase", () => {
     limit: async () => ({ data: orders, error: null }),
   };
   return {
+    isSupabaseConfigured: () => false,
     getSupabase: () => ({
       from: () => query,
       auth: { getSession: async () => ({ data: { session: null } }) },

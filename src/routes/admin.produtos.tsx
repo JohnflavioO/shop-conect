@@ -26,16 +26,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ProductCategoryField } from "@/components/portal/ProductCategoryField";
 import { Label } from "@/components/ui/label";
+import { pageTitle } from "@/services/storeIdentity";
 import { useStoreSiteUrl } from "@/lib/myStorePlan";
 
 export const Route = createFileRoute("/admin/produtos")({
   errorComponent: SectionError,
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
-      { title: "Produtos | Bewê" },
-      { name: "description", content: "Gestão de produtos da Bewê Acessórios." },
-      { property: "og:title", content: "Produtos | Bewê" },
-      { property: "og:description", content: "Gestão de produtos da Bewê Acessórios." },
+      { title: pageTitle("Produtos", matches) },
+      { name: "description", content: "Gestão de produtos da loja." },
     ],
   }),
   component: ProductsPage,

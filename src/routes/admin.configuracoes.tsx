@@ -20,6 +20,7 @@ import {
 import { getSupabase } from "@/lib/supabase";
 import { createSupabaseCatalog } from "@/services/supabaseCatalog";
 import { Button } from "@/components/ui/button";
+import { pageTitle } from "@/services/storeIdentity";
 import { LoadingState, ErrorState } from "@/components/shop/states";
 
 type CompanyProfile = {
@@ -51,7 +52,7 @@ type CompanyProfile = {
 const emptyCompanyProfile: CompanyProfile = {
   id: 1,
   legal_name: "",
-  trade_name: "Bewê Acessórios",
+  trade_name: "",
   cnpj: "",
   state_registration: "",
   municipal_registration: "",
@@ -67,7 +68,7 @@ const emptyCompanyProfile: CompanyProfile = {
   phone: "",
   institutional_email: "",
   website: "",
-  store_name: "Bewê",
+  store_name: "",
   store_support_email: "",
   store_support_phone: "",
   store_footer_text: "",
@@ -110,7 +111,7 @@ function Field({
 
 export const Route = createFileRoute("/admin/configuracoes")({
   errorComponent: SectionError,
-  head: () => ({ meta: [{ title: "Configurações | Bewê" }] }),
+  head: ({ matches }) => ({ meta: [{ title: pageTitle("Configurações", matches) }] }),
   component: StockSettingsPage,
 });
 
@@ -250,7 +251,7 @@ function StockSettingsPage() {
               Empresa e loja
             </h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Dados oficiais da empresa responsável pela Bewê e informações de contato da loja.
+              Dados oficiais da empresa responsável pela loja e informações de contato.
             </p>
           </div>
           <span className="inline-flex w-fit items-center gap-2 rounded-full border bg-card px-3 py-2 text-xs text-muted-foreground">
@@ -412,7 +413,7 @@ function StockSettingsPage() {
                   label="Nome da loja"
                   value={company.store_name}
                   onChange={(v) => setCompany({ ...company, store_name: v })}
-                  placeholder="Bewê"
+                  placeholder="Nome da loja"
                   required
                 />
                 <Field

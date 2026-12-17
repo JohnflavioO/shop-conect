@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Copy, MessageCircle, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useMyStorePlan } from "@/lib/myStorePlan";
 import {
   RECOVERY_MAX_AGE_DAYS,
   RECOVERY_MIN_AGE_MINUTES,
@@ -59,9 +60,11 @@ export function PaymentRecoveryPanel({ orders }: { orders: RecoverableOrder[] })
       /* ignora */
     }
   };
+  // Nome da loja do painel, para a mensagem ao cliente (nunca o de outra loja).
+  const storeName = useMyStorePlan().data?.store_name?.trim() || "nossa loja";
   const copyMessage = async (order: RecoverableOrder) => {
     try {
-      await navigator.clipboard.writeText(recoveryMessage(order));
+      await navigator.clipboard.writeText(recoveryMessage(order, storeName));
       toast.success("Mensagem copiada.");
       markReminder(order.id);
     } catch {
@@ -100,7 +103,7 @@ export function PaymentRecoveryPanel({ orders }: { orders: RecoverableOrder[] })
       ) : (
         <ul className="divide-y">
           {list.map((order) => {
-            const link = whatsappRecoveryLink(order);
+            const link = whatsappRecoveryLink(order, storeName);
             const remindedAt = reminders[order.id];
             const items = (order.order_items ?? [])
               .map((item) => `${item.qty}× ${item.name_snapshot}`)

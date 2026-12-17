@@ -99,6 +99,11 @@ describe("recuperação de pagamentos", () => {
     expect(whatsappRecoveryLink(order({}))).toMatch(/^https:[/][/]wa[.]me[/]5585999998888[?]text=/);
   });
 
+  it("usa o nome da loja do painel, nunca o da Bewê por padrão", () => {
+    expect(recoveryMessage(order({}), "Loja da Ana")).toContain("Loja da Ana");
+    expect(recoveryMessage(order({}))).not.toContain("Bewê");
+  });
+
   it("oferece novo link quando o pedido não tem link https", () => {
     expect(
       recoveryMessage(

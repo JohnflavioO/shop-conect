@@ -27,6 +27,7 @@ import { isEffectiveOrder } from "@/lib/orders";
 import { PaymentRecoveryPanel } from "@/components/portal/PaymentRecoveryPanel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { pageTitle } from "@/services/storeIdentity";
 import {
   Dialog,
   DialogContent,
@@ -38,13 +39,10 @@ import {
 
 export const Route = createFileRoute("/admin/pedidos")({
   errorComponent: SectionError,
-  head: () => ({
+  head: ({ matches }) => ({
     meta: [
-      { title: "Pedidos | Bewê" },
-      {
-        name: "description",
-        content: "Acompanhe e gerencie os pedidos da Bewê Acessórios.",
-      },
+      { title: pageTitle("Pedidos", matches) },
+      { name: "description", content: "Acompanhe e gerencie os pedidos da loja." },
     ],
   }),
   component: OrdersPage,
