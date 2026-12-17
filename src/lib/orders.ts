@@ -71,7 +71,7 @@ const isHttpsUrl = (value: string | null | undefined): value is string => {
 };
 
 /** Mensagem de lembrete; o atendente revisa antes de enviar pelo WhatsApp. */
-export function recoveryMessage(order: RecoverableOrder, storeName = "Bewê") {
+export function recoveryMessage(order: RecoverableOrder, storeName = "") {
   const NL = String.fromCharCode(10);
   const firstName = (order.customer_name ?? "").trim().split(" ")[0];
   const items = (order.order_items ?? [])
@@ -79,7 +79,7 @@ export function recoveryMessage(order: RecoverableOrder, storeName = "Bewê") {
     .join(", ");
   const total = Number(order.total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   return [
-    `Olá${firstName ? ", " + firstName : ""}! Aqui é da ${storeName}.`,
+    `Olá${firstName ? ", " + firstName : ""}! ${storeName.trim() ? `Aqui é da ${storeName.trim()}.` : "Tudo bem?"}`,
     `Vimos que o seu pedido #${order.id.slice(0, 8).toUpperCase()}${items ? ` (${items})` : ""}, no valor de ${total}, ficou aguardando pagamento.`,
     isHttpsUrl(order.provider_checkout_url)
       ? `Se quiser concluir, é só usar este link: ${order.provider_checkout_url}`

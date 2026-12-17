@@ -50,7 +50,7 @@ type Slide = {
 };
 type SlideDraft = Omit<Slide, "id">;
 const emptySlide = (): SlideDraft => ({
-  eyebrow: "Bewê",
+  eyebrow: "",
   title: "",
   description: "",
   image_url: "",

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Copy, MessageCircle, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useMyStorePlan } from "@/lib/myStorePlan";
 import {
   RECOVERY_MAX_AGE_DAYS,
   RECOVERY_MIN_AGE_MINUTES,
@@ -37,6 +38,7 @@ function loadReminders(): Record<string, string> {
  * com a mensagem pronta (revisável antes de enviar). Nada é enviado automaticamente.
  */
 export function PaymentRecoveryPanel({ orders }: { orders: RecoverableOrder[] }) {
+  const storeName = useMyStorePlan().data?.store_name ?? "";
   const [reminders, setReminders] = useState<Record<string, string>>({});
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -61,7 +63,7 @@ export function PaymentRecoveryPanel({ orders }: { orders: RecoverableOrder[] })
   };
   const copyMessage = async (order: RecoverableOrder) => {
     try {
-      await navigator.clipboard.writeText(recoveryMessage(order));
+      await navigator.clipboard.writeText(recoveryMessage(order, storeName));
       toast.success("Mensagem copiada.");
       markReminder(order.id);
     } catch {

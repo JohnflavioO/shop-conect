@@ -67,7 +67,7 @@ const emptyCompanyProfile: CompanyProfile = {
   phone: "",
   institutional_email: "",
   website: "",
-  store_name: "Bewê",
+  store_name: "",
   store_support_email: "",
   store_support_phone: "",
   store_footer_text: "",
@@ -412,7 +412,7 @@ function StockSettingsPage() {
                   label="Nome da loja"
                   value={company.store_name}
                   onChange={(v) => setCompany({ ...company, store_name: v })}
-                  placeholder="Bewê"
+                  placeholder="Nome da sua loja"
                   required
                 />
                 <Field

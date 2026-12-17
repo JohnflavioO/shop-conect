@@ -60,6 +60,7 @@ vi.mock("@/lib/supabase", () => {
     limit: async () => ({ data: orders, error: null }),
   };
   return {
+    isSupabaseConfigured: () => false,
     getSupabase: () => ({
       from: () => query,
       auth: { getSession: async () => ({ data: { session: null } }) },
