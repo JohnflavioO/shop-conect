@@ -738,8 +738,23 @@ function ProductsPage() {
                 Desativar oculta o produto da loja sem apagar seu cadastro, preços ou imagens.
               </p>
             </div>
+            {save.isError && !save.isPending && (
+              <p
+                role="alert"
+                className="rounded-xl border border-destructive/30 bg-destructive/5 px-4 py-3 text-sm font-medium text-destructive md:col-span-2"
+              >
+                Não foi salvo: {save.error.message}
+              </p>
+            )}
             <div className="flex items-end justify-end gap-2 md:col-span-2">
-              <Button type="button" variant="outline" onClick={() => setForm(null)}>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  save.reset();
+                  setForm(null);
+                }}
+              >
                 Cancelar
               </Button>
               <Button type="submit" disabled={save.isPending}>

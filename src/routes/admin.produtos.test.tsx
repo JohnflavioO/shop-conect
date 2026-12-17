@@ -51,3 +51,20 @@ describe("/admin/produtos: editar", () => {
     expect(scroll).toHaveBeenCalled();
   });
 });
+
+describe("/admin/produtos: erro ao salvar", () => {
+  it("mostra o motivo fixo no formulário, sem depender do aviso que some", async () => {
+    Element.prototype.scrollIntoView = vi.fn();
+    const Page = Route.options.component!;
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <Page />
+      </QueryClientProvider>,
+    );
+    const buttons = await screen.findAllByRole("button", { name: /Editar/ });
+    fireEvent.click(buttons[0]!);
+    fireEvent.click(await screen.findByRole("button", { name: "Salvar produto" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toMatch(/Não foi salvo: .*peso, altura, largura e comprimento/);
+  });
+});
