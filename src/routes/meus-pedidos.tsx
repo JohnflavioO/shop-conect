@@ -1,7 +1,14 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { ArrowRight, ClipboardList, PackageCheck, UserRound, Trash2 } from "lucide-react";
+import {
+  ArrowRight,
+  ClipboardList,
+  MessageCircle,
+  PackageCheck,
+  UserRound,
+  Trash2,
+} from "lucide-react";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { EmptyState, ErrorState } from "@/components/shop/states";
 import { Button } from "@/components/ui/button";
@@ -11,6 +18,8 @@ import { ApiError } from "@/lib/api";
 import { getSupabase } from "@/lib/supabase";
 import { ORDER_STATUS_LABEL, orderService } from "@/services";
 import { pageTitle } from "@/services/storeIdentity";
+import { fetchStoreContact, STORE_CONTACT_KEY } from "@/services/storeContact";
+import { deliveryChatUrl } from "@/lib/deliveryChat";
 
 export const Route = createFileRoute("/meus-pedidos")({
   head: ({ matches }) => ({
@@ -64,6 +73,7 @@ function CustomerAccount() {
     },
     retry: false,
   });
+  const contact = useQuery({ queryKey: STORE_CONTACT_KEY, queryFn: fetchStoreContact });
   const orders = useQuery({
     queryKey: ["my-orders"],
     queryFn: orderService.list,
@@ -307,6 +317,23 @@ function CustomerAccount() {
                             <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
                               <p className="font-semibold">Total: {brl(o.total)}</p>
                               <div className="flex flex-wrap items-center gap-2">
+                                {(() => {
+                                  const chat = deliveryChatUrl(contact.data?.whatsapp ?? "", o);
+                                  return chat ? (
+                                    <Button
+                                      asChild
+                                      size="sm"
+                                      className="bg-[#1f7a4d] text-white hover:bg-[#17613d]"
+                                    >
+                                      <a href={chat} target="_blank" rel="noreferrer">
+                                        <MessageCircle className="mr-1.5 size-4" />
+                                        {o.shipping_snapshot?.kind === "pickup"
+                                          ? "Combinar retirada pelo WhatsApp"
+                                          : "Combinar entrega pelo WhatsApp"}
+                                      </a>
+                                    </Button>
+                                  ) : null;
+                                })()}
                                 {o.status === "pending_payment" &&
                                   (isHttps(o.provider_checkout_url) ? (
                                     <Button
