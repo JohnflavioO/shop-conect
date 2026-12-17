@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Check, LayoutTemplate, Lock, Sparkles } from "lucide-react";
+import { Check, Crown, LayoutTemplate, Lock } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { getSupabase } from "@/lib/supabase";
@@ -140,7 +140,7 @@ export function TemplatePicker() {
       {!allowed && (
         <div className="mt-4 flex flex-col gap-3 rounded-xl border-2 border-emerald-500 bg-emerald-50 p-4 sm:flex-row sm:items-center">
           <span className="grid size-11 shrink-0 place-items-center rounded-full bg-emerald-500 text-white">
-            <Sparkles className="size-5" />
+            <Crown className="size-5" />
           </span>
           <div className="text-sm text-emerald-950">
             <p className="text-base font-bold">

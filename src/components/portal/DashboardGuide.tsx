@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, Sparkles, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, Flag, X } from "lucide-react";
 
 /**
  * Guia do Dashboard: balões de primeiros passos que apontam para o essencial do painel.
@@ -267,7 +267,7 @@ export function DashboardGuide({
         )}
         <div className="flex items-start justify-between gap-3">
           <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-emerald-700">
-            <Sparkles className="size-3.5" /> Primeiros passos
+            <Flag className="size-3.5" /> Primeiros passos
           </span>
           <button
             type="button"
