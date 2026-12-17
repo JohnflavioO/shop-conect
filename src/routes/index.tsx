@@ -167,6 +167,7 @@ function Index() {
     .filter((shelf) => shelf.items.length > 0)
     .slice(0, 7);
   const coverOf = (category: string) => categoryCover(category, chosenCovers, products);
+  const chosenCoverOf = (category: string) => chosenCovers.get(category.trim().toLowerCase());
   const photosOf = (category: string) => [
     ...new Set(products.filter((p) => p.category === category).flatMap((p) => p.images)),
   ];
@@ -181,6 +182,7 @@ function Index() {
       miniBanner,
       categories,
       coverOf,
+      chosenCoverOf,
       photosOf,
       shelves,
       loading: catalog.isPending,
@@ -336,6 +338,7 @@ function Index() {
                     className={`grid size-24 place-items-center overflow-hidden rounded-full transition group-hover:ring-2 group-hover:ring-brand sm:size-32 ${CATEGORY_CIRCLE}`}
                   >
                     <CategoryCover
+                      chosen={chosenCoverOf(category)}
                       sources={photosOf(category)}
                       className="transition-transform duration-500 group-hover:scale-105"
                       fallback={

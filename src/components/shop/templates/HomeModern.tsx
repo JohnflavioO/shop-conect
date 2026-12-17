@@ -148,6 +148,7 @@ export function HomeModern(d: HomeData) {
                 className={`grid size-8 place-items-center overflow-hidden rounded-full ${CATEGORY_CIRCLE}`}
               >
                 <CategoryCover
+                  chosen={d.chosenCoverOf(category)}
                   sources={d.photosOf(category)}
                   fallback={<Package className="size-4 text-graphite/40" />}
                 />

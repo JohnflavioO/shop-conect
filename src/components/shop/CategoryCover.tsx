@@ -49,10 +49,13 @@ export function hasWhiteBackground(src: string): Promise<boolean> {
  * combinar com o círculo; se nenhuma da categoria tiver, mostra o `fallback`.
  */
 export function CategoryCover({
+  chosen,
   sources,
   fallback,
   className = "",
 }: {
+  /** Foto escolhida pelo lojista em Categorias: vale sempre, sem conferir o fundo. */
+  chosen?: string | undefined;
   sources: string[];
   fallback: ReactNode;
   className?: string;
@@ -63,6 +66,7 @@ export function CategoryCover({
   useEffect(() => {
     let alive = true;
     setPicked(undefined);
+    if (chosen) return;
     void (async () => {
       for (const src of sources) {
         if (await hasWhiteBackground(src)) {
@@ -76,8 +80,17 @@ export function CategoryCover({
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
+  }, [key, chosen]);
 
+  if (chosen)
+    return (
+      <img
+        src={chosen}
+        alt=""
+        loading="lazy"
+        className={`size-full object-contain p-[10%] ${className}`}
+      />
+    );
   if (picked === undefined) return null;
   if (picked === null) return <>{fallback}</>;
   return (
