@@ -27,6 +27,7 @@ import { Route as MeusPontosRouteImport } from './routes/meus-pontos'
 import { Route as PagamentoRetornoRouteImport } from './routes/pagamento-retorno'
 import { Route as PainelRouteImport } from './routes/painel'
 import { Route as ParceiroRouteImport } from './routes/parceiro'
+import { Route as PixRouteImport } from './routes/pix'
 import { Route as PrivacidadeRouteImport } from './routes/privacidade'
 import { Route as RecuperarSenhaRouteImport } from './routes/recuperar-senha'
 import { Route as RedefinirSenhaRouteImport } from './routes/redefinir-senha'
@@ -42,6 +43,7 @@ import { Route as AdminProdutosRouteImport } from './routes/admin.produtos'
 import { Route as ApiCobrancaRouteImport } from './routes/api/cobranca'
 import { Route as ApiLoyaltyRouteImport } from './routes/api/loyalty'
 import { Route as ApiOrdersRouteImport } from './routes/api/orders'
+import { Route as ApiPixRouteImport } from './routes/api/pix'
 import { Route as ApiShippingRouteImport } from './routes/api/shipping'
 import { Route as CentralIndexRouteImport } from './routes/central.index'
 import { Route as CentralEntrarRouteImport } from './routes/central.entrar'
@@ -162,6 +164,11 @@ const ParceiroRoute = ParceiroRouteImport.update({
   path: '/parceiro',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PixRoute = PixRouteImport.update({
+  id: '/pix',
+  path: '/pix',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PrivacidadeRoute = PrivacidadeRouteImport.update({
   id: '/privacidade',
   path: '/privacidade',
@@ -235,6 +242,11 @@ const ApiLoyaltyRoute = ApiLoyaltyRouteImport.update({
 const ApiOrdersRoute = ApiOrdersRouteImport.update({
   id: '/api/orders',
   path: '/api/orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPixRoute = ApiPixRouteImport.update({
+  id: '/api/pix',
+  path: '/api/pix',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiShippingRoute = ApiShippingRouteImport.update({
@@ -408,6 +420,7 @@ export interface FileRoutesByFullPath {
   '/pagamento-retorno': typeof PagamentoRetornoRoute
   '/painel': typeof PainelRoute
   '/parceiro': typeof ParceiroRoute
+  '/pix': typeof PixRoute
   '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
@@ -422,6 +435,7 @@ export interface FileRoutesByFullPath {
   '/api/cobranca': typeof ApiCobrancaRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
+  '/api/pix': typeof ApiPixRoute
   '/api/shipping': typeof ApiShippingRoute
   '/central/entrar': typeof CentralEntrarRoute
   '/produto/$slug': typeof ProdutoSlugRoute
@@ -470,6 +484,7 @@ export interface FileRoutesByTo {
   '/pagamento-retorno': typeof PagamentoRetornoRoute
   '/painel': typeof PainelRoute
   '/parceiro': typeof ParceiroRoute
+  '/pix': typeof PixRoute
   '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
@@ -484,6 +499,7 @@ export interface FileRoutesByTo {
   '/api/cobranca': typeof ApiCobrancaRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
+  '/api/pix': typeof ApiPixRoute
   '/api/shipping': typeof ApiShippingRoute
   '/central/entrar': typeof CentralEntrarRoute
   '/produto/$slug': typeof ProdutoSlugRoute
@@ -535,6 +551,7 @@ export interface FileRoutesById {
   '/pagamento-retorno': typeof PagamentoRetornoRoute
   '/painel': typeof PainelRoute
   '/parceiro': typeof ParceiroRoute
+  '/pix': typeof PixRoute
   '/privacidade': typeof PrivacidadeRoute
   '/recuperar-senha': typeof RecuperarSenhaRoute
   '/redefinir-senha': typeof RedefinirSenhaRoute
@@ -549,6 +566,7 @@ export interface FileRoutesById {
   '/api/cobranca': typeof ApiCobrancaRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
+  '/api/pix': typeof ApiPixRoute
   '/api/shipping': typeof ApiShippingRoute
   '/central/entrar': typeof CentralEntrarRoute
   '/produto/$slug': typeof ProdutoSlugRoute
@@ -601,6 +619,7 @@ export interface FileRouteTypes {
     | '/pagamento-retorno'
     | '/painel'
     | '/parceiro'
+    | '/pix'
     | '/privacidade'
     | '/recuperar-senha'
     | '/redefinir-senha'
@@ -615,6 +634,7 @@ export interface FileRouteTypes {
     | '/api/cobranca'
     | '/api/loyalty'
     | '/api/orders'
+    | '/api/pix'
     | '/api/shipping'
     | '/central/entrar'
     | '/produto/$slug'
@@ -663,6 +683,7 @@ export interface FileRouteTypes {
     | '/pagamento-retorno'
     | '/painel'
     | '/parceiro'
+    | '/pix'
     | '/privacidade'
     | '/recuperar-senha'
     | '/redefinir-senha'
@@ -677,6 +698,7 @@ export interface FileRouteTypes {
     | '/api/cobranca'
     | '/api/loyalty'
     | '/api/orders'
+    | '/api/pix'
     | '/api/shipping'
     | '/central/entrar'
     | '/produto/$slug'
@@ -727,6 +749,7 @@ export interface FileRouteTypes {
     | '/pagamento-retorno'
     | '/painel'
     | '/parceiro'
+    | '/pix'
     | '/privacidade'
     | '/recuperar-senha'
     | '/redefinir-senha'
@@ -741,6 +764,7 @@ export interface FileRouteTypes {
     | '/api/cobranca'
     | '/api/loyalty'
     | '/api/orders'
+    | '/api/pix'
     | '/api/shipping'
     | '/central/entrar'
     | '/produto/$slug'
@@ -792,6 +816,7 @@ export interface RootRouteChildren {
   PagamentoRetornoRoute: typeof PagamentoRetornoRoute
   PainelRoute: typeof PainelRoute
   ParceiroRoute: typeof ParceiroRoute
+  PixRoute: typeof PixRoute
   PrivacidadeRoute: typeof PrivacidadeRoute
   RecuperarSenhaRoute: typeof RecuperarSenhaRoute
   RedefinirSenhaRoute: typeof RedefinirSenhaRoute
@@ -801,6 +826,7 @@ export interface RootRouteChildren {
   ApiCobrancaRoute: typeof ApiCobrancaRoute
   ApiLoyaltyRoute: typeof ApiLoyaltyRoute
   ApiOrdersRoute: typeof ApiOrdersRouteWithChildren
+  ApiPixRoute: typeof ApiPixRoute
   ApiShippingRoute: typeof ApiShippingRoute
   ProdutoSlugRoute: typeof ProdutoSlugRoute
   ApiAdminAdministratorsRoute: typeof ApiAdminAdministratorsRoute
@@ -957,6 +983,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ParceiroRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/pix': {
+      id: '/pix'
+      path: '/pix'
+      fullPath: '/pix'
+      preLoaderRoute: typeof PixRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/privacidade': {
       id: '/privacidade'
       path: '/privacidade'
@@ -1060,6 +1093,13 @@ declare module '@tanstack/react-router' {
       path: '/api/orders'
       fullPath: '/api/orders'
       preLoaderRoute: typeof ApiOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/pix': {
+      id: '/api/pix'
+      path: '/api/pix'
+      fullPath: '/api/pix'
+      preLoaderRoute: typeof ApiPixRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/shipping': {
@@ -1332,6 +1372,7 @@ const rootRouteChildren: RootRouteChildren = {
   PagamentoRetornoRoute: PagamentoRetornoRoute,
   PainelRoute: PainelRoute,
   ParceiroRoute: ParceiroRoute,
+  PixRoute: PixRoute,
   PrivacidadeRoute: PrivacidadeRoute,
   RecuperarSenhaRoute: RecuperarSenhaRoute,
   RedefinirSenhaRoute: RedefinirSenhaRoute,
@@ -1341,6 +1382,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCobrancaRoute: ApiCobrancaRoute,
   ApiLoyaltyRoute: ApiLoyaltyRoute,
   ApiOrdersRoute: ApiOrdersRouteWithChildren,
+  ApiPixRoute: ApiPixRoute,
   ApiShippingRoute: ApiShippingRoute,
   ProdutoSlugRoute: ProdutoSlugRoute,
   ApiAdminAdministratorsRoute: ApiAdminAdministratorsRoute,

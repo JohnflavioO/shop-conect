@@ -211,7 +211,12 @@ export const orderService = {
     pickupAuthorization: { name: string; cpf: string; plate: string } | null,
     /** Bewê Pontos a usar como desconto (o servidor valida saldo e limite). */
     loyaltyPoints = 0,
-  ): Promise<{ order_id: string; checkout_url: string; total: number }> => {
+  ): Promise<{
+    order_id: string;
+    checkout_url: string;
+    total: number;
+    pix_here?: boolean;
+  }> => {
     const sb = getSupabase();
     const { data, error } = await sb.auth.getSession();
     if (error || !data.session)
@@ -253,6 +258,7 @@ export const orderService = {
       order_id?: string;
       checkout_url?: string;
       total?: number;
+      pix_here?: boolean;
       error?: string;
     };
     if (!response.ok || !body.order_id || !body.checkout_url)
@@ -261,6 +267,7 @@ export const orderService = {
       order_id: body.order_id,
       checkout_url: body.checkout_url,
       total: Number(body.total ?? 0),
+      pix_here: body.pix_here === true,
     };
   },
   /** Pedidos do próprio usuário (RLS da 0005). Antes da 0005, a tabela não existe => 501. */

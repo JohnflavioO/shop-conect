@@ -290,6 +290,11 @@ function Checkout() {
     },
     onSuccess: (result) => {
       trackAddPaymentInfo(analyticsItems(), result.total, pricing.currency);
+      // Mercado Pago com Pix: QR na própria loja (cartão e boleto seguem pelo link).
+      if (result.pix_here) {
+        window.location.assign(`/pix?pedido=${encodeURIComponent(result.order_id)}`);
+        return;
+      }
       window.location.assign(result.checkout_url);
     },
   });
