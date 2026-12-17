@@ -70,9 +70,6 @@ import { Route as ApiAdminOrdersOrderIdRouteImport } from './routes/api/admin/or
 import { Route as ApiPublicCobrancaSecretRouteImport } from './routes/api/public/cobranca.$secret'
 import { Route as ApiPublicMercadopagoConnectionRouteImport } from './routes/api/public/mercadopago.$connection'
 import { Route as ApiPublicMercadopagoCallbackRouteImport } from './routes/api/public/mercadopago.callback'
-import { Route as ApiShippingMelhorEnvioCallbackRouteImport } from './routes/api/shipping/melhor-envio/callback'
-import { Route as ApiShippingMelhorEnvioConnectRouteImport } from './routes/api/shipping/melhor-envio/connect'
-import { Route as ApiShippingMelhorEnvioStatusRouteImport } from './routes/api/shipping/melhor-envio/status'
 import { Route as ApiPublicPagarmeConnectionTokenRouteImport } from './routes/api/public/pagarme.$connection.$token'
 
 const IndexRoute = IndexRouteImport.update({
@@ -385,24 +382,6 @@ const ApiPublicMercadopagoCallbackRoute =
     path: '/api/public/mercadopago/callback',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiShippingMelhorEnvioCallbackRoute =
-  ApiShippingMelhorEnvioCallbackRouteImport.update({
-    id: '/melhor-envio/callback',
-    path: '/melhor-envio/callback',
-    getParentRoute: () => ApiShippingRoute,
-  } as any)
-const ApiShippingMelhorEnvioConnectRoute =
-  ApiShippingMelhorEnvioConnectRouteImport.update({
-    id: '/melhor-envio/connect',
-    path: '/melhor-envio/connect',
-    getParentRoute: () => ApiShippingRoute,
-  } as any)
-const ApiShippingMelhorEnvioStatusRoute =
-  ApiShippingMelhorEnvioStatusRouteImport.update({
-    id: '/melhor-envio/status',
-    path: '/melhor-envio/status',
-    getParentRoute: () => ApiShippingRoute,
-  } as any)
 const ApiPublicPagarmeConnectionTokenRoute =
   ApiPublicPagarmeConnectionTokenRouteImport.update({
     id: '/api/public/pagarme/$connection/$token',
@@ -443,7 +422,7 @@ export interface FileRoutesByFullPath {
   '/api/cobranca': typeof ApiCobrancaRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
-  '/api/shipping': typeof ApiShippingRouteWithChildren
+  '/api/shipping': typeof ApiShippingRoute
   '/central/entrar': typeof CentralEntrarRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/admin/': typeof AdminIndexRoute
@@ -472,9 +451,6 @@ export interface FileRoutesByFullPath {
   '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
   '/api/public/mercadopago/$connection': typeof ApiPublicMercadopagoConnectionRoute
   '/api/public/mercadopago/callback': typeof ApiPublicMercadopagoCallbackRoute
-  '/api/shipping/melhor-envio/callback': typeof ApiShippingMelhorEnvioCallbackRoute
-  '/api/shipping/melhor-envio/connect': typeof ApiShippingMelhorEnvioConnectRoute
-  '/api/shipping/melhor-envio/status': typeof ApiShippingMelhorEnvioStatusRoute
   '/api/public/pagarme/$connection/$token': typeof ApiPublicPagarmeConnectionTokenRoute
 }
 export interface FileRoutesByTo {
@@ -508,7 +484,7 @@ export interface FileRoutesByTo {
   '/api/cobranca': typeof ApiCobrancaRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
-  '/api/shipping': typeof ApiShippingRouteWithChildren
+  '/api/shipping': typeof ApiShippingRoute
   '/central/entrar': typeof CentralEntrarRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/admin': typeof AdminIndexRoute
@@ -537,9 +513,6 @@ export interface FileRoutesByTo {
   '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
   '/api/public/mercadopago/$connection': typeof ApiPublicMercadopagoConnectionRoute
   '/api/public/mercadopago/callback': typeof ApiPublicMercadopagoCallbackRoute
-  '/api/shipping/melhor-envio/callback': typeof ApiShippingMelhorEnvioCallbackRoute
-  '/api/shipping/melhor-envio/connect': typeof ApiShippingMelhorEnvioConnectRoute
-  '/api/shipping/melhor-envio/status': typeof ApiShippingMelhorEnvioStatusRoute
   '/api/public/pagarme/$connection/$token': typeof ApiPublicPagarmeConnectionTokenRoute
 }
 export interface FileRoutesById {
@@ -576,7 +549,7 @@ export interface FileRoutesById {
   '/api/cobranca': typeof ApiCobrancaRoute
   '/api/loyalty': typeof ApiLoyaltyRoute
   '/api/orders': typeof ApiOrdersRouteWithChildren
-  '/api/shipping': typeof ApiShippingRouteWithChildren
+  '/api/shipping': typeof ApiShippingRoute
   '/central/entrar': typeof CentralEntrarRoute
   '/produto/$slug': typeof ProdutoSlugRoute
   '/admin/': typeof AdminIndexRoute
@@ -605,9 +578,6 @@ export interface FileRoutesById {
   '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
   '/api/public/mercadopago/$connection': typeof ApiPublicMercadopagoConnectionRoute
   '/api/public/mercadopago/callback': typeof ApiPublicMercadopagoCallbackRoute
-  '/api/shipping/melhor-envio/callback': typeof ApiShippingMelhorEnvioCallbackRoute
-  '/api/shipping/melhor-envio/connect': typeof ApiShippingMelhorEnvioConnectRoute
-  '/api/shipping/melhor-envio/status': typeof ApiShippingMelhorEnvioStatusRoute
   '/api/public/pagarme/$connection/$token': typeof ApiPublicPagarmeConnectionTokenRoute
 }
 export interface FileRouteTypes {
@@ -674,9 +644,6 @@ export interface FileRouteTypes {
     | '/api/public/cobranca/$secret'
     | '/api/public/mercadopago/$connection'
     | '/api/public/mercadopago/callback'
-    | '/api/shipping/melhor-envio/callback'
-    | '/api/shipping/melhor-envio/connect'
-    | '/api/shipping/melhor-envio/status'
     | '/api/public/pagarme/$connection/$token'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -739,9 +706,6 @@ export interface FileRouteTypes {
     | '/api/public/cobranca/$secret'
     | '/api/public/mercadopago/$connection'
     | '/api/public/mercadopago/callback'
-    | '/api/shipping/melhor-envio/callback'
-    | '/api/shipping/melhor-envio/connect'
-    | '/api/shipping/melhor-envio/status'
     | '/api/public/pagarme/$connection/$token'
   id:
     | '__root__'
@@ -806,9 +770,6 @@ export interface FileRouteTypes {
     | '/api/public/cobranca/$secret'
     | '/api/public/mercadopago/$connection'
     | '/api/public/mercadopago/callback'
-    | '/api/shipping/melhor-envio/callback'
-    | '/api/shipping/melhor-envio/connect'
-    | '/api/shipping/melhor-envio/status'
     | '/api/public/pagarme/$connection/$token'
   fileRoutesById: FileRoutesById
 }
@@ -840,7 +801,7 @@ export interface RootRouteChildren {
   ApiCobrancaRoute: typeof ApiCobrancaRoute
   ApiLoyaltyRoute: typeof ApiLoyaltyRoute
   ApiOrdersRoute: typeof ApiOrdersRouteWithChildren
-  ApiShippingRoute: typeof ApiShippingRouteWithChildren
+  ApiShippingRoute: typeof ApiShippingRoute
   ProdutoSlugRoute: typeof ProdutoSlugRoute
   ApiAdminAdministratorsRoute: typeof ApiAdminAdministratorsRoute
   ApiAdminCampanhaRoute: typeof ApiAdminCampanhaRoute
@@ -1297,27 +1258,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicMercadopagoCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/shipping/melhor-envio/callback': {
-      id: '/api/shipping/melhor-envio/callback'
-      path: '/melhor-envio/callback'
-      fullPath: '/api/shipping/melhor-envio/callback'
-      preLoaderRoute: typeof ApiShippingMelhorEnvioCallbackRouteImport
-      parentRoute: typeof ApiShippingRoute
-    }
-    '/api/shipping/melhor-envio/connect': {
-      id: '/api/shipping/melhor-envio/connect'
-      path: '/melhor-envio/connect'
-      fullPath: '/api/shipping/melhor-envio/connect'
-      preLoaderRoute: typeof ApiShippingMelhorEnvioConnectRouteImport
-      parentRoute: typeof ApiShippingRoute
-    }
-    '/api/shipping/melhor-envio/status': {
-      id: '/api/shipping/melhor-envio/status'
-      path: '/melhor-envio/status'
-      fullPath: '/api/shipping/melhor-envio/status'
-      preLoaderRoute: typeof ApiShippingMelhorEnvioStatusRouteImport
-      parentRoute: typeof ApiShippingRoute
-    }
     '/api/public/pagarme/$connection/$token': {
       id: '/api/public/pagarme/$connection/$token'
       path: '/api/public/pagarme/$connection/$token'
@@ -1373,22 +1313,6 @@ const ApiOrdersRouteWithChildren = ApiOrdersRoute._addFileChildren(
   ApiOrdersRouteChildren,
 )
 
-interface ApiShippingRouteChildren {
-  ApiShippingMelhorEnvioCallbackRoute: typeof ApiShippingMelhorEnvioCallbackRoute
-  ApiShippingMelhorEnvioConnectRoute: typeof ApiShippingMelhorEnvioConnectRoute
-  ApiShippingMelhorEnvioStatusRoute: typeof ApiShippingMelhorEnvioStatusRoute
-}
-
-const ApiShippingRouteChildren: ApiShippingRouteChildren = {
-  ApiShippingMelhorEnvioCallbackRoute: ApiShippingMelhorEnvioCallbackRoute,
-  ApiShippingMelhorEnvioConnectRoute: ApiShippingMelhorEnvioConnectRoute,
-  ApiShippingMelhorEnvioStatusRoute: ApiShippingMelhorEnvioStatusRoute,
-}
-
-const ApiShippingRouteWithChildren = ApiShippingRoute._addFileChildren(
-  ApiShippingRouteChildren,
-)
-
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRouteWithChildren,
@@ -1417,7 +1341,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiCobrancaRoute: ApiCobrancaRoute,
   ApiLoyaltyRoute: ApiLoyaltyRoute,
   ApiOrdersRoute: ApiOrdersRouteWithChildren,
-  ApiShippingRoute: ApiShippingRouteWithChildren,
+  ApiShippingRoute: ApiShippingRoute,
   ProdutoSlugRoute: ProdutoSlugRoute,
   ApiAdminAdministratorsRoute: ApiAdminAdministratorsRoute,
   ApiAdminCampanhaRoute: ApiAdminCampanhaRoute,

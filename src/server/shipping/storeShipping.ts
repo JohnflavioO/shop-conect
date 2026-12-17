@@ -23,7 +23,6 @@ export const BEWE_STORE_ID = "00000000-0000-4000-8000-000000000001";
  * transportadoras SÓ para a Bewê, identificada pelo ID dela no banco (nunca por nome, slug ou
  * configuração editável). Para qualquer outra loja: "não configurado", sem reserva.
  */
-export const legacyCarriersAllowed = (storeId: string) => storeId === BEWE_STORE_ID;
 
 type Env = Record<string, string | undefined>;
 
@@ -33,6 +32,8 @@ export type StoreShipping = {
   };
   methods: ShippingMethod[];
   zones: DeliveryZone[];
+  /** A loja tem conta de transportadora conectada (a dela; nunca global). */
+  carrierConnected?: boolean;
 };
 
 const num = (v: unknown) => (v == null || v === "" ? null : Number(v));
@@ -84,11 +85,13 @@ export async function loadStoreShipping(
   env: Env = process.env,
 ): Promise<StoreShipping> {
   if (storeId === BEWE_STORE_ID) await ensureBeweSeed(db, env);
-  const [s, m, z] = await Promise.all([
+  const [s, m, z, c] = await Promise.all([
     db.from("store_shipping_settings").select("*").eq("store_id", storeId).maybeSingle(),
     db.from("store_shipping_methods").select("*").eq("store_id", storeId),
     db.from("store_delivery_zones").select("*").eq("store_id", storeId).order("position"),
+    db.from("store_carrier_connections").select("id").eq("store_id", storeId).limit(1),
   ]);
+  const carrierConnected = !c.error && (c.data ?? []).length > 0;
   if (s.error || m.error || z.error) throw new Error("shipping_config_unavailable");
   const row = (s.data ?? {}) as Record<string, unknown>;
   const pkg = [
@@ -98,6 +101,7 @@ export async function loadStoreShipping(
     row["pkg_length_cm"],
   ].map(num);
   return {
+    carrierConnected,
     settings: {
       originCep: typeof row["origin_cep"] === "string" ? row["origin_cep"] : null,
       timezone: typeof row["timezone"] === "string" ? row["timezone"] : "America/Sao_Paulo",
@@ -285,7 +289,7 @@ export async function quoteStore(input: {
   let carriers: FullQuote["carriers"] = "not_configured";
   let carrierOptions: QuoteOption[] = [];
 
-  if (legacyCarriersAllowed(input.storeId) && input.carrierQuoter && /^\d{8}$/.test(input.cep)) {
+  if (input.carrierQuoter && /^\d{8}$/.test(input.cep)) {
     const origin = settings.originCep;
     const prepared = carrierProducts(input.lines, settings.pkg);
     if (!origin || !prepared.products) {
@@ -426,7 +430,7 @@ export function checkClosingOption(input: {
     };
 
   if (t.kind === "carrier") {
-    if (!legacyCarriersAllowed(input.storeId))
+    if (!input.config.carrierConnected)
       return {
         ok: false,
         status: 409,

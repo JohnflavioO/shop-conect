@@ -19,6 +19,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ErrorState, LoadingState } from "@/components/shop/states";
+import {
+  CarrierConnectionPanel,
+  type CarrierStatus,
+} from "@/components/portal/CarrierConnectionPanel";
 
 type Method = {
   id: string;
@@ -70,7 +74,7 @@ type Status = {
   }[];
   missing: string[];
   products_without_size: number;
-  carrier_transition: boolean;
+  carrier: CarrierStatus;
 };
 
 const DAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -157,11 +161,14 @@ export function AdminShippingSettings() {
     free_above: "",
   });
   const [zones, setZones] = useState<Zone[]>([]);
-  const [open, setOpen] = useState<"loja" | "pickup" | "local" | "teste" | null>(null);
+  const [open, setOpen] = useState<"loja" | "pickup" | "local" | "teste" | "melhor_envio" | null>(
+    null,
+  );
   const [testCep, setTestCep] = useState("");
   const [testResult, setTestResult] = useState<{
     options: { service: string; price: number; estimated_date: string }[];
     notices: string[];
+    carrier_services?: string[];
   } | null>(null);
 
   useEffect(() => {
@@ -325,44 +332,47 @@ export function AdminShippingSettings() {
             </Button>
           </div>
         ))}
-        {(
-          [
-            ["Correios - PAC", "Envio econômico dos Correios para mercadorias."],
-            ["Correios - SEDEX", "Envio expresso dos Correios para mercadorias e documentos."],
-            ["Loggi", "Coleta e entrega expressa da Loggi."],
-          ] as const
-        ).map(([title, text]) => (
-          <div key={title} className="flex flex-col rounded-xl border bg-card p-6 shadow-sm">
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <h3 className="text-lg font-semibold">{title}</h3>
-              <img
-                src={
-                  title.startsWith("Correios")
-                    ? "/transportadoras/correios.svg"
-                    : "/transportadoras/loggi.png"
-                }
-                alt={title.startsWith("Correios") ? "Correios" : "Loggi"}
-                className="h-8 w-auto max-w-28 object-contain"
-              />
+        <div
+          className={`flex flex-col rounded-xl border bg-card p-6 shadow-sm ${open === "melhor_envio" ? "ring-2 ring-primary" : ""}`}
+        >
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h3 className="text-lg font-semibold">Melhor Envio</h3>
+            <div className="flex items-center gap-2">
+              <img src="/transportadoras/correios.svg" alt="Correios" className="h-7 w-auto" />
+              <img src="/transportadoras/loggi.png" alt="Loggi" className="h-7 w-auto" />
             </div>
-            <p className="flex-1 text-sm text-muted-foreground">{text}</p>
-            {d.carrier_transition ? (
-              <>
-                <p className="mt-3 text-xs font-medium text-emerald-700">
-                  {title.startsWith("Correios")
-                    ? "● Ativo em transição pela conta atual"
-                    : "● Aparece no checkout quando a conta atual cotar a rota"}
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  Até a loja conectar a própria conta do Melhor Envio.
-                </p>
-              </>
-            ) : null}
-            <Button className="mt-4 w-full" variant="outline" disabled>
-              {d.carrier_transition ? "Ativo (transição)" : "Em breve"}
-            </Button>
           </div>
-        ))}
+          <p className="flex-1 text-sm text-muted-foreground">
+            Correios (PAC, SEDEX), Loggi e outras, pela conta do Melhor Envio da sua loja.
+          </p>
+          <p
+            className={`mt-3 text-xs font-medium ${d.carrier.melhor_envio ? "text-emerald-700" : "text-muted-foreground"}`}
+          >
+            {d.carrier.melhor_envio
+              ? `● Conectado · token …${d.carrier.melhor_envio.token_last4}`
+              : "○ Não conectado"}
+          </p>
+          <Button
+            className="mt-4 w-full"
+            variant={d.carrier.melhor_envio ? "outline" : "default"}
+            onClick={() => setOpen(open === "melhor_envio" ? null : "melhor_envio")}
+          >
+            {open === "melhor_envio"
+              ? "Fechar"
+              : d.carrier.melhor_envio
+                ? "Configurar"
+                : "Conectar"}
+          </Button>
+        </div>
+        <div className="flex flex-col rounded-xl border bg-card p-6 shadow-sm">
+          <h3 className="mb-3 text-lg font-semibold">SuperFrete</h3>
+          <p className="flex-1 text-sm text-muted-foreground">
+            Outra opção para cotar Correios e Loggi pela sua conta.
+          </p>
+          <Button className="mt-4 w-full" variant="outline" disabled>
+            Em breve
+          </Button>
+        </div>
       </div>
 
       {open === "loja" && (
@@ -743,6 +753,13 @@ export function AdminShippingSettings() {
             ))}
           </div>
         </Card>
+      )}
+
+      {open === "melhor_envio" && (
+        <CarrierConnectionPanel
+          status={d.carrier}
+          quotedServices={testResult?.carrier_services ?? []}
+        />
       )}
 
       {open === "teste" && (

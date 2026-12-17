@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient } from "@supabase/supabase-js";
 import { sumByProduct } from "@/lib/quoteItems";
-import { legacyCarrierQuoterFor } from "@/server/shipping/legacyCarrier";
+import { loadCarrierConnection, storeCarrierQuoter } from "@/server/shipping/storeCarriers";
 import { loadStoreShipping, quoteStore, type CartLine } from "@/server/shipping/storeShipping";
 
 type Product = {
@@ -147,6 +147,7 @@ export const Route = createFileRoute("/api/shipping")({
 
         try {
           const config = await loadStoreShipping(db, storeId);
+          const carrier = cep ? await loadCarrierConnection(db, storeId) : null;
           const quote = await quoteStore({
             db,
             storeId,
@@ -155,10 +156,12 @@ export const Route = createFileRoute("/api/shipping")({
             lines: cart,
             subtotal,
             secret: process.env["SHIPPING_QUOTE_SECRET"] || serviceRoleKey,
-            carrierQuoter: legacyCarrierQuoterFor(storeId, db),
+            carrierQuoter: carrier ? storeCarrierQuoter(db, carrier) : null,
           });
           const anyMethod =
-            config.methods.some((m) => m.enabled) || quote.carriers !== "not_configured";
+            config.methods.some((m) => m.enabled) ||
+            config.carrierConnected === true ||
+            quote.carriers !== "not_configured";
           return Response.json({
             options: quote.options.map((o) => ({
               id: o.id,
@@ -187,7 +190,7 @@ export const Route = createFileRoute("/api/shipping")({
                 : []),
               ...quote.notices.map((n) => n.message),
               ...(anyMethod && !quote.options.length && cep
-                ? ["Nenhuma opção de entrega para este CEP."]
+                ? ["Esta loja não entrega neste CEP."]
                 : []),
             ],
           });

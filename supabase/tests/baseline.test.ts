@@ -2301,3 +2301,25 @@ describe("kit do parceiro e funil do link", () => {
     await expect(as(LOJ, "select public.platform_partner_funnels()")).rejects.toThrow(/restrito/);
   });
 });
+
+describe("transportadora por loja", () => {
+  it("lojista e cliente não leem nem gravam a conexão (só o servidor)", async () => {
+    for (const who of [ADMIN, CUSTOMER, "anon"]) {
+      await expect(as(who, "select * from public.store_carrier_connections")).rejects.toThrow();
+      await expect(as(who, "select * from public.store_carrier_audit")).rejects.toThrow();
+    }
+  });
+  it("uma conexão por loja e provedor", async () => {
+    const S = "00000000-0000-4000-8000-000000000001";
+    const ins = () =>
+      db.query(
+        "insert into public.store_carrier_connections (store_id, provider, ciphertext, iv, tag, key_version, token_last4) values ($1, 'melhor_envio', 'c', 'i', 't', 1, 'a3f9')",
+        [S],
+      );
+    await ins();
+    await expect(ins()).rejects.toThrow();
+    await expect(
+      db.query("insert into public.store_carrier_connections (store_id, provider, ciphertext, iv, tag, key_version, token_last4) values ($1, 'correios_global', 'c', 'i', 't', 1, 'x')", [S]),
+    ).rejects.toThrow();
+  });
+});
