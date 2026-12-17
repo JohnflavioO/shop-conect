@@ -67,7 +67,7 @@ export const Route = createFileRoute("/api/admin/orders/$orderId")({
         const { data: order, error } = await auth.admin
           .from("orders")
           .select(
-            "id,user_id,status,currency,total,provider,provider_order_id,provider_charge_id,provider_checkout_url,payment_link_created_at,shipping_amount,shipping_provider,shipping_service,shipping_cep,shipping_street,shipping_number,shipping_complement,shipping_district,shipping_city,shipping_state,customer_name,customer_document,customer_email,customer_phone,refund_reason,refund_last_error,created_at,updated_at",
+            "id,user_id,status,currency,total,provider,provider_order_id,provider_charge_id,provider_checkout_url,payment_link_created_at,shipping_amount,shipping_provider,shipping_service,shipping_cep,shipping_street,shipping_number,shipping_complement,shipping_district,shipping_city,shipping_state,customer_name,customer_document,customer_email,customer_phone,refund_reason,refund_last_error,created_at,updated_at,provider_capture_method,provider_receipt_url,provider_transaction_nsu,coupon_code,coupon_discount_amount,loyalty_discount_amount,pickup_contact_name",
           )
           .eq("id", params.orderId)
           .eq("store_id", auth.store)
@@ -79,14 +79,23 @@ export const Route = createFileRoute("/api/admin/orders/$orderId")({
           );
         if (!order) return Response.json({ error: "Pedido não encontrado." }, { status: 404 });
 
-        const [{ data: items, error: itemsError }, { data: userResult }] = await Promise.all([
-          auth.admin
-            .from("order_items")
-            .select("*")
-            .eq("order_id", params.orderId)
-            .order("name_snapshot"),
-          auth.admin.auth.admin.getUserById(order.user_id),
-        ]);
+        const [{ data: items, error: itemsError }, { data: userResult }, { data: company }] =
+          await Promise.all([
+            auth.admin
+              .from("order_items")
+              .select("*")
+              .eq("order_id", params.orderId)
+              .order("name_snapshot"),
+            auth.admin.auth.admin.getUserById(order.user_id),
+            // Dados da empresa da loja, para o comprovante do pedido.
+            auth.admin
+              .from("platform_company_profile")
+              .select(
+                "legal_name,trade_name,cnpj,address_postal_code,address_street,address_number,address_complement,address_district,address_city,address_state,phone,institutional_email,website,store_name,store_support_email,store_support_phone",
+              )
+              .eq("store_id", auth.store)
+              .maybeSingle(),
+          ]);
         if (itemsError)
           return Response.json(
             { error: "Não foi possível carregar os itens do pedido." },
@@ -107,6 +116,7 @@ export const Route = createFileRoute("/api/admin/orders/$orderId")({
             },
             items: items ?? [],
           },
+          company: company ?? null,
         });
       },
       DELETE: async ({ request, params }) => {

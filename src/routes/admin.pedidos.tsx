@@ -18,7 +18,10 @@ import {
   Truck,
   UserRound,
   MapPin,
+  Printer,
 } from "lucide-react";
+import { openReceipt, type ReceiptCompany, type ReceiptOrder } from "@/lib/orderReceipt";
+import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase";
 import { isEffectiveOrder } from "@/lib/orders";
 import { PaymentRecoveryPanel } from "@/components/portal/PaymentRecoveryPanel";
@@ -86,6 +89,7 @@ type OrderDetails = {
   updated_at: string;
   buyer: { id: string; email: string | null; name: string | null; phone: string | null };
   items: (OrderItem & { product_id: string })[];
+  company: ReceiptCompany | null;
 };
 type Order = {
   id: string;
@@ -148,7 +152,8 @@ function OrdersPage() {
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) throw new Error(payload.error || "Não foi possível carregar o pedido.");
-      return payload.order as OrderDetails;
+      // Os dados da empresa da loja vêm junto, para o comprovante.
+      return { ...payload.order, company: payload.company ?? null } as OrderDetails;
     },
     retry: false,
   });
@@ -471,11 +476,26 @@ function OrdersPage() {
                     {dateTime(selected.updated_at)}
                   </p>
                 </div>
-                <span
-                  className={`rounded-full px-3 py-1.5 text-xs font-semibold ${statusMeta[selected.status]?.className ?? "bg-muted"}`}
-                >
-                  {statusMeta[selected.status]?.label ?? selected.status}
-                </span>
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`rounded-full px-3 py-1.5 text-xs font-semibold ${statusMeta[selected.status]?.className ?? "bg-muted"}`}
+                  >
+                    {statusMeta[selected.status]?.label ?? selected.status}
+                  </span>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="gap-1.5"
+                    onClick={() => {
+                      if (!openReceipt(selected as ReceiptOrder, selected.company))
+                        toast.error(
+                          "O navegador bloqueou a janela. Libere pop-ups para este site.",
+                        );
+                    }}
+                  >
+                    <Printer className="size-4" /> Comprovante
+                  </Button>
+                </div>
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <Info
