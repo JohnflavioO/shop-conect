@@ -27,6 +27,7 @@ import {
 } from "@/services/promotionMenuLabel";
 import { BannerLink, type HeroSlide } from "@/components/shop/homeParts";
 import { CATEGORY_CIRCLE, CategoryCover } from "@/components/shop/CategoryCover";
+import { ShelfMoreButton } from "@/components/shop/ShelfMoreButton";
 import { storeNameFrom, useStoreIdentity } from "@/services/storeIdentity";
 
 const PLATFORM_META = [
@@ -412,6 +413,7 @@ function Index() {
                     <ProductCard key={product.slug} product={product} />
                   ))}
                 </div>
+                <ShelfMoreButton title={shelf.title} category={shelf.category} />
               </div>
             </section>
           ),
