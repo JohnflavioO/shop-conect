@@ -11,6 +11,8 @@ export type KitItem = {
   body: string;
   channel: KitChannel | null;
   file_url: string | null;
+  /** Artes adicionais do material (a primeira fica em file_url). */
+  gallery: string[];
   sort_order: number;
   published: boolean;
 };
@@ -39,6 +41,12 @@ export const CHANNEL_LABEL: Record<KitChannel, string> = {
 
 /** Arquivo do kit: até 3 MB, imagem (JPG, PNG, WebP) ou PDF, conferido pelos bytes. */
 export const KIT_FILE_MAX = 3 * 1024 * 1024;
+/** Máximo de artes adicionais num material (galeria). */
+export const KIT_GALLERY_MAX = 30;
+
+/** Todas as artes/arquivos do material, na ordem: file_url e depois a galeria. */
+export const kitFiles = (i: Pick<KitItem, "file_url" | "gallery">) =>
+  [i.file_url, ...(i.gallery ?? [])].filter((u): u is string => !!u);
 
 export function kitFileType(
   bytes: Uint8Array,
@@ -64,6 +72,11 @@ export function kitItemFromBody(b: Record<string, unknown> | null): KitInput | {
   const title = typeof b?.["title"] === "string" ? b["title"].trim() : "";
   const body = typeof b?.["body"] === "string" ? b["body"].replace(/\r\n/g, "\n").trim() : "";
   const fileRaw = typeof b?.["file_url"] === "string" ? b["file_url"].trim() : "";
+  const galleryRaw = Array.isArray(b?.["gallery"]) ? (b["gallery"] as unknown[]) : [];
+  const gallery = galleryRaw
+    .filter((u): u is string => typeof u === "string")
+    .map((u) => u.trim())
+    .filter(Boolean);
   const channelRaw = b?.["channel"];
   const order = Number(b?.["sort_order"] ?? 0);
   if (title.length < 2 || title.length > 120) return { error: "Título: de 2 a 120 letras." };
@@ -75,6 +88,10 @@ export function kitItemFromBody(b: Record<string, unknown> | null): KitInput | {
     return { error: "Envie o arquivo ou informe o link do material." };
   if (fileRaw && (!/^https:\/\//i.test(fileRaw) || fileRaw.length > 2048))
     return { error: "O link do material precisa começar com https://." };
+  if (gallery.length > KIT_GALLERY_MAX)
+    return { error: `Galeria: até ${KIT_GALLERY_MAX} artes por material.` };
+  if (gallery.some((u) => !/^https:\/\//i.test(u) || u.length > 2048))
+    return { error: "As artes da galeria precisam de endereço https://." };
   const channel =
     kind === "message" &&
     (channelRaw === "whatsapp" || channelRaw === "instagram" || channelRaw === "email")
@@ -88,6 +105,7 @@ export function kitItemFromBody(b: Record<string, unknown> | null): KitInput | {
     body,
     channel,
     file_url: kind === "material" ? fileRaw : null,
+    gallery: kind === "material" ? gallery : [],
     sort_order: Number.isFinite(order) ? Math.max(0, Math.min(9999, Math.round(order))) : 0,
     published: b?.["published"] === true,
   };

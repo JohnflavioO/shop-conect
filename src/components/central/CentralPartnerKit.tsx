@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Eye, EyeOff, FileText, Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { Eye, EyeOff, FileText, Loader2, Pencil, Plus, Trash2, Upload, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -11,6 +11,8 @@ import {
   fillKitText,
   isImage,
   KIT_FILE_MAX,
+  KIT_GALLERY_MAX,
+  kitFiles,
   KIT_KINDS,
   type KitChannel,
   type KitInput,
@@ -26,6 +28,7 @@ const empty = (kind: KitKind): Draft => ({
   body: kind === "message" ? "\n{link}" : "",
   channel: kind === "message" ? "whatsapp" : null,
   file_url: null,
+  gallery: [],
   sort_order: 0,
   published: false,
 });
@@ -66,17 +69,36 @@ export function CentralPartnerKit() {
     }
   };
 
-  const upload = async (file: File) => {
-    if (file.size > KIT_FILE_MAX) return void toast.error("Arquivo: até 3 MB.");
-    const out = await call({ action: "upload", data: await toBase64(file) }, "upload");
-    if (out?.url && draft) {
-      setDraft({
-        ...draft,
-        file_url: out.url,
-        title: draft.title || file.name.replace(/\.[^.]+$/, ""),
-      });
-      toast.success("Arquivo enviado.");
+  /** Envia um ou vários arquivos: o primeiro vira o arquivo principal, os demais entram na galeria. */
+  const upload = async (files: File[]) => {
+    if (!draft) return;
+    let next: Draft = { ...draft, gallery: [...(draft.gallery ?? [])] };
+    let sent = 0;
+    for (const file of files) {
+      if (file.size > KIT_FILE_MAX) {
+        toast.error(`${file.name}: até 3 MB.`);
+        continue;
+      }
+      if (next.file_url && next.gallery.length >= KIT_GALLERY_MAX) {
+        toast.error(`Galeria: até ${KIT_GALLERY_MAX} artes por material.`);
+        break;
+      }
+      const out = await call({ action: "upload", data: await toBase64(file) }, "upload");
+      if (!out?.url) continue;
+      sent++;
+      if (!next.file_url) next = { ...next, file_url: out.url };
+      else next = { ...next, gallery: [...next.gallery, out.url] };
+      if (!next.title) next = { ...next, title: file.name.replace(/\.[^.]+$/, "") };
+      setDraft(next);
     }
+    if (sent) toast.success(sent === 1 ? "Arquivo enviado." : `${sent} arquivos enviados.`);
+  };
+
+  /** Tira um arquivo do material; se for o principal, a próxima arte da galeria assume. */
+  const removeFile = (url: string) => {
+    if (!draft) return;
+    const rest = kitFiles(draft).filter((u) => u !== url);
+    setDraft({ ...draft, file_url: rest[0] ?? null, gallery: rest.slice(1) });
   };
 
   const save = async () => {
@@ -175,26 +197,55 @@ export function CentralPartnerKit() {
                   ) : (
                     <Upload className="size-4" />
                   )}
-                  Enviar arquivo
+                  Enviar arquivos
                   <input
                     type="file"
+                    multiple
                     accept="image/jpeg,image/png,image/webp,application/pdf"
                     className="sr-only"
                     disabled={busy !== ""}
                     onChange={(e) => {
-                      const f = e.target.files?.[0];
-                      if (f) void upload(f);
+                      const fs = Array.from(e.target.files ?? []);
+                      if (fs.length) void upload(fs);
                       e.target.value = "";
                     }}
                   />
                 </label>
               </div>
-              {draft.file_url && isImage(draft.file_url) && (
-                <img
-                  src={draft.file_url}
-                  alt=""
-                  className="max-h-48 rounded-md border object-contain"
-                />
+              <p className="text-xs text-muted-foreground">
+                Selecione várias artes de uma vez para montar uma galeria de posts (até{" "}
+                {KIT_GALLERY_MAX + 1}). O parceiro vê todas em grade e baixa cada uma.
+              </p>
+              {kitFiles(draft).length > 0 && (
+                <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5 lg:grid-cols-6">
+                  {kitFiles(draft).map((u, n) => (
+                    <li
+                      key={u}
+                      className="relative overflow-hidden rounded-md border bg-secondary/40"
+                    >
+                      {isImage(u) ? (
+                        <img
+                          src={u}
+                          alt={`Arte ${n + 1}`}
+                          className="aspect-[4/5] w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex aspect-[4/5] items-center justify-center">
+                          <FileText className="size-6 text-muted-foreground" />
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        aria-label={`Tirar arte ${n + 1}`}
+                        title="Tirar do material"
+                        onClick={() => removeFile(u)}
+                        className="absolute right-1 top-1 rounded-full bg-white/90 p-1 text-slate-700 shadow hover:text-red-700"
+                      >
+                        <X className="size-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               )}
             </div>
           )}
@@ -264,7 +315,14 @@ export function CentralPartnerKit() {
                 {list.map((i) => (
                   <li key={i.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
                     {i.kind === "material" && i.file_url && isImage(i.file_url) ? (
-                      <img src={i.file_url} alt="" className="size-10 rounded object-cover" />
+                      <span className="relative">
+                        <img src={i.file_url} alt="" className="size-10 rounded object-cover" />
+                        {(i.gallery?.length ?? 0) > 0 && (
+                          <span className="absolute -right-2 -top-2 rounded-full bg-slate-900 px-1.5 text-[10px] font-bold text-white">
+                            {kitFiles(i).length}
+                          </span>
+                        )}
+                      </span>
                     ) : i.kind === "material" ? (
                       <FileText className="size-5 text-muted-foreground" />
                     ) : null}
@@ -299,7 +357,7 @@ export function CentralPartnerKit() {
                       type="button"
                       title="Editar"
                       aria-label={`Editar ${i.title}`}
-                      onClick={() => setDraft({ ...i })}
+                      onClick={() => setDraft({ ...i, gallery: i.gallery ?? [] })}
                       className="rounded p-1 text-slate-500 hover:bg-secondary hover:text-slate-900"
                     >
                       <Pencil className="size-4" />
