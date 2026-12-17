@@ -8,6 +8,7 @@ import {
   fillKitText,
   isImage,
   isPdf,
+  kitFiles,
   whatsappShare,
   type KitItem,
 } from "@/lib/partnerKit";
@@ -25,7 +26,7 @@ export function PartnerKit({ link, name }: { link: string; name: string }) {
     queryFn: async () => {
       const { data, error } = await getSupabase()
         .from("partner_kit_items")
-        .select("id,kind,title,body,channel,file_url,sort_order,published")
+        .select("id,kind,title,body,channel,file_url,gallery,sort_order,published")
         .eq("published", true)
         .order("sort_order")
         .order("created_at");
@@ -115,6 +116,52 @@ export function PartnerKit({ link, name }: { link: string; name: string }) {
           </div>
           <ul className="grid gap-4 p-5 sm:grid-cols-2 lg:grid-cols-3">
             {materials.map((m) => {
+              const files = kitFiles(m);
+              if (files.length > 1)
+                return (
+                  <li key={m.id} className="rounded-lg border sm:col-span-2 lg:col-span-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-2 border-b px-3 py-2">
+                      <p className="text-sm font-semibold">
+                        {m.title}
+                        <span className="ml-2 text-xs font-normal text-slate-500">
+                          {files.length} artes
+                        </span>
+                      </p>
+                      {m.body && <p className="text-xs text-slate-600">{fill(m.body)}</p>}
+                    </div>
+                    <ul className="grid grid-cols-2 gap-3 p-3 sm:grid-cols-3 lg:grid-cols-4">
+                      {files.map((u, n) => {
+                        const own = u.includes("/storage/v1/object/public/partner-kit/");
+                        return (
+                          <li key={u} className="flex flex-col overflow-hidden rounded-md border">
+                            {isImage(u) ? (
+                              <a href={u} target="_blank" rel="noreferrer">
+                                <img
+                                  src={u}
+                                  alt={`${m.title}, arte ${n + 1}`}
+                                  className="aspect-[4/5] w-full bg-slate-50 object-cover"
+                                  loading="lazy"
+                                />
+                              </a>
+                            ) : (
+                              <div className="flex aspect-[4/5] items-center justify-center bg-slate-50">
+                                <FileText className="size-8 text-slate-400" />
+                              </div>
+                            )}
+                            <a
+                              href={own ? `${u}?download=` : u}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="inline-flex h-8 items-center justify-center gap-1.5 border-t text-xs font-semibold hover:bg-slate-50"
+                            >
+                              <Download className="size-3.5" /> Baixar arte {n + 1}
+                            </a>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  </li>
+                );
               const url = m.file_url ?? "";
               const own = url.includes("/storage/v1/object/public/partner-kit/");
               return (

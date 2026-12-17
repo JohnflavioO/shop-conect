@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fillKitText, kitFileType, kitItemFromBody, whatsappShare } from "./partnerKit";
+import { fillKitText, kitFileType, kitFiles, kitItemFromBody, whatsappShare } from "./partnerKit";
 
 describe("kit do parceiro", () => {
   it("troca {link} e {parceiro} e monta o link do WhatsApp", () => {
@@ -41,6 +41,33 @@ describe("kit do parceiro", () => {
       "error",
     );
     expect(kitItemFromBody({ kind: "outro", title: "x" })).toHaveProperty("error");
+  });
+  it("aceita galeria de artes só em material, com https e até 30", () => {
+    const base = { kind: "material", title: "Posts", file_url: "https://x/1.png" };
+    expect(
+      kitItemFromBody({ ...base, gallery: ["https://x/2.png", " https://x/3.png "] }),
+    ).toMatchObject({
+      gallery: ["https://x/2.png", "https://x/3.png"],
+    });
+    expect(kitItemFromBody({ ...base, gallery: ["http://x/2.png"] })).toHaveProperty("error");
+    expect(
+      kitItemFromBody({
+        ...base,
+        gallery: Array.from({ length: 31 }, (_, n) => `https://x/${n}.png`),
+      }),
+    ).toHaveProperty("error");
+    expect(
+      kitItemFromBody({
+        kind: "pitch",
+        title: "Por quê",
+        body: "texto longo o bastante",
+        gallery: ["https://x"],
+      }),
+    ).toMatchObject({ gallery: [] });
+    expect(kitFiles({ file_url: "https://a", gallery: ["https://b"] })).toEqual([
+      "https://a",
+      "https://b",
+    ]);
   });
   it("reconhece PDF e imagem pelos bytes", () => {
     expect(kitFileType(new TextEncoder().encode("%PDF-1.7 ..."))).toBe("application/pdf");
