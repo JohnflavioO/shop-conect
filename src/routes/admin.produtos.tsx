@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { SectionError } from "@/components/portal/SectionError";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ChevronDown,
@@ -102,6 +102,15 @@ function ProductsPage() {
   const [term, setTerm] = useState("");
   const [cat, setCat] = useState("");
   const [form, setForm] = useState<ProductForm | null>(null);
+  // O formulário fica no topo da lista: ao abrir (novo ou editar), leva a tela até ele.
+  const formRef = useRef<HTMLElement>(null);
+  const formKey = form ? form.id || "novo" : null;
+  useEffect(() => {
+    if (!formKey) return;
+    const el = formRef.current;
+    el?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+    el?.querySelector<HTMLElement>("h3")?.focus({ preventScroll: true });
+  }, [formKey]);
 
   const save = useMutation({
     mutationFn: async (f: ProductForm) => {
@@ -272,10 +281,16 @@ function ProductsPage() {
       </section>
 
       {form && (
-        <section className="rounded-xl border bg-card p-5 shadow-sm md:p-6">
+        <section
+          ref={formRef}
+          aria-label={form.id ? "Editar produto" : "Novo produto"}
+          className="scroll-mt-4 rounded-xl border bg-card p-5 shadow-sm md:p-6"
+        >
           <div className="mb-5 flex items-start justify-between gap-3">
             <div>
-              <h3 className="text-lg font-bold">{form.id ? "Editar produto" : "Novo produto"}</h3>
+              <h3 tabIndex={-1} className="text-lg font-bold outline-none">
+                {form.id ? "Editar produto" : "Novo produto"}
+              </h3>
               <p className="text-sm text-muted-foreground">
                 As alterações serão gravadas no banco de dados do Supabase.
               </p>
