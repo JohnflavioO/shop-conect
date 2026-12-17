@@ -26,6 +26,7 @@ import { pageTitle } from "@/services/storeIdentity";
 import { currentStoreId } from "@/lib/currentStore";
 import { fillFromLastOrder, needsLastOrder, profileFromMetadata } from "@/lib/checkoutProfile";
 import { ensureCheckoutSession, isGuest } from "@/lib/checkoutSession";
+import { lookupCep } from "@/lib/cep";
 import { LoyaltyName, StoreName } from "@/services/storeIdentity";
 
 export const Route = createFileRoute("/checkout")({
@@ -292,6 +293,35 @@ function Checkout() {
       window.location.assign(result.checkout_url);
     },
   });
+  // CEP completo: preenche o endereço e já consulta o frete, sem clique extra.
+  const cepDigits = delivery.cep.replace(/\D/g, "");
+  const lastCep = useRef("");
+  const [cepStatus, setCepStatus] = useState<"idle" | "loading" | "notfound" | "offline">("idle");
+  useEffect(() => {
+    if (cepDigits.length !== 8 || cepDigits === lastCep.current || items.length === 0) return;
+    lastCep.current = cepDigits;
+    let alive = true;
+    setCepStatus("loading");
+    lookupCep(cepDigits)
+      .then((address) => {
+        if (!alive) return;
+        setCepStatus(address ? "idle" : "notfound");
+        if (address)
+          setDelivery((p) => ({
+            ...p,
+            street: address.street || p.street,
+            district: address.district || p.district,
+            city: address.city || p.city,
+            state: address.state || p.state,
+          }));
+      })
+      .catch(() => alive && setCepStatus("offline"));
+    if (!shippingMutation.isPending) shippingMutation.mutate();
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cepDigits]);
   useEffect(() => {
     if (!profile.data) return;
     const { name, document, phone, email, cep, street, number, complement, district, city, state } =
@@ -362,7 +392,7 @@ function Checkout() {
                 </div>
               )}
               <form
-                className="space-y-5"
+                className="space-y-5 pb-24 sm:pb-0"
                 onSubmit={(e) => {
                   e.preventDefault();
                   m.mutate();
@@ -513,6 +543,15 @@ function Checkout() {
                           }}
                           className="mt-1"
                         />
+                        {key === "cep" && cepStatus !== "idle" && (
+                          <p className="mt-1 text-xs text-muted-foreground" aria-live="polite">
+                            {cepStatus === "loading"
+                              ? "Buscando endereço…"
+                              : cepStatus === "notfound"
+                                ? "CEP não encontrado. Confira os números ou preencha o endereço."
+                                : "Não deu para buscar o endereço agora. Preencha manualmente."}
+                          </p>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -928,6 +967,40 @@ function Checkout() {
                     </p>
                   </div>
                 )}
+                <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/95 p-3 pb-[calc(.75rem+env(safe-area-inset-bottom))] shadow-[0_-10px_30px_-18px_rgba(0,0,0,.35)] backdrop-blur-md sm:hidden">
+                  <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[11px] text-muted-foreground">
+                        {selectedShipping ? "Total com entrega" : "Escolha a entrega"}
+                      </p>
+                      <p className="text-sm font-bold tabular-nums">
+                        {(() => {
+                          const base = summarySubtotal ?? pricing.subtotal;
+                          if (base == null) return "—";
+                          const chosen = selectedShipping
+                            ? shippingOptions.find(
+                                (o) => o.quote_token === selectedShipping.quote_token,
+                              )
+                            : null;
+                          const value = chosen
+                            ? base - loyaltyDiscount + chosen.price
+                            : base - loyaltyDiscount;
+                          return value.toLocaleString("pt-BR", {
+                            style: "currency",
+                            currency: "BRL",
+                          });
+                        })()}
+                      </p>
+                    </div>
+                    <Button
+                      type="submit"
+                      disabled={m.isPending || !selectedShipping}
+                      className="h-11 shrink-0 rounded-xl bg-brand px-5 font-semibold text-white hover:bg-brand-strong"
+                    >
+                      {m.isPending ? "Preparando…" : "Ir para pagamento"}
+                    </Button>
+                  </div>
+                </div>
               </form>
             </>
           )}
