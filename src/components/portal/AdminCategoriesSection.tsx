@@ -5,6 +5,7 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ImageIcon,
   LoaderCircle,
   Pencil,
   Plus,
@@ -22,11 +23,13 @@ import {
   listCategories,
   renameCategory,
   reorderCategories,
+  setCategoryCover,
   validateCategoryName,
   type ProductCategory,
 } from "@/services/productCategories";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { createSupabaseCatalog } from "@/services/supabaseCatalog";
 
 /** Admin → Categorias: cadastrar, renomear, ordenar e excluir categorias de produto. */
 export function AdminCategoriesSection() {
@@ -34,6 +37,19 @@ export function AdminCategoriesSection() {
   const [name, setName] = useState("");
   const [editing, setEditing] = useState<{ id: string; name: string } | null>(null);
   const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState<string | null>(null);
+  const photos = useQuery({
+    queryKey: ["admin", "supabase-products"],
+    queryFn: () => createSupabaseCatalog().listAdmin(),
+    retry: false,
+  });
+  const photosOf = (name: string) => [
+    ...new Set(
+      (photos.data ?? [])
+        .filter((p) => p.category.trim().toLowerCase() === name.trim().toLowerCase())
+        .flatMap((p) => p.images),
+    ),
+  ];
   const categories = useQuery({ queryKey: CATEGORIES_KEY, queryFn: listCategories, retry: false });
   const counts = useQuery({
     queryKey: ["admin", "category-counts"],
@@ -164,7 +180,7 @@ export function AdminCategoriesSection() {
               const total = counts.data?.get(category.name.trim().toLowerCase()) ?? 0;
               const isEditing = editing?.id === category.id;
               return (
-                <li key={category.id} className="flex items-center gap-2 px-4 py-3">
+                <li key={category.id} className="flex flex-wrap items-center gap-2 px-4 py-3">
                   <div className="flex flex-col">
                     <button
                       type="button"
@@ -219,6 +235,23 @@ export function AdminCategoriesSection() {
                     </form>
                   ) : (
                     <>
+                      <button
+                        type="button"
+                        onClick={() => setPicking(picking === category.id ? null : category.id)}
+                        aria-label={`Escolher a foto do círculo de ${category.name}`}
+                        title="Foto do círculo na página inicial"
+                        className="grid size-11 shrink-0 place-items-center overflow-hidden rounded-full border bg-white hover:ring-2 hover:ring-primary"
+                      >
+                        {(category.cover_image_url ?? photosOf(category.name)[0]) ? (
+                          <img
+                            src={category.cover_image_url ?? photosOf(category.name)[0]}
+                            alt=""
+                            className="size-full object-contain"
+                          />
+                        ) : (
+                          <ImageIcon className="size-4 text-muted-foreground" />
+                        )}
+                      </button>
                       <span className="flex-1 font-medium">{category.name}</span>
                       <span className="text-xs text-muted-foreground">
                         {total === 1 ? "1 produto" : `${total} produtos`}
@@ -250,6 +283,55 @@ export function AdminCategoriesSection() {
                         <Trash2 className="size-4" />
                       </Button>
                     </>
+                  )}
+                  {picking === category.id && (
+                    <div className="basis-full rounded-lg border bg-muted/30 p-3">
+                      <p className="mb-2 text-sm font-medium">
+                        Foto do círculo de “{category.name}” na página inicial
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() =>
+                            void run(async () => {
+                              await setCategoryCover(category.id, null);
+                              setPicking(null);
+                            }, "Foto automática (primeiro produto da categoria).")
+                          }
+                          className={`h-20 w-20 rounded-full border text-xs ${!category.cover_image_url ? "ring-2 ring-primary" : ""}`}
+                        >
+                          Automática
+                        </button>
+                        {photosOf(category.name).map((url) => (
+                          <button
+                            key={url}
+                            type="button"
+                            disabled={busy}
+                            aria-label="Usar esta foto"
+                            onClick={() =>
+                              void run(async () => {
+                                await setCategoryCover(category.id, url);
+                                setPicking(null);
+                              }, "Foto do círculo atualizada.")
+                            }
+                            className={`size-20 overflow-hidden rounded-full border bg-white ${category.cover_image_url === url ? "ring-2 ring-primary" : ""}`}
+                          >
+                            <img
+                              src={url}
+                              alt=""
+                              loading="lazy"
+                              className="size-full object-contain"
+                            />
+                          </button>
+                        ))}
+                      </div>
+                      {!photosOf(category.name).length && (
+                        <p className="mt-2 text-xs text-muted-foreground">
+                          Cadastre um produto com foto nesta categoria para escolher.
+                        </p>
+                      )}
+                    </div>
                   )}
                 </li>
               );

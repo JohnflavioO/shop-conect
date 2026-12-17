@@ -1,7 +1,13 @@
 import { getSupabase } from "@/lib/supabase";
 import { pageStoreId } from "@/lib/currentStore";
 
-export type ProductCategory = { id: string; name: string; position: number };
+export type ProductCategory = {
+  id: string;
+  name: string;
+  position: number;
+  /** Foto do círculo na página inicial; null = automática. */
+  cover_image_url?: string | null;
+};
 
 export const CATEGORIES_KEY = ["product-categories"] as const;
 export const CATEGORIES_MIGRATION = "20261211120000_categorias_e_sku.sql";
@@ -16,15 +22,36 @@ export const isMissingCategories = (error: { code?: string; message?: string } |
 
 /** Lista as categorias em ordem. `null` = o banco ainda não tem o cadastro de categorias. */
 export async function listCategories(): Promise<ProductCategory[] | null> {
-  const { data, error } = await getSupabase()
-    .from("product_categories")
-    .select("id,name,position")
-    .eq("store_id", await pageStoreId())
-    .order("position")
-    .order("name");
+  const store = await pageStoreId();
+  const run = (columns: string) =>
+    getSupabase()
+      .from("product_categories")
+      .select(columns)
+      .eq("store_id", store)
+      .order("position")
+      .order("name");
+  let { data, error } = await run("id,name,position,cover_image_url");
+  // Antes da migration da capa (20270122), a coluna não existe: segue sem capa escolhida.
+  if (error?.code === "42703" || /cover_image_url/.test(error?.message ?? ""))
+    ({ data, error } = await run("id,name,position"));
   if (isMissingCategories(error)) return null;
   if (error) throw new Error(error.message);
-  return (data ?? []) as ProductCategory[];
+  return (data ?? []) as unknown as ProductCategory[];
+}
+
+/** Escolhe a foto do círculo da categoria (null = automática). Só HTTPS. */
+export async function setCategoryCover(id: string, url: string | null) {
+  if (url !== null && !/^https:\/\//i.test(url)) throw new Error("Use uma foto do catálogo.");
+  const { error } = await getSupabase()
+    .from("product_categories")
+    .update({ cover_image_url: url })
+    .eq("id", id);
+  if (error)
+    throw new Error(
+      /cover_image_url/.test(error.message)
+        ? "Falta aplicar a atualização 20270122120000_capa_da_categoria.sql no Supabase."
+        : error.message,
+    );
 }
 
 const clean = (name: string) => name.trim().replace(/\s+/g, " ");
