@@ -91,6 +91,11 @@ describe("recuperação de pagamentos", () => {
     expect(whatsappNumber(null)).toBeNull();
   });
 
+  it("usa o nome da loja do painel, nunca o da Bewê por padrão", () => {
+    expect(recoveryMessage(order({}), "Loja da Ana")).toContain("Loja da Ana");
+    expect(recoveryMessage(order({}))).not.toContain("Bewê");
+  });
+
   it("monta a mensagem com nome, pedido, itens e link de pagamento", () => {
     const message = recoveryMessage(order({}));
     expect(message).toContain("Olá, Maria!");

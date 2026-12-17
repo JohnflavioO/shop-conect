@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Check, Copy, Eye, EyeOff, Sparkles } from "lucide-react";
+import { Check, Copy, Eye, EyeOff, KeyRound } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
@@ -155,7 +155,7 @@ export function PasswordField({
               onClick={generate}
               disabled={disabled}
             >
-              <Sparkles className="mr-1 size-3.5" />
+              <KeyRound className="mr-1 size-3.5" />
               Gerar senha
             </Button>
           </div>
