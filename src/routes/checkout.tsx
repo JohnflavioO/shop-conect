@@ -31,6 +31,8 @@ import {
   type AnalyticsItem,
 } from "@/lib/analytics";
 import { pageTitle } from "@/services/storeIdentity";
+import { currentStoreId } from "@/lib/currentStore";
+import { fillFromLastOrder, needsLastOrder, profileFromMetadata } from "@/lib/checkoutProfile";
 import { LoyaltyName, StoreName } from "@/services/storeIdentity";
 
 export const Route = createFileRoute("/checkout")({
@@ -76,21 +78,31 @@ function Checkout() {
           city: "",
           state: "",
         };
-      const meta = user.user_metadata ?? {};
-      return {
-        authenticated: true,
-        name: String(meta["full_name"] ?? ""),
-        document: String(meta["cpf"] ?? meta["cnpj"] ?? ""),
-        phone: String(meta["phone"] ?? ""),
-        email: user.email ?? "",
-        cep: String(meta["shipping_cep"] ?? ""),
-        street: String(meta["shipping_street"] ?? ""),
-        number: String(meta["shipping_number"] ?? ""),
-        complement: String(meta["shipping_complement"] ?? ""),
-        district: String(meta["shipping_district"] ?? ""),
-        city: String(meta["shipping_city"] ?? ""),
-        state: String(meta["shipping_state"] ?? ""),
-      };
+      // getUser: dados atuais do cadastro (a sessão guardada pode estar com dados antigos).
+      const fresh = await getSupabase()
+        .auth.getUser()
+        .catch(() => null);
+      const meta = (fresh?.data.user ?? user).user_metadata ?? {};
+      let saved = profileFromMetadata(meta);
+      if (needsLastOrder(saved)) {
+        try {
+          const { data: last } = await getSupabase()
+            .from("orders")
+            .select(
+              "customer_name,customer_document,customer_phone,shipping_cep,shipping_street,shipping_number,shipping_complement,shipping_district,shipping_city,shipping_state",
+            )
+            .eq("user_id", user.id)
+            .eq("store_id", await currentStoreId())
+            .not("customer_document", "is", null)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          saved = fillFromLastOrder(saved, last);
+        } catch {
+          // Sem pedido anterior: segue com o cadastro.
+        }
+      }
+      return { authenticated: true, email: user.email ?? "", ...saved };
     },
     staleTime: 60_000,
     retry: false,
