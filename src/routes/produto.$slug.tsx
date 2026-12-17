@@ -671,27 +671,16 @@ function ProductPage() {
                     )}
                   </Button>
                 </div>
-                <div className="mt-3 grid grid-cols-2 gap-2.5">
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="h-10 min-w-0 rounded-xl border-border/70 bg-muted/35 text-xs font-semibold hover:bg-muted/70 sm:text-sm"
-                  >
-                    <Link to="/carrinho">
-                      <ShoppingBag className="mr-1.5 size-3.5" />
-                      Carrinho
-                    </Link>
-                  </Button>
-                  <Button
-                    asChild
-                    className="h-10 min-w-0 rounded-xl bg-brand text-xs font-semibold text-brand-foreground hover:bg-brand/90 sm:text-sm"
-                  >
-                    <Link to="/checkout">
-                      Finalizar compra
-                      <ArrowRight className="ml-1.5 size-3.5" />
-                    </Link>
-                  </Button>
-                </div>
+                <Button
+                  asChild
+                  variant="outline"
+                  className="mt-3 h-10 w-full rounded-xl border-border/70 bg-muted/35 text-xs font-semibold hover:bg-muted/70 sm:text-sm"
+                >
+                  <Link to="/carrinho">
+                    <ShoppingBag className="mr-1.5 size-3.5" />
+                    Ver carrinho
+                  </Link>
+                </Button>
                 {canSell(p) && <ShippingEstimate productId={p.slug} qty={purchaseQty} />}
                 {store.comparison && (
                   <div className="mt-3">
