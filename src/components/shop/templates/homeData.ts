@@ -12,6 +12,8 @@ export type HomeData = {
   miniBanner: HeroSlide | undefined;
   categories: string[];
   coverOf: (category: string) => string | undefined;
+  /** Todas as fotos dos produtos da categoria, para o círculo escolher uma de fundo branco. */
+  photosOf: (category: string) => string[];
   /** `promo`: vitrine de promoções, mostrada em carrossel (PromoCarousel). */
   shelves: { title: string; category: string | null; promo?: boolean; items: CatalogProduct[] }[];
   loading: boolean;

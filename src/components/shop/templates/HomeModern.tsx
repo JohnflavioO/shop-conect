@@ -3,7 +3,7 @@ import { ArrowRight, Package } from "lucide-react";
 import { BannerLink } from "@/components/shop/homeParts";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { PromoCarousel } from "@/components/shop/PromoCarousel";
-import { CategoryCover } from "@/components/shop/CategoryCover";
+import { CATEGORY_CIRCLE, CategoryCover } from "@/components/shop/CategoryCover";
 import type { HomeData } from "./homeData";
 
 /** Template Moderno: banner em caixa arredondada, categorias em pílulas, vitrines largas. */
@@ -144,12 +144,13 @@ export function HomeModern(d: HomeData) {
               search={{ categoria: category }}
               className="flex shrink-0 items-center gap-2 rounded-full border border-graphite/15 bg-background py-1.5 pl-1.5 pr-4 text-sm font-medium text-graphite transition hover:border-brand hover:text-brand"
             >
-              <span className="relative grid size-8 place-items-center overflow-hidden rounded-full bg-secondary">
-                {coverOf(category) ? (
-                  <CategoryCover src={coverOf(category)!} />
-                ) : (
-                  <Package className="size-4 text-graphite/40" />
-                )}
+              <span
+                className={`grid size-8 place-items-center overflow-hidden rounded-full ${CATEGORY_CIRCLE}`}
+              >
+                <CategoryCover
+                  sources={d.photosOf(category)}
+                  fallback={<Package className="size-4 text-graphite/40" />}
+                />
               </span>
               {category}
             </Link>

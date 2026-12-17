@@ -25,7 +25,7 @@ import {
   promotionMenuLabelService,
 } from "@/services/promotionMenuLabel";
 import { BannerLink, type HeroSlide } from "@/components/shop/homeParts";
-import { CategoryCover } from "@/components/shop/CategoryCover";
+import { CATEGORY_CIRCLE, CategoryCover } from "@/components/shop/CategoryCover";
 import { storeNameFrom, useStoreIdentity } from "@/services/storeIdentity";
 
 const PLATFORM_META = [
@@ -166,6 +166,9 @@ function Index() {
     .slice(0, 7);
   const coverOf = (category: string) =>
     products.find((p) => p.category === category && p.images[0])?.images[0];
+  const photosOf = (category: string) => [
+    ...new Set(products.filter((p) => p.category === category).flatMap((p) => p.images)),
+  ];
 
   if (store.template !== "classico") {
     const data = {
@@ -177,6 +180,7 @@ function Index() {
       miniBanner,
       categories,
       coverOf,
+      photosOf,
       shelves,
       loading: catalog.isPending,
     };
@@ -327,17 +331,24 @@ function Index() {
                   search={{ categoria: category }}
                   className="group flex w-24 shrink-0 flex-col items-center gap-3 text-center sm:w-32"
                 >
-                  <span className="relative grid size-24 place-items-center overflow-hidden rounded-full bg-sand ring-1 ring-graphite/10 transition group-hover:ring-2 group-hover:ring-brand sm:size-32">
-                    {coverOf(category) ? (
-                      <CategoryCover
-                        src={coverOf(category)!}
-                        className="transition-transform duration-500 group-hover:scale-105"
-                      />
-                    ) : store.isBewe ? (
-                      <img src="/bewe-monograma-oficial.png" alt="" className="w-1/2 opacity-60" />
-                    ) : (
-                      <Package className="size-1/3 text-graphite/30" />
-                    )}
+                  <span
+                    className={`grid size-24 place-items-center overflow-hidden rounded-full transition group-hover:ring-2 group-hover:ring-brand sm:size-32 ${CATEGORY_CIRCLE}`}
+                  >
+                    <CategoryCover
+                      sources={photosOf(category)}
+                      className="transition-transform duration-500 group-hover:scale-105"
+                      fallback={
+                        store.isBewe ? (
+                          <img
+                            src="/bewe-monograma-oficial.png"
+                            alt=""
+                            className="w-1/2 opacity-60"
+                          />
+                        ) : (
+                          <Package className="size-1/3 text-graphite/30" />
+                        )
+                      }
+                    />
                   </span>
                   <span className="text-sm font-medium text-graphite group-hover:text-brand">
                     {category}
