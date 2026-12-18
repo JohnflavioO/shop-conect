@@ -72,7 +72,8 @@ export function CentralPlans() {
             <p className="mt-1 text-xs text-muted-foreground">
               Templates: {plan.allow_templates ? "escolha livre" : "padrão"} · Clube de pontos:{" "}
               {plan.allow_loyalty ? "incluído" : "não incluído"} · Comparação de produtos:{" "}
-              {plan.allow_comparison ? "incluída" : "não incluída"} · Suporte:{" "}
+              {plan.allow_comparison ? "incluída" : "não incluída"} · Financeiro:{" "}
+              {plan.allow_finance ? "incluído" : "não incluído"} · Suporte:{" "}
               {[plan.support_ai && "IA", plan.support_human_chat && "humano no chat"]
                 .filter(Boolean)
                 .join(" e ") || "e-mail"}
@@ -124,6 +125,7 @@ function PlanForm({
   const [allowTemplates, setAllowTemplates] = useState(plan?.allow_templates ?? false);
   const [allowLoyalty, setAllowLoyalty] = useState(plan?.allow_loyalty ?? false);
   const [allowComparison, setAllowComparison] = useState(plan?.allow_comparison ?? false);
+  const [allowFinance, setAllowFinance] = useState(plan?.allow_finance ?? false);
   const [supportAi, setSupportAi] = useState(plan?.support_ai ?? true);
   const [supportHuman, setSupportHuman] = useState(plan?.support_human_chat ?? false);
   const [saving, setSaving] = useState(false);
@@ -158,6 +160,7 @@ function PlanForm({
       allow_templates: allowTemplates,
       allow_loyalty: allowLoyalty,
       allow_comparison: allowComparison,
+      allow_finance: allowFinance,
       support_ai: supportAi,
       support_human_chat: supportHuman,
       semiannual_discount_pct: pct,
@@ -281,6 +284,14 @@ function PlanForm({
           onChange={(e) => setAllowComparison(e.target.checked)}
         />
         Comparação de produtos
+      </label>
+      <label className="flex items-center gap-2 text-sm font-medium md:col-span-2">
+        <input
+          type="checkbox"
+          checked={allowFinance}
+          onChange={(e) => setAllowFinance(e.target.checked)}
+        />
+        Financeiro (vendas no balcão, clientes, custo e margem)
       </label>
       <label className="flex items-center gap-2 text-sm font-medium md:col-span-2">
         <input

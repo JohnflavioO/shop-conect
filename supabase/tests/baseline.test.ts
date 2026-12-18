@@ -188,6 +188,23 @@ describe("migration base da Bewe", () => {
     expect(await as("anon", "select * from public.storefront_promotion_prices($1)", [store])).toEqual([]);
   });
 
+  it("financeiro: o plano com allow_finance libera sem liberação na Central; cliente nunca", async () => {
+    const store = "00000000-0000-4000-8000-000000000001";
+    const can = async (who: string) =>
+      (await as<{ ok: boolean }>(who, "select public.can_manage_finance($1) as ok", [store]))[0]!.ok;
+    expect(await can(ADMIN)).toBe(false);
+    const setPlan = (on: boolean) =>
+      db.query(
+        "update public.plans set allow_finance = $1 where id = (select plan_id from public.store_subscriptions where store_id = $2)",
+        [on, store],
+      );
+    await setPlan(true);
+    expect(await can(ADMIN)).toBe(true);
+    expect(await can(CUSTOMER)).toBe(false);
+    await setPlan(false);
+    expect(await can(ADMIN)).toBe(false);
+  });
+
   it("financeiro: clientes do site aparecem e viram cliente do balcão uma vez só", async () => {
     const store = "00000000-0000-4000-8000-000000000001";
     const site = "eeeeeeee-eeee-4eee-8eee-000000000001";

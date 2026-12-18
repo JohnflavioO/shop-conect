@@ -20,6 +20,8 @@ export type Plan = {
   allow_loyalty: boolean;
   /** O plano inclui a comparação de produtos na vitrine. */
   allow_comparison: boolean;
+  /** O plano inclui o Financeiro (balcão, clientes, custo e margem). */
+  allow_finance: boolean;
   /** Suporte com IA no chat. */
   support_ai: boolean;
   /** Suporte humano no chat. */
@@ -61,6 +63,7 @@ export async function fetchPlans(): Promise<Plan[]> {
     allow_templates: p.allow_templates === true,
     allow_loyalty: p.allow_loyalty === true,
     allow_comparison: p.allow_comparison === true,
+    allow_finance: p.allow_finance === true,
     support_ai: p.support_ai !== false,
     support_human_chat: p.support_human_chat === true,
     semiannual_discount_pct: Number(p.semiannual_discount_pct ?? 0),

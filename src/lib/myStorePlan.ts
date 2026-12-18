@@ -115,7 +115,7 @@ export type StoreFeatures = {
   chosen: Template;
   /** Comparação de produtos na vitrine (Venda+ ou liberação na Central). */
   comparison: boolean;
-  /** Financeiro (custos e margem): só por liberação do Super admin na Central. */
+  /** Financeiro: plano com o recurso (Venda+) ou liberação do Super admin na Central. */
   finance: boolean;
 };
 export type Template = "classico" | "moderno" | "minimalista";
@@ -136,7 +136,7 @@ export function useMyStoreFeatures() {
       const [features, store, finance] = await Promise.all([
         sb.rpc("store_features", { p_store: storeId }).maybeSingle(),
         sb.from("stores").select("template").eq("id", storeId).maybeSingle(),
-        sb.rpc("store_feature_granted", { p_store: storeId, p_feature: "finance" }),
+        sb.rpc("can_manage_finance", { p_store: storeId }),
       ]);
       const f = features.data as {
         templates?: boolean;
