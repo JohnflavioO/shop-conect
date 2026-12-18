@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, Copy, CreditCard, Loader2, QrCode } from "lucide-react";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { Button } from "@/components/ui/button";
+import { useCart } from "@/lib/cart";
 import { getSupabase } from "@/lib/supabase";
 import { pageTitle } from "@/services/storeIdentity";
 
@@ -25,6 +26,12 @@ function PixPage() {
   const [pix, setPix] = useState<Pix | null>(null);
   const [error, setError] = useState("");
   const [paid, setPaid] = useState(false);
+  const { clear: clearCart } = useCart();
+  // Pago: o carrinho virou pedido.
+  useEffect(() => {
+    if (paid) clearCart();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [paid]);
   const [copied, setCopied] = useState(false);
   const [otherUrl, setOtherUrl] = useState<string | null>(null);
   const asked = useRef(false);

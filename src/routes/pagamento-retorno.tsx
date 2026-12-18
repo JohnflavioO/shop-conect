@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { SiteShell } from "@/components/shop/SiteShell";
 import { trackPurchase } from "@/lib/analytics";
+import { useCart } from "@/lib/cart";
 import { pageTitle } from "@/services/storeIdentity";
 
 /** Registra a compra na medição com os valores gravados no pedido (o comprador lê o próprio pedido pelo RLS). */
@@ -51,6 +52,12 @@ function PaymentReturn() {
   const [state, setState] = useState<"checking" | "paid" | "pending" | "attention" | "error">(
     "checking",
   );
+  const { clear: clearCart } = useCart();
+  // Pago: o carrinho virou pedido.
+  useEffect(() => {
+    if (state === "paid") clearCart();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state]);
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const orderNsu = params.get("order_nsu") ?? "";

@@ -52,10 +52,17 @@ const orders = [
 
 vi.mock("@/lib/currentStore", () => ({ adminStoreId: async () => "loja-1" }));
 
+// Sem roteador no teste: o link vira um <a> simples.
+vi.mock("@tanstack/react-router", async (original) => ({
+  ...(await original<typeof import("@tanstack/react-router")>()),
+  Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
+}));
+
 vi.mock("@/lib/supabase", () => {
   const query = {
     select: () => query,
     eq: () => query,
+    or: () => query,
     order: () => query,
     limit: async () => ({ data: orders, error: null }),
   };
@@ -79,12 +86,13 @@ describe("/admin/pedidos", () => {
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByText("#AAAAAAAA")).toBeInTheDocument();
-    expect(screen.getByText("3 resultado(s)")).toBeInTheDocument();
+    expect(await screen.findByText("#BBBBBBBB")).toBeInTheDocument();
+    expect(screen.queryByText("#AAAAAAAA")).not.toBeInTheDocument();
+    expect(await screen.findByText("2 resultado(s)")).toBeInTheDocument();
     const card = (label: string) =>
       screen.getByText(label, { selector: "article p" }).closest("article")!;
-    // Pedidos efetivos: apenas os que geraram checkout ou foram pagos (2 de 3).
-    expect(card("Pedidos efetivos")).toHaveTextContent(/^Pedidos efetivos2Checkout/);
+    // Pedidos: pagos ou aguardando com checkout (2 de 3); o sem checkout vai para Carrinhos abandonados.
+    expect(card("Pedidos")).toHaveTextContent(/^Pedidos2Pagos/);
     // Aguardando pagamento: só o pedido pendente que já gerou checkout.
     expect(card("Aguardando pagamento")).toHaveTextContent(/^Aguardando pagamento1Não/);
     expect(card("Total confirmado")).toHaveTextContent(/R\$\s?300,00/);

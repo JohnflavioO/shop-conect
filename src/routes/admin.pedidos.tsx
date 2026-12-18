@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { SectionError } from "@/components/portal/SectionError";
 import { adminStoreId } from "@/lib/currentStore";
 import { useMemo, useState } from "react";
@@ -23,8 +23,7 @@ import {
 import { openReceipt, type ReceiptCompany, type ReceiptOrder } from "@/lib/orderReceipt";
 import { toast } from "sonner";
 import { getSupabase } from "@/lib/supabase";
-import { isEffectiveOrder } from "@/lib/orders";
-import { PaymentRecoveryPanel } from "@/components/portal/PaymentRecoveryPanel";
+import { isListedOrder, LISTED_ORDERS_FILTER } from "@/lib/orders";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -192,10 +191,12 @@ function OrdersPage() {
           "id,user_id,status,currency,total,provider,provider_order_id,provider_charge_id,provider_checkout_url,payment_link_created_at,customer_name,customer_phone,created_at,updated_at,order_items(*)",
         )
         .eq("store_id", await adminStoreId())
+        .or(LISTED_ORDERS_FILTER)
         .order("created_at", { ascending: false })
         .limit(250);
       if (error) throw error;
-      return (data ?? []) as unknown as Order[];
+      // Cancelado, recusado e checkout nunca gerado ficam em Carrinhos abandonados.
+      return ((data ?? []) as unknown as Order[]).filter(isListedOrder);
     },
     retry: false,
     staleTime: 15_000,
@@ -216,11 +217,10 @@ function OrdersPage() {
     [orders, search, statusFilter],
   );
   const selected = detailsQuery.data ?? null;
-  const effectiveOrders = orders.filter(isEffectiveOrder);
   const totalPaid = orders
     .filter((order) => order.status === "paid")
     .reduce((sum, order) => sum + Number(order.total), 0);
-  const pending = effectiveOrders.filter((order) => order.status === "pending_payment").length;
+  const pending = orders.filter((order) => order.status === "pending_payment").length;
   const needsAttention = orders.filter((order) => order.status === "refund_required").length;
 
   return (
@@ -234,6 +234,17 @@ function OrdersPage() {
           <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             Consulte os dados do comprador, entrega, produtos e pagamento de cada pedido.
           </p>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+            Quem não concluiu o pagamento ou deixou itens no carrinho está em{" "}
+            <Link
+              to="/admin/$secao"
+              params={{ secao: "carrinhos-abandonados" }}
+              className="font-medium text-sidebar-primary underline-offset-4 hover:underline"
+            >
+              Carrinhos abandonados
+            </Link>
+            .
+          </p>
         </div>
         <Button
           variant="outline"
@@ -245,14 +256,12 @@ function OrdersPage() {
         </Button>
       </section>
 
-      {!ordersQuery.isPending && !ordersQuery.isError && <PaymentRecoveryPanel orders={orders} />}
-
       <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Metric
           icon={ShoppingCart}
-          label="Pedidos efetivos"
-          value={ordersQuery.isPending ? "…" : String(effectiveOrders.length)}
-          detail="Checkout iniciado ou pagamento confirmado"
+          label="Pedidos"
+          value={ordersQuery.isPending ? "…" : String(orders.length)}
+          detail="Pagos ou aguardando pagamento"
         />
         <Metric
           icon={Clock3}
@@ -331,8 +340,8 @@ function OrdersPage() {
           <div>
             <h3 className="font-semibold">Lista de pedidos</h3>
             <p className="mt-1 text-xs text-muted-foreground">
-              Abra um pedido para ver os dados completos. Pedidos sem checkout iniciado podem ser
-              excluídos com reautenticação. Pedidos com checkout ou pagamento são preservados.
+              Abra um pedido para ver os dados completos. Pedidos com checkout ou pagamento são
+              preservados.
             </p>
           </div>
           <span className="text-sm text-muted-foreground">{filtered.length} resultado(s)</span>
@@ -353,11 +362,13 @@ function OrdersPage() {
             className="h-10 rounded-md border border-input bg-background px-3 text-sm"
           >
             <option value="all">Todos os status</option>
-            {Object.entries(statusMeta).map(([value, meta]) => (
-              <option key={value} value={value}>
-                {meta.label}
-              </option>
-            ))}
+            {Object.entries(statusMeta)
+              .filter(([value]) => value !== "cancelled" && value !== "rejected")
+              .map(([value, meta]) => (
+                <option key={value} value={value}>
+                  {meta.label}
+                </option>
+              ))}
           </select>
         </div>
 

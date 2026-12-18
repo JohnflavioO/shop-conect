@@ -262,6 +262,58 @@ describe("migration base da Bewe", () => {
     await db.query("update public.store_feature_grants set revoked_at = now() where feature = $1", ["finance"]);
   });
 
+  it("carrinhos abandonados: cliente salva o próprio carrinho; lojista vê depois de 1 hora; pagar limpa", async () => {
+    const store = "00000000-0000-4000-8000-000000000001";
+    // Cliente próprio: outros testes já criam pedidos para o CUSTOMER.
+    const buyer = "eeeeeeee-eeee-4eee-8eee-000000000010";
+    await db.query(
+      "insert into auth.users (id, email, raw_user_meta_data) values ($1, 'carrinho@site.test', $2::jsonb)",
+      [buyer, JSON.stringify({ registration_type: "cliente", full_name: "Bia Carrinho", phone: "85988887777" })],
+    );
+    const save = (who: string, items: unknown) =>
+      as(who, "select public.save_my_cart($1, $2::jsonb)", [store, JSON.stringify(items)]);
+    const list = () =>
+      as<{ user_id: string; items: { slug: string; qty: number; color: string | null }[] }>(
+        ADMIN,
+        "select * from public.admin_abandoned_carts() where user_id = $1",
+        [buyer],
+      );
+
+    await expect(save("anon", [{ slug: "a", qty: 1 }])).rejects.toThrow();
+    await save(buyer, [{ slug: "oculos-sol", name: "Óculos", qty: 2, color: "Preto", image: "javascript:x", extra: 1 }]);
+    const [saved] = await as<{ items: Record<string, unknown>[] }>(
+      buyer,
+      "select items from public.saved_carts where store_id = $1",
+      [store],
+    );
+    expect(saved!.items).toEqual([{ slug: "oculos-sol", name: "Óculos", qty: 2, color: "Preto", image: null }]);
+    // Outro usuário não lê o carrinho alheio.
+    expect(await as(OTHER, "select * from public.saved_carts where user_id = $1", [buyer])).toEqual([]);
+
+    // Recente: ainda não é abandonado.
+    expect(await list()).toEqual([]);
+    await db.query("update public.saved_carts set updated_at = now() - interval '2 hours' where user_id = $1", [buyer]);
+    expect((await list())[0]).toEqual(expect.objectContaining({ user_id: buyer, name: "Bia Carrinho" }));
+    // Salvar os mesmos itens não reinicia o tempo.
+    await save(buyer, [{ slug: "oculos-sol", name: "Óculos", qty: 2, color: "Preto" }]);
+    expect(await list()).toHaveLength(1);
+    await expect(as(CUSTOMER, "select * from public.admin_abandoned_carts()")).rejects.toThrow(/Sem permissão/);
+
+    // Foi ao pagamento depois: sai da lista; pagou: o carrinho é apagado.
+    const order = await one<{ id: string }>(
+      `insert into public.orders (store_id, user_id, idempotency_key, total) values ($1, $2, gen_random_uuid(), 10) returning id`,
+      [store, buyer],
+    );
+    expect(await list()).toEqual([]);
+    await db.query("update public.orders set status = 'paid' where id = $1", [order!.id]);
+    expect(await one("select 1 from public.saved_carts where user_id = $1", [buyer])).toBeUndefined();
+
+    // Vazio apaga.
+    await save(buyer, [{ slug: "x", qty: 1 }]);
+    await save(buyer, []);
+    expect(await one("select 1 from public.saved_carts where user_id = $1", [buyer])).toBeUndefined();
+  });
+
   it("financeiro: orçamento não baixa estoque; concluir baixa; sem estoque bloqueia; cancelar devolve", async () => {
     const store = "00000000-0000-4000-8000-000000000001";
     const p = await saveProduct(ADMIN, "Óculos Balcão", 100);
