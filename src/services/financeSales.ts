@@ -134,6 +134,11 @@ export const financeSales = {
     return data as string;
   },
 
+  async deleteSale(id: string) {
+    const { error } = await getSupabase().rpc("admin_delete_manual_sale", { p_id: id });
+    if (error) throw new Error(friendly(error.message, "Não foi possível excluir."));
+  },
+
   async cancelSale(id: string) {
     const { error } = await getSupabase().rpc("admin_cancel_manual_sale", { p_id: id });
     if (error) throw new Error(friendly(error.message, "Não foi possível cancelar."));
