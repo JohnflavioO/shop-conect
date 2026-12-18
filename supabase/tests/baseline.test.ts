@@ -315,6 +315,12 @@ describe("migration base da Bewe", () => {
     await as(ADMIN, "select public.admin_cancel_manual_sale($1)", [direct]);
     await as(ADMIN, "select public.admin_cancel_manual_sale($1)", [direct]);
     expect(await stock()).toBe(1);
+    // Excluir: só cancelada; a concluída precisa ser cancelada antes.
+    await expect(as(ADMIN, "select public.admin_delete_manual_sale($1)", [quote])).rejects.toThrow(/cancelado/);
+    await as(ADMIN, "select public.admin_delete_manual_sale($1)", [direct]);
+    expect(await one("select id from public.manual_sales where id = $1", [direct])).toBeUndefined();
+    expect(await one("select id from public.manual_sale_items where sale_id = $1", [direct])).toBeUndefined();
+    expect(await stock()).toBe(1);
     await db.query("update public.store_feature_grants set revoked_at = now() where feature = $1", ["finance"]);
   });
 

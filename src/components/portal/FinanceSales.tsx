@@ -104,6 +104,15 @@ export function FinanceSales() {
     onError: (e) => toast.error(e.message),
   });
 
+  const remove = useMutation({
+    mutationFn: financeSales.deleteSale,
+    onSuccess: () => {
+      toast.success("Excluído.");
+      void qc.invalidateQueries({ queryKey: SALES_KEY });
+    },
+    onError: (e) => toast.error(e.message),
+  });
+
   if (editing)
     return (
       <SaleEditor
@@ -235,6 +244,24 @@ export function FinanceSales() {
               {s.status === "quote" && (
                 <Button type="button" size="sm" onClick={() => setEditing(s)}>
                   Editar ou concluir
+                </Button>
+              )}
+              {s.status === "cancelled" && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  disabled={remove.isPending}
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Excluir de vez o nº ${saleNumber(s.number)}? Isso não pode ser desfeito.`,
+                      )
+                    )
+                      remove.mutate(s.id);
+                  }}
+                >
+                  <Trash2 className="size-4" /> Excluir
                 </Button>
               )}
               {s.status !== "cancelled" && (
