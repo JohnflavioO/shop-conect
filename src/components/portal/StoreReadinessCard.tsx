@@ -43,6 +43,11 @@ export function StoreReadinessCard({ publishedProducts }: { publishedProducts: n
     staleTime: 60_000,
   });
 
+  // Só decide depois de tudo carregado; antes, os passos ainda desconhecidos pareciam pendentes
+  // e o cartão aparecia por um instante e sumia.
+  if (payment.isPending || shipping.isPending || contact.isPending || publishedProducts === null)
+    return null;
+
   const steps = readinessSteps({
     canSell: payment.data ? payment.data.canSell === true : null,
     shippingMissing: shipping.data ? (shipping.data.missing ?? []) : null,
