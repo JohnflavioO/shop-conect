@@ -1733,6 +1733,13 @@ describe("Comparação de produtos por plano e liberações por loja", () => {
       [loja],
     );
     expect((await features(loja)).comparison).toBe(false);
+    // Apagar: só revogada ou vencida, só o super admin.
+    const active = (await as<{ id: string }>(OTHER, "select public.platform_grant_feature($1, 'comparison', 'Ativa') as id", [loja]))[0]!.id;
+    await expect(as(OTHER, "select public.platform_delete_feature_grant($1)", [active])).rejects.toThrow(/revogada ou vencida/);
+    await expect(as(ADMIN, "select public.platform_delete_feature_grant($1)", [id])).rejects.toThrow(/administrador da plataforma/);
+    await as(OTHER, "select public.platform_delete_feature_grant($1)", [id]);
+    expect(await one("select id from public.store_feature_grants where id = $1", [id])).toBeUndefined();
+    await as(OTHER, "select public.platform_revoke_feature($1)", [active]);
   });
 
   it("só o super admin libera; lojista e cliente não leem nem liberam", async () => {
