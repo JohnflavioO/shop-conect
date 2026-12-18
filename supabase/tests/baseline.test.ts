@@ -188,6 +188,56 @@ describe("migration base da Bewe", () => {
     expect(await as("anon", "select * from public.storefront_promotion_prices($1)", [store])).toEqual([]);
   });
 
+  it("financeiro: custo só com liberação, só para o lojista, e importação tudo ou nada", async () => {
+    const store = "00000000-0000-4000-8000-000000000001";
+    const productId = await saveProduct(ADMIN, "Óculos Custo", 120);
+    await db.query("update public.products set sku = 'CUSTO-1' where id = $1", [productId]);
+    const importRows = (rows: unknown[], updatePrice = false) =>
+      as(ADMIN, "select public.admin_import_costs($1::jsonb, $2) as n", [JSON.stringify(rows), updatePrice]);
+
+    // Sem a liberação do Super admin: nada de custo.
+    await expect(
+      as(ADMIN, "insert into public.product_costs (product_id, cost) values ($1, 40)", [productId]),
+    ).rejects.toThrow(/row-level security/);
+    await expect(importRows([{ line: 2, sku: "CUSTO-1", cost: "40" }])).rejects.toThrow(/não está liberado/);
+
+    await db.query(
+      "insert into public.store_feature_grants (store_id, feature, reason) values ($1, 'finance', 'teste')",
+      [store],
+    );
+    await as(ADMIN, "insert into public.product_costs (product_id, cost) values ($1, 40)", [productId]);
+    expect(await as(ADMIN, "select cost from public.product_costs where product_id = $1", [productId])).toEqual([
+      { cost: "40.00" },
+    ]);
+    // Cliente não vê e visitante nem consulta.
+    expect(await as(CUSTOMER, "select * from public.product_costs")).toEqual([]);
+    await expect(as("anon", "select * from public.product_costs")).rejects.toThrow(/permission denied/);
+
+    // Importação: custo e (só se pedir) preço; um SKU errado desfaz tudo.
+    expect(await importRows([{ line: 2, sku: "custo-1", cost: "55,5".replace(",", "."), price: "150" }])).toEqual([
+      { n: 1 },
+    ]);
+    const price = async () =>
+      (await one<{ p: string }>("select customer_price as p from public.product_prices where product_id = $1", [productId]))?.p;
+    expect(await price()).toBe("120.00");
+    await expect(
+      importRows(
+        [
+          { line: 2, sku: "CUSTO-1", cost: "60", price: "150" },
+          { line: 3, sku: "NAO-EXISTE", cost: "10" },
+        ],
+        true,
+      ),
+    ).rejects.toThrow(/Linha 3/);
+    expect(await price()).toBe("120.00");
+    expect(await importRows([{ line: 2, sku: "CUSTO-1", cost: "60", price: "150" }], true)).toEqual([{ n: 1 }]);
+    expect(await price()).toBe("150.00");
+    expect((await one<{ cost: string }>("select cost from public.product_costs where product_id = $1", [productId]))?.cost).toBe(
+      "60.00",
+    );
+    await db.query("update public.store_feature_grants set revoked_at = now() where feature = $1", ["finance"]);
+  });
+
   it("aplica desconto de pontos no pedido", async () => {
     await db.exec(
       `update public.loyalty_points_ledger set available_at = now() - interval '1 minute' where user_id = '${CUSTOMER}' and kind = 'earn'`,

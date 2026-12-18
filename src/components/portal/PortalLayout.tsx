@@ -102,7 +102,8 @@ export function PortalLayout({
     s.slug === "pontos-clientes" && isBewe ? { ...s, label: LOYALTY_NAME } : s,
   );
   // Clube fora do plano: o item fica no menu com cadeado e um aviso (não abre a seção).
-  const visible = named;
+  // Financeiro: só aparece quando o Super admin libera para a loja.
+  const visible = named.filter((s) => s.slug !== "financeiro" || features.data?.finance);
   const lockedSlug = features.data && !features.data.loyalty ? "pontos-clientes" : null;
   const [lockInfo, setLockInfo] = useState(false);
   const storeName = portalStoreName(isBewe, myPlan.data);
