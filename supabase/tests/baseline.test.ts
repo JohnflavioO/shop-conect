@@ -314,6 +314,56 @@ describe("migration base da Bewe", () => {
     expect(await one("select 1 from public.saved_carts where user_id = $1", [buyer])).toBeUndefined();
   });
 
+  it("e-mail de carrinho: só loja ligada, depois de 3 horas, uma vez por carrinho; descadastro respeitado", async () => {
+    const store = "00000000-0000-4000-8000-000000000001";
+    const buyer = "eeeeeeee-eeee-4eee-8eee-000000000011";
+    await db.query(
+      "insert into auth.users (id, email, raw_user_meta_data) values ($1, 'email@site.test', $2::jsonb)",
+      [buyer, JSON.stringify({ registration_type: "cliente", full_name: "Caio Email" })],
+    );
+    const save = (items: unknown) =>
+      as(buyer, "select public.save_my_cart($1, $2::jsonb)", [store, JSON.stringify(items)]);
+    const age = (hours: number) =>
+      db.query(`update public.saved_carts set updated_at = now() - ($2 || ' hours')::interval where user_id = $1`, [
+        buyer,
+        String(hours),
+      ]);
+    const batch = async () =>
+      (await db.query<{ user_id: string; updated_at: string; name: string; store_slug: string }>(
+        "select * from public.abandoned_cart_email_batch() where user_id = $1",
+        [buyer],
+      )).rows;
+
+    await save([{ slug: "oculos", name: "Óculos", qty: 1 }]);
+    await age(4);
+    expect(await batch()).toEqual([]); // loja desligada
+
+    // Só o lojista liga; cliente não.
+    await expect(as(buyer, "select public.admin_set_abandoned_cart_email(true)")).rejects.toThrow(/Sem permissão/);
+    await as(ADMIN, "select public.admin_set_abandoned_cart_email(true)");
+    expect((await as<{ on: boolean }>(ADMIN, "select public.admin_abandoned_cart_email() as on"))[0]!.on).toBe(true);
+    await expect(as(buyer, "select * from public.abandoned_cart_email_batch()")).rejects.toThrow(/permission denied/);
+
+    await age(2);
+    expect(await batch()).toEqual([]); // menos de 3 horas
+    await age(4);
+    const [row] = await batch();
+    expect(row).toEqual(expect.objectContaining({ name: "Caio Email", store_slug: "bewe" }));
+
+    // Marcado: não sai de novo. Mudou o carrinho: vale outro e-mail.
+    await db.query("select public.mark_abandoned_cart_emailed($1, $2, $3)", [buyer, store, row!.updated_at]);
+    expect(await batch()).toEqual([]);
+    await save([{ slug: "oculos", name: "Óculos", qty: 2 }]);
+    await age(4);
+    expect(await batch()).toHaveLength(1);
+
+    // Pediu para sair: não recebe mais.
+    await db.query("select public.unsubscribe_marketing_email($1, $2)", [buyer, store]);
+    expect(await batch()).toEqual([]);
+
+    await as(ADMIN, "select public.admin_set_abandoned_cart_email(false)");
+  });
+
   it("financeiro: orçamento não baixa estoque; concluir baixa; sem estoque bloqueia; cancelar devolve", async () => {
     const store = "00000000-0000-4000-8000-000000000001";
     const p = await saveProduct(ADMIN, "Óculos Balcão", 100);
