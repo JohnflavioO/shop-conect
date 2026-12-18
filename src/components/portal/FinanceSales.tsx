@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Download, Plus, Printer, Trash2 } from "lucide-react";
+import { Download, FileDown, Plus, Printer, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ErrorState, LoadingState } from "@/components/shop/states";
 import { CustomerForm } from "@/components/portal/FinanceCustomers";
-import { adminStoreId } from "@/lib/currentStore";
+import { adminStoreId, BEWE_STORE_ID } from "@/lib/currentStore";
 import { getSupabase } from "@/lib/supabase";
 import { useMyStorePlan } from "@/lib/myStorePlan";
 import {
@@ -19,6 +19,7 @@ import {
   saleProfit,
   salesToCsv,
   type PaymentMethod,
+  type ReceiptOptions,
   type Sale,
   type SaleStatus,
 } from "@/lib/manualSales";
@@ -67,20 +68,27 @@ async function loadProducts(): Promise<Product[]> {
     }));
 }
 
-function openReceipt(sale: Sale, storeName: string) {
+/** Abre o comprovante numa janela própria e chama a impressão (de onde também sai o PDF). */
+function openReceipt(sale: Sale, brand: ReceiptOptions, pdf = false) {
   const w = window.open("", "_blank");
   if (!w) return void toast.error("Permita janelas (pop-up) para ver o comprovante.");
-  w.document.write(receiptHtml(sale, storeName));
+  w.document.write(receiptHtml(sale, { ...brand, autoPrint: true }));
   w.document.close();
   w.focus();
-  w.print();
+  if (pdf) toast.info("No destino da impressão, escolha “Salvar como PDF”.");
 }
 
 /** Vendas no balcão: orçamentos e vendas concluídas, comprovante e planilha. */
 export function FinanceSales() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: SALES_KEY, queryFn: financeSales.sales });
-  const storeName = useMyStorePlan().data?.store_name ?? "Loja";
+  const plan = useMyStorePlan().data;
+  // Só a Bewê tem logo própria hoje; as outras lojas aparecem pelo nome.
+  const brand: ReceiptOptions = {
+    storeName: plan?.store_name ?? "Loja",
+    logoUrl:
+      plan?.store_id === BEWE_STORE_ID ? `${window.location.origin}/bewe-logo-oficial.png` : null,
+  };
   const [editing, setEditing] = useState<Sale | "new" | null>(null);
   const [status, setStatus] = useState<SaleStatus | "">("");
   const [from, setFrom] = useState("");
@@ -100,7 +108,7 @@ export function FinanceSales() {
     return (
       <SaleEditor
         sale={editing === "new" ? null : editing}
-        storeName={storeName}
+        brand={brand}
         onClose={() => setEditing(null)}
       />
     );
@@ -212,9 +220,17 @@ export function FinanceSales() {
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => openReceipt(s, storeName)}
+                onClick={() => openReceipt(s, brand)}
               >
-                <Printer className="size-4" /> Comprovante
+                <Printer className="size-4" /> Imprimir
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => openReceipt(s, brand, true)}
+              >
+                <FileDown className="size-4" /> Exportar PDF
               </Button>
               {s.status === "quote" && (
                 <Button type="button" size="sm" onClick={() => setEditing(s)}>
@@ -261,11 +277,11 @@ function Stat({ label, value }: { label: string; value: string }) {
 /** Montar a venda: cliente, itens, desconto, pagamento; salvar orçamento ou concluir. */
 function SaleEditor({
   sale,
-  storeName,
+  brand,
   onClose,
 }: {
   sale: Sale | null;
-  storeName: string;
+  brand: ReceiptOptions;
   onClose: () => void;
 }) {
   const qc = useQueryClient();
@@ -330,7 +346,7 @@ function SaleEditor({
       await qc.invalidateQueries({ queryKey: PRODUCTS_KEY });
       const fresh = (qc.getQueryData(SALES_KEY) as Sale[] | undefined)?.find((s) => s.id === id);
       if (complete && fresh && window.confirm("Abrir o comprovante para imprimir?"))
-        openReceipt(fresh, storeName);
+        openReceipt(fresh, brand);
       onClose();
     },
     onError: (e) => toast.error(e.message),

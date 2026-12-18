@@ -116,38 +116,114 @@ const esc = (v: unknown) =>
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!,
   );
 
-/** Comprovante (orçamento ou venda) para imprimir ou salvar em PDF. Todo dado é escapado. */
-export function receiptHtml(s: Sale, storeName: string) {
-  const title = s.status === "quote" ? "Orçamento" : "Comprovante de venda";
+export type ReceiptOptions = {
+  storeName: string;
+  /** Endereço completo (https://…) da logo; sem logo, o nome da loja aparece em texto. */
+  logoUrl?: string | null;
+  /** Abre a janela de impressão assim que a logo carrega. */
+  autoPrint?: boolean;
+};
+
+/** Nome do arquivo sugerido ao salvar em PDF: "Orcamento-0001-Bewe-Acessorios". */
+export function receiptFileName(s: Pick<Sale, "status" | "number">, storeName: string) {
+  const kind = s.status === "quote" ? "Orcamento" : "Venda";
+  const store = storeName
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^A-Za-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+  return [kind, saleNumber(s.number), store].filter(Boolean).join("-");
+}
+
+/** Comprovante (orçamento ou venda) em A4, para imprimir ou salvar em PDF. Todo dado é escapado. */
+export function receiptHtml(s: Sale, opts: ReceiptOptions) {
+  const isQuote = s.status === "quote";
+  const title = isQuote ? "Orçamento" : "Comprovante de venda";
+  const when = dateTime(s.completed_at ?? s.created_at);
+  const logo =
+    opts.logoUrl && /^https:\/\//.test(opts.logoUrl)
+      ? `<img class="logo" src="${esc(opts.logoUrl)}" alt="${esc(opts.storeName)}">`
+      : `<p class="store">${esc(opts.storeName)}</p>`;
   const rows = s.items
     .map(
-      (i) =>
-        `<tr><td>${esc(i.name)}${i.color ? ` <small>(${esc(i.color)})</small>` : ""}${i.sku ? `<br><small>SKU ${esc(i.sku)}</small>` : ""}</td><td class="n">${i.qty}</td><td class="n">${brl(Number(i.unit_price))}</td><td class="n">${brl(Number(i.line_total))}</td></tr>`,
+      (i, n) =>
+        `<tr><td class="idx">${n + 1}</td><td><strong>${esc(i.name)}</strong>${
+          i.color || i.sku
+            ? `<span class="sub">${[i.color && `Cor: ${esc(i.color)}`, i.sku && `SKU ${esc(i.sku)}`].filter(Boolean).join(" · ")}</span>`
+            : ""
+        }</td><td class="n">${i.qty}</td><td class="n">${brl(Number(i.unit_price))}</td><td class="n">${brl(Number(i.line_total))}</td></tr>`,
     )
     .join("");
-  const customer = [
-    esc(s.customer_name),
-    s.customer_document && `CPF/CNPJ: ${esc(formatDocument(s.customer_document))}`,
-    s.customer_phone && `Telefone: ${esc(s.customer_phone)}`,
-    s.customer_email && `E-mail: ${esc(s.customer_email)}`,
-    s.customer_address && `Endereço: ${esc(s.customer_address)}`,
-  ]
-    .filter(Boolean)
-    .join("<br>");
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${title} nº ${saleNumber(s.number)}</title>
-<style>body{font:14px/1.5 system-ui,sans-serif;color:#111;max-width:720px;margin:24px auto;padding:0 16px}
-h1{font-size:20px;margin:0}h2{font-size:14px;margin:20px 0 6px}table{width:100%;border-collapse:collapse}
-td,th{border-bottom:1px solid #ddd;padding:6px 4px;text-align:left;vertical-align:top}.n{text-align:right;white-space:nowrap}
-.tot td{border:0}.big{font-size:16px;font-weight:700}.muted{color:#555}${s.status === "cancelled" ? ".stamp{color:#b91c1c;font-weight:700}" : ""}</style></head>
-<body><h1>${esc(storeName)}</h1>
-<p class="muted">${title} nº ${saleNumber(s.number)} · ${dateTime(s.completed_at ?? s.created_at)}${s.status === "cancelled" ? ' · <span class="stamp">CANCELADA</span>' : ""}</p>
-<h2>Cliente</h2><p>${customer}</p>
-<h2>Itens</h2><table><thead><tr><th>Produto</th><th class="n">Qtd.</th><th class="n">Preço</th><th class="n">Total</th></tr></thead><tbody>${rows}</tbody></table>
-<table class="tot"><tr><td class="n">Subtotal</td><td class="n">${brl(Number(s.subtotal))}</td></tr>
-${Number(s.discount) > 0 ? `<tr><td class="n">Desconto</td><td class="n">- ${brl(Number(s.discount))}</td></tr>` : ""}
-<tr><td class="n big">Total</td><td class="n big">${brl(Number(s.total))}</td></tr></table>
-${s.payment_method ? `<h2>Pagamento</h2><p>${esc(paymentText(s))}</p>` : ""}
-${s.notes ? `<h2>Observação</h2><p>${esc(s.notes)}</p>` : ""}
-${s.status === "quote" ? '<p class="muted">Orçamento sujeito à disponibilidade de estoque.</p>' : ""}
+  const line = (label: string, value: string | null | undefined) =>
+    value ? `<p><span class="k">${label}</span>${esc(value)}</p>` : "";
+  const statusChip =
+    s.status === "cancelled"
+      ? '<span class="chip cancel">Cancelada</span>'
+      : isQuote
+        ? '<span class="chip quote">Orçamento</span>'
+        : '<span class="chip ok">Venda concluída</span>';
+
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<title>${esc(receiptFileName(s, opts.storeName))}</title>
+<style>
+:root{--ink:#18181b;--muted:#71717a;--line:#e4e4e7;--soft:#f4f4f5;--accent:#18181b}
+*{box-sizing:border-box}
+@page{size:A4;margin:0}
+html,body{margin:0;background:#e4e4e7;color:var(--ink);font:13px/1.5 "Segoe UI",system-ui,-apple-system,sans-serif}
+.bar{position:sticky;top:0;display:flex;gap:8px;align-items:center;justify-content:center;padding:10px;background:#18181b;color:#fff;font-size:13px}
+.bar button{font:inherit;font-weight:600;border:0;border-radius:6px;padding:8px 14px;cursor:pointer;background:#fff;color:#18181b}
+.bar button:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+.bar span{opacity:.75}
+.page{width:100%;max-width:210mm;min-height:297mm;margin:16px auto;background:#fff;padding:16mm 15mm;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;padding-bottom:14px;border-bottom:3px solid var(--accent)}
+.logo{max-height:64px;max-width:220px;object-fit:contain}
+.store{margin:0;font-size:22px;font-weight:700}
+.doc{text-align:right}
+.doc h1{margin:0;font-size:22px;letter-spacing:.02em}
+.doc p{margin:2px 0 0;color:var(--muted)}
+.doc .num{font-size:15px;font-weight:700;color:var(--ink)}
+.chip{display:inline-block;margin-top:6px;padding:2px 10px;border-radius:999px;font-size:11px;font-weight:700}
+.chip.quote{background:#fef3c7;color:#92400e}.chip.ok{background:#d1fae5;color:#065f46}.chip.cancel{background:#fee2e2;color:#991b1b}
+.cards{display:grid;grid-template-columns:3fr 2fr;gap:12px;margin:18px 0}
+.card{border:1px solid var(--line);border-radius:8px;padding:12px 14px}
+.card h2{margin:0 0 6px;font-size:11px;font-weight:700;color:var(--muted)}
+.card p{margin:0}
+.card .name{font-size:14px;font-weight:700;margin-bottom:4px}
+.k{color:var(--muted);margin-right:6px}
+table{width:100%;border-collapse:collapse}
+thead th{background:var(--soft);font-size:11px;font-weight:700;color:var(--muted);text-align:left;padding:8px 10px}
+tbody td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.sub{display:block;font-size:11px;color:var(--muted)}
+.idx{width:28px;color:var(--muted)}
+.n{text-align:right;white-space:nowrap}
+.totals{margin:14px 0 0 auto;width:260px}
+.totals div{display:flex;justify-content:space-between;padding:4px 0}
+.totals .grand{margin-top:6px;padding:10px 12px;border-radius:8px;background:var(--accent);color:#fff;font-size:16px;font-weight:700}
+.notes{margin-top:18px}
+.notes h2{margin:0 0 4px;font-size:11px;font-weight:700;color:var(--muted)}
+.notes p{margin:0;white-space:pre-wrap}
+footer{margin-top:auto;padding-top:24px;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;gap:16px;border-top:1px solid var(--line)}
+.sign{margin-top:40px;width:240px;border-top:1px solid var(--ink);padding-top:4px;text-align:center;font-size:11px;color:var(--muted)}
+@media print{html,body{background:#fff}.bar{display:none}.page{margin:0;max-width:none;min-height:297mm}}
+</style></head><body>
+<div class="bar"><button type="button" onclick="window.print()">Imprimir</button><button type="button" onclick="window.print()">Salvar em PDF</button><span>Para PDF, escolha “Salvar como PDF” no destino.</span></div>
+<main class="page">
+<header><div>${logo}</div>
+<div class="doc"><h1>${title}</h1><p class="num">nº ${saleNumber(s.number)}</p><p>${when}</p>${statusChip}</div></header>
+<section class="cards">
+<div class="card"><h2>Cliente</h2><p class="name">${esc(s.customer_name)}</p>
+${line("CPF/CNPJ", formatDocument(s.customer_document))}${line("Telefone", s.customer_phone)}${line("E-mail", s.customer_email)}${line("Endereço", s.customer_address)}</div>
+<div class="card"><h2>Pagamento</h2><p class="name">${esc(paymentText(s) || "A definir")}</p>
+${line("Itens", String(s.items.reduce((n, i) => n + i.qty, 0)))}</div>
+</section>
+<table><thead><tr><th>#</th><th>Produto</th><th class="n">Qtd.</th><th class="n">Preço</th><th class="n">Total</th></tr></thead><tbody>${rows}</tbody></table>
+<div class="totals"><div><span>Subtotal</span><span>${brl(Number(s.subtotal))}</span></div>
+${Number(s.discount) > 0 ? `<div><span>Desconto</span><span>- ${brl(Number(s.discount))}</span></div>` : ""}
+<div class="grand"><span>Total</span><span>${brl(Number(s.total))}</span></div></div>
+${s.notes ? `<div class="notes"><h2>Observação</h2><p>${esc(s.notes)}</p></div>` : ""}
+${isQuote ? "" : '<div class="sign">Assinatura do cliente</div>'}
+<footer><span>${isQuote ? "Orçamento sujeito à disponibilidade de estoque." : "Obrigado pela preferência!"}</span><span>${esc(opts.storeName)}</span></footer>
+</main>
+${opts.autoPrint ? "<script>window.addEventListener('load',function(){setTimeout(function(){window.print()},150)})</script>" : ""}
 </body></html>`;
 }
