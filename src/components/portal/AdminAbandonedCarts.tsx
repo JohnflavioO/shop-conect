@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Copy, MessageCircle, ShoppingBag } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Copy, Mail, MessageCircle, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { PaymentRecoveryPanel } from "@/components/portal/PaymentRecoveryPanel";
 import { adminStoreId } from "@/lib/currentStore";
 import { useMyStorePlan } from "@/lib/myStorePlan";
@@ -71,6 +72,7 @@ export function AdminAbandonedCarts() {
           carrinho.
         </p>
       </section>
+      <AutoEmailCard />
       {ordersQuery.isError ? (
         <p className="rounded-xl border p-4 text-sm text-destructive">
           Não foi possível carregar os pagamentos não concluídos.
@@ -80,6 +82,57 @@ export function AdminAbandonedCarts() {
       )}
       <SavedCartsPanel />
     </div>
+  );
+}
+
+/** Liga o e-mail automático: 3 horas depois, um por carrinho, só para clientes com conta. */
+function AutoEmailCard() {
+  const queryClient = useQueryClient();
+  const query = useQuery({
+    queryKey: ["admin", "abandoned", "auto-email"],
+    queryFn: async () => {
+      const { data, error } = await getSupabase().rpc("admin_abandoned_cart_email");
+      if (error) throw error;
+      return data === true;
+    },
+    staleTime: 60_000,
+  });
+  const save = useMutation({
+    mutationFn: async (on: boolean) => {
+      const { error } = await getSupabase().rpc("admin_set_abandoned_cart_email", { p_on: on });
+      if (error) throw error;
+      return on;
+    },
+    onSuccess: (on) => {
+      queryClient.setQueryData(["admin", "abandoned", "auto-email"], on);
+      toast.success(on ? "E-mail automático ligado." : "E-mail automático desligado.");
+    },
+    onError: () => toast.error("Não foi possível salvar. Tente de novo."),
+  });
+  const on = query.data === true;
+  return (
+    <section className="flex flex-wrap items-start justify-between gap-4 rounded-xl border bg-card p-4 shadow-sm">
+      <div className="max-w-2xl">
+        <h3 className="flex items-center gap-2 font-semibold">
+          <Mail className="size-4 text-sidebar-primary" aria-hidden />
+          E-mail automático
+        </h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Envia um e-mail 3 horas depois para o cliente com conta que deixou itens no carrinho, com
+          os produtos e o botão para finalizar. Um e-mail por carrinho; o cliente pode pedir para
+          não receber mais.
+        </p>
+      </div>
+      <label className="flex items-center gap-2 text-sm font-medium">
+        <Switch
+          checked={on}
+          disabled={query.isPending || query.isError || save.isPending}
+          onCheckedChange={(value) => save.mutate(value)}
+          aria-label="E-mail automático de carrinho abandonado"
+        />
+        {query.isError ? "Indisponível" : on ? "Ligado" : "Desligado"}
+      </label>
+    </section>
   );
 }
 
