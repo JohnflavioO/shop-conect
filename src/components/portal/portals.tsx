@@ -31,6 +31,7 @@ import {
   Settings,
   CreditCard,
   ShieldCheck,
+  ShoppingBag,
   ShoppingCart,
   Store,
   Tags,
@@ -47,10 +48,11 @@ import {
 } from "lucide-react";
 import { Coins, Gift, Globe, Truck } from "lucide-react";
 import { AdminFinanceSection } from "@/components/portal/AdminFinanceSection";
+import { AdminAbandonedCarts } from "@/components/portal/AdminAbandonedCarts";
 import { portalService } from "@/services";
 import { createSupabaseCatalog } from "@/services/supabaseCatalog";
 import { getSupabase } from "@/lib/supabase";
-import { EFFECTIVE_ORDERS_FILTER } from "@/lib/orders";
+import { LISTED_ORDERS_FILTER } from "@/lib/orders";
 import { ErrorState, LoadingState } from "@/components/shop/states";
 import { MyPlanCard } from "@/components/portal/MyPlanCard";
 import { StoreReadinessCard } from "@/components/portal/StoreReadinessCard";
@@ -112,6 +114,13 @@ export const portals = {
         icon: Tags,
         group: "Marketing",
         description: "Crie códigos de desconto, validade e limites de uso.",
+      },
+      {
+        slug: "carrinhos-abandonados",
+        label: "Carrinhos abandonados",
+        icon: ShoppingBag,
+        group: "Marketing",
+        description: "Quem não finalizou a compra, com lembrete pronto no WhatsApp.",
       },
       {
         slug: "notificacoes",
@@ -339,12 +348,12 @@ export function PortalOverview({ portal }: { portal: PortalKey }) {
           .from("orders")
           .select("id", { count: "exact", head: true })
           .eq("store_id", store)
-          .or(EFFECTIVE_ORDERS_FILTER),
+          .or(LISTED_ORDERS_FILTER),
         supabase
           .from("orders")
           .select("id", { count: "exact", head: true })
           .eq("store_id", store)
-          .or(EFFECTIVE_ORDERS_FILTER)
+          .or(LISTED_ORDERS_FILTER)
           .in("status", ["pending_payment", "refund_required"]),
       ]);
       if (totalResult.error) throw totalResult.error;
@@ -574,6 +583,7 @@ export function PortalSectionView({ portal, slug }: { portal: PortalKey; slug: s
   if (portal === "admin" && slug === "pontos-clientes") return <AdminLoyaltySection />;
   if (portal === "admin" && slug === "plano") return <AdminPlansSection />;
   if (portal === "admin" && slug === "financeiro") return <AdminFinanceSection />;
+  if (portal === "admin" && slug === "carrinhos-abandonados") return <AdminAbandonedCarts />;
 
   if (slug === "conta") return <AccountSettings portal={portal} />;
 

@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   EFFECTIVE_ORDERS_FILTER,
   isEffectiveOrder,
+  isListedOrder,
+  savedCartMessage,
+  whatsappSavedCartLink,
   recoverableOrders,
   recoveryMessage,
   whatsappNumber,
@@ -70,7 +73,7 @@ describe("recuperação de pagamentos", () => {
     ...overrides,
   });
 
-  it("lista só pendentes com checkout, entre 30 minutos e 7 dias", () => {
+  it("lista quem gerou checkout e não pagou, entre 30 minutos e 7 dias", () => {
     const list = recoverableOrders(
       [
         order({ id: "1", created_at: "2026-11-23T10:00:00Z" }),
@@ -78,10 +81,28 @@ describe("recuperação de pagamentos", () => {
         order({ id: "3", created_at: "2026-11-10T10:00:00Z" }), // mais de 7 dias
         order({ id: "4", status: "paid" }),
         order({ id: "5", provider_checkout_url: null, payment_link_created_at: null }), // nunca gerou checkout
+        order({ id: "6", status: "cancelled", created_at: "2026-11-23T09:00:00Z" }),
+        order({ id: "7", status: "rejected", created_at: "2026-11-23T08:00:00Z" }),
       ],
       now,
     );
-    expect(list.map((o) => o.id)).toEqual(["1"]);
+    expect(list.map((o) => o.id)).toEqual(["1", "6", "7"]);
+  });
+
+  it("cancelado não reaproveita o link antigo", () => {
+    const message = recoveryMessage(order({ status: "cancelled" }));
+    expect(message).toContain("não foi concluído");
+    expect(message).not.toContain("https://checkout.infinitepay.io/x");
+    expect(message).toContain("gerar um novo link");
+  });
+
+  it("a tela Pedidos mostra pago, estorno e aguardando com checkout; não cancelado", () => {
+    expect(isListedOrder(order({ status: "paid", provider_checkout_url: null }))).toBe(true);
+    expect(isListedOrder(order({ status: "refunded", provider_checkout_url: null }))).toBe(true);
+    expect(isListedOrder(order({}))).toBe(true);
+    expect(isListedOrder(order({ provider_checkout_url: null }))).toBe(false);
+    expect(isListedOrder(order({ status: "cancelled" }))).toBe(false);
+    expect(isListedOrder(order({ status: "rejected" }))).toBe(false);
   });
 
   it("normaliza o telefone para o WhatsApp", () => {
@@ -110,5 +131,24 @@ describe("recuperação de pagamentos", () => {
         order({ provider_checkout_url: null, payment_link_created_at: "2026-11-23T10:00:00Z" }),
       ),
     ).toContain("gerar um novo link");
+  });
+});
+
+describe("carrinho salvo", () => {
+  const cart = {
+    user_id: "u1",
+    name: "Ana Paula",
+    email: "ana@example.com",
+    phone: "(85) 99999-8888",
+    items: [{ slug: "oculos", name: "Óculos Sol", qty: 2, color: "Preto" }],
+    updated_at: "2026-11-23T10:00:00Z",
+  };
+  it("monta a mensagem com nome, itens e o endereço da loja", () => {
+    const message = savedCartMessage(cart, "Loja da Ana", "https://ana.shopconect.com.br/carrinho");
+    expect(message).toContain("Olá, Ana!");
+    expect(message).toContain("2× Óculos Sol (cor Preto)");
+    expect(message).toContain("https://ana.shopconect.com.br/carrinho");
+    expect(whatsappSavedCartLink(cart)).toMatch(/^https:[/][/]wa[.]me[/]5585999998888[?]text=/);
+    expect(whatsappSavedCartLink({ ...cart, phone: null })).toBeNull();
   });
 });

@@ -74,18 +74,18 @@ export function PaymentRecoveryPanel({ orders }: { orders: RecoverableOrder[] })
   return (
     <section
       className="overflow-hidden rounded-xl border bg-card shadow-sm"
-      aria-label="Recuperação de pagamentos"
+      aria-label="Checkout não concluído"
     >
       <div className="flex flex-wrap items-start justify-between gap-3 border-b p-4">
         <div>
           <h3 className="flex items-center gap-2 font-semibold">
             <RotateCcw className="size-4 text-sidebar-primary" aria-hidden />
-            Recuperar pagamentos
+            Checkout não concluído
           </h3>
           <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
-            Clientes que chegaram ao pagamento e não concluíram, entre {RECOVERY_MIN_AGE_MINUTES}{" "}
-            minutos e {RECOVERY_MAX_AGE_DAYS} dias atrás. Abra o WhatsApp com a mensagem pronta e
-            revise antes de enviar.
+            Clientes que chegaram ao pagamento e não pagaram (aguardando, cancelado ou recusado),
+            entre {RECOVERY_MIN_AGE_MINUTES} minutos e {RECOVERY_MAX_AGE_DAYS} dias atrás. Abra o
+            WhatsApp com a mensagem pronta e revise antes de enviar.
           </p>
         </div>
         {list.length > 0 && (
@@ -97,7 +97,7 @@ export function PaymentRecoveryPanel({ orders }: { orders: RecoverableOrder[] })
       </div>
       {list.length === 0 ? (
         <p className="p-6 text-center text-sm text-muted-foreground">
-          Nenhum pagamento pendente para recuperar agora.
+          Nenhum pagamento a recuperar agora.
         </p>
       ) : (
         <ul className="divide-y">
@@ -120,6 +120,11 @@ export function PaymentRecoveryPanel({ orders }: { orders: RecoverableOrder[] })
                     {items || "Itens não informados"} · {money(order.total)}
                   </p>
                   <p className="mt-0.5 text-xs text-muted-foreground">
+                    {order.status === "cancelled"
+                      ? "Cancelado · "
+                      : order.status === "rejected"
+                        ? "Pagamento recusado · "
+                        : "Aguardando pagamento · "}
                     {timeAgo(order.created_at, now)}
                     {remindedAt ? ` · lembrete aberto ${timeAgo(remindedAt, now)}` : ""}
                     {!link ? " · sem telefone válido" : ""}

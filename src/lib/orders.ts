@@ -24,7 +24,21 @@ export const EFFECTIVE_ORDERS_FILTER = [
   "payment_link_created_at.not.is.null",
 ].join(",");
 
-/* ---------- Recuperação de pagamentos pendentes ---------- */
+/**
+ * Pedido que aparece na tela Pedidos: pago, em estorno ou aguardando pagamento com checkout gerado.
+ * Cancelado e recusado não viraram venda: ficam em Carrinhos abandonados.
+ */
+export const isListedOrder = (order: OrderPaymentFields) =>
+  (EFFECTIVE_ORDER_STATUSES as readonly string[]).includes(order.status) ||
+  (order.status === "pending_payment" && isEffectiveOrder(order));
+
+/** Filtro PostgREST (`.or(...)`) equivalente a `isListedOrder`. */
+export const LISTED_ORDERS_FILTER = [
+  `status.in.(${EFFECTIVE_ORDER_STATUSES.join(",")})`,
+  "and(status.eq.pending_payment,or(provider_charge_id.not.is.null,provider_checkout_url.not.is.null,payment_link_created_at.not.is.null))",
+].join(",");
+
+/* ---------- Recuperação: checkout que não virou pagamento ---------- */
 
 export type RecoverableOrder = OrderPaymentFields & {
   id: string;
@@ -39,12 +53,19 @@ export type RecoverableOrder = OrderPaymentFields & {
 export const RECOVERY_MIN_AGE_MINUTES = 30;
 export const RECOVERY_MAX_AGE_DAYS = 7;
 
-/** Pedidos que geraram checkout, seguem aguardando pagamento e estão na janela de recuperação. */
+/** Status de quem chegou ao pagamento e não pagou. */
+export const UNFINISHED_ORDER_STATUSES = ["pending_payment", "cancelled", "rejected"] as const;
+
+/** Pedidos que geraram checkout, não foram pagos (aguardando, cancelados ou recusados) e estão na janela. */
 export function recoverableOrders<T extends RecoverableOrder>(orders: T[], now = new Date()): T[] {
   const nowMs = now.getTime();
   return orders
     .filter((order) => {
-      if (order.status !== "pending_payment" || !isEffectiveOrder(order)) return false;
+      if (
+        !(UNFINISHED_ORDER_STATUSES as readonly string[]).includes(order.status) ||
+        !isEffectiveOrder(order)
+      )
+        return false;
       const ageMs = nowMs - new Date(order.created_at).getTime();
       return (
         ageMs >= RECOVERY_MIN_AGE_MINUTES * 60_000 && ageMs <= RECOVERY_MAX_AGE_DAYS * 86_400_000
@@ -78,10 +99,12 @@ export function recoveryMessage(order: RecoverableOrder, storeName = "") {
     .map((item) => `${item.qty}× ${item.name_snapshot}${item.color ? ` (cor ${item.color})` : ""}`)
     .join(", ");
   const total = Number(order.total).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  // Cancelado ou recusado: o link antigo não serve mais.
+  const pending = order.status === "pending_payment";
   return [
     `Olá${firstName ? ", " + firstName : ""}! ${storeName.trim() ? `Aqui é da ${storeName.trim()}.` : "Tudo bem?"}`,
-    `Vimos que o seu pedido #${order.id.slice(0, 8).toUpperCase()}${items ? ` (${items})` : ""}, no valor de ${total}, ficou aguardando pagamento.`,
-    isHttpsUrl(order.provider_checkout_url)
+    `Vimos que o seu pedido #${order.id.slice(0, 8).toUpperCase()}${items ? ` (${items})` : ""}, no valor de ${total}, ${pending ? "ficou aguardando pagamento" : "não foi concluído"}.`,
+    pending && isHttpsUrl(order.provider_checkout_url)
       ? `Se quiser concluir, é só usar este link: ${order.provider_checkout_url}`
       : "Se quiser concluir, podemos gerar um novo link de pagamento para você.",
     "Ficou alguma dúvida sobre o produto, o frete ou a forma de pagamento? É só responder por aqui.",
@@ -92,5 +115,42 @@ export function whatsappRecoveryLink(order: RecoverableOrder, storeName?: string
   const number = whatsappNumber(order.customer_phone);
   return number
     ? `https://wa.me/${number}?text=${encodeURIComponent(recoveryMessage(order, storeName))}`
+    : null;
+}
+
+/* ---------- Carrinho salvo que não foi ao pagamento ---------- */
+
+export type SavedCart = {
+  user_id: string;
+  name: string | null;
+  email: string | null;
+  phone: string | null;
+  items: { slug: string; name: string; qty: number; color?: string | null }[];
+  updated_at: string;
+};
+
+/** Mensagem para quem deixou itens no carrinho; o atendente revisa antes de enviar. */
+export function savedCartMessage(cart: SavedCart, storeName = "", storeUrl = "") {
+  const NL = String.fromCharCode(10);
+  const firstName = (cart.name ?? "").trim().split(" ")[0];
+  const items = cart.items
+    .map(
+      (item) => `${item.qty}× ${item.name || item.slug}${item.color ? ` (cor ${item.color})` : ""}`,
+    )
+    .join(", ");
+  return [
+    `Olá${firstName ? ", " + firstName : ""}! ${storeName.trim() ? `Aqui é da ${storeName.trim()}.` : "Tudo bem?"}`,
+    `Vimos que você deixou no carrinho: ${items}.`,
+    isHttpsUrl(storeUrl)
+      ? `Seus itens continuam lá, é só entrar com sua conta para finalizar: ${storeUrl}`
+      : "Seus itens continuam lá, é só entrar com sua conta para finalizar.",
+    "Ficou alguma dúvida sobre o produto, o frete ou a forma de pagamento? É só responder por aqui.",
+  ].join(NL + NL);
+}
+
+export function whatsappSavedCartLink(cart: SavedCart, storeName?: string, storeUrl?: string) {
+  const number = whatsappNumber(cart.phone);
+  return number
+    ? `https://wa.me/${number}?text=${encodeURIComponent(savedCartMessage(cart, storeName, storeUrl))}`
     : null;
 }
