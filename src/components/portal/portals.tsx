@@ -153,7 +153,7 @@ export const portals = {
         label: "Financeiro",
         icon: Wallet,
         group: "Operação comercial",
-        description: "Preço de custo, lucro e margem de cada produto, com importação por planilha.",
+        description: "Vendas no balcão, clientes, custo e margem dos produtos.",
       },
       {
         slug: "usuarios",

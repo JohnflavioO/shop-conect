@@ -188,6 +188,79 @@ describe("migration base da Bewe", () => {
     expect(await as("anon", "select * from public.storefront_promotion_prices($1)", [store])).toEqual([]);
   });
 
+  it("financeiro: orçamento não baixa estoque; concluir baixa; sem estoque bloqueia; cancelar devolve", async () => {
+    const store = "00000000-0000-4000-8000-000000000001";
+    const p = await saveProduct(ADMIN, "Óculos Balcão", 100);
+    await db.query("update public.products set stock_quantity = 3 where id = $1", [p]);
+    await db.query("insert into public.product_costs (product_id, cost) values ($1, 40)", [p]);
+    const stock = async () =>
+      (await one<{ s: number }>("select stock_quantity as s from public.products where id = $1", [p]))!.s;
+    const save = (id: string | null, customer: string, qty: number, complete: boolean, pay: string | null = "pix") =>
+      as<{ id: string }>(
+        ADMIN,
+        "select public.admin_save_manual_sale($1, $2, $3::jsonb, 10, $4, 3, 'obs', $5) as id",
+        [id, customer, JSON.stringify([{ product_id: p, qty }]), pay, complete],
+      );
+
+    // Sem liberação: nem cliente nem venda.
+    await expect(
+      as(ADMIN, "insert into public.finance_customers (store_id, name) values ($1, 'Ana')", [store]),
+    ).rejects.toThrow(/row-level security/);
+    await db.query("insert into public.store_feature_grants (store_id, feature, reason) values ($1, 'finance', 'teste')", [
+      store,
+    ]);
+    const customer = (await as<{ id: string }>(
+      ADMIN,
+      "insert into public.finance_customers (store_id, name, document, phone) values ($1, 'Ana Souza', '12345678901', '85999990000') returning id",
+      [store],
+    ))[0]!.id;
+    expect(await as(CUSTOMER, "select * from public.finance_customers")).toEqual([]);
+    await expect(as("anon", "select * from public.manual_sales")).rejects.toThrow(/permission denied/);
+
+    // Orçamento: guarda preço e custo, não mexe no estoque; o lojista não escreve direto na tabela.
+    const quote = (await save(null, customer, 2, false, null))[0]!.id;
+    expect(await stock()).toBe(3);
+    const q = await one<{ status: string; total: string; number: number; installments: number }>(
+      "select status, total, number, installments from public.manual_sales where id = $1",
+      [quote],
+    );
+    expect(q).toMatchObject({ status: "quote", total: "190.00", installments: 1 });
+    await expect(
+      as(ADMIN, "update public.manual_sales set total = 1 where id = $1", [quote]),
+    ).rejects.toThrow(/permission denied/);
+
+    // Concluir sem forma de pagamento falha; com estoque insuficiente falha e nada muda.
+    await expect(save(quote, customer, 2, true, null)).rejects.toThrow(/forma de pagamento/);
+    await expect(save(quote, customer, 5, true)).rejects.toThrow(/Estoque insuficiente/);
+    expect(await stock()).toBe(3);
+    expect((await one<{ status: string }>("select status from public.manual_sales where id = $1", [quote]))!.status).toBe(
+      "quote",
+    );
+
+    // Concluir o orçamento baixa o estoque e guarda custo e parcelas do crédito.
+    await save(quote, customer, 2, true, "credito");
+    expect(await stock()).toBe(1);
+    const done = await one<{ status: string; installments: number; cost: string; name: string }>(
+      "select s.status, s.installments, i.unit_cost as cost, s.customer_name as name from public.manual_sales s join public.manual_sale_items i on i.sale_id = s.id where s.id = $1",
+      [quote],
+    );
+    expect(done).toEqual({ status: "completed", installments: 3, cost: "40.00", name: "Ana Souza" });
+    await expect(save(quote, customer, 1, true)).rejects.toThrow(/orçamento em aberto/);
+
+    // Venda direta numera em sequência; cancelar a concluída devolve o estoque.
+    const direct = (await save(null, customer, 1, true))[0]!.id;
+    expect(await stock()).toBe(0);
+    const n = await db.query<{ number: number }>(
+      "select number from public.manual_sales where id in ($1, $2) order by number",
+      [quote, direct],
+    );
+    expect(n.rows[1]!.number - n.rows[0]!.number).toBe(1);
+    await as(ADMIN, "select public.admin_cancel_manual_sale($1)", [direct]);
+    await as(ADMIN, "select public.admin_cancel_manual_sale($1)", [direct]);
+    expect(await stock()).toBe(1);
+    await db.query("update public.store_feature_grants set revoked_at = now() where feature = $1", ["finance"]);
+  });
+
   it("financeiro: custo só com liberação, só para o lojista, e importação tudo ou nada", async () => {
     const store = "00000000-0000-4000-8000-000000000001";
     const productId = await saveProduct(ADMIN, "Óculos Custo", 120);

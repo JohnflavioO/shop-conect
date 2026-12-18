@@ -11,6 +11,8 @@ import { costsToCsv, marginOf, readCostSheet, type CostSheetResult } from "@/lib
 import { createSupabaseCatalog } from "@/services/supabaseCatalog";
 import { formatPrice } from "@/services/catalog";
 import { ErrorState, LoadingState } from "@/components/shop/states";
+import { FinanceCustomers } from "@/components/portal/FinanceCustomers";
+import { FinanceSales } from "@/components/portal/FinanceSales";
 
 const KEY = ["finance", "costs"] as const;
 const MIN_MARGIN_KEY = "shopconect:margem-minima";
@@ -73,7 +75,42 @@ export function AdminFinanceSection() {
         </p>
       </div>
     );
-  return <FinanceBody />;
+  return <FinanceTabs />;
+}
+
+const TABS = [
+  { key: "vendas", label: "Vendas" },
+  { key: "clientes", label: "Clientes" },
+  { key: "custos", label: "Custos e margem" },
+] as const;
+
+function FinanceTabs() {
+  const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("vendas");
+  return (
+    <div className="mx-auto max-w-6xl space-y-5">
+      <div role="tablist" aria-label="Financeiro" className="flex flex-wrap gap-2">
+        {TABS.map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            onClick={() => setTab(t.key)}
+            className={`rounded-full border px-4 py-1.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${tab === t.key ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === "vendas" ? (
+        <FinanceSales />
+      ) : tab === "clientes" ? (
+        <FinanceCustomers />
+      ) : (
+        <FinanceBody />
+      )}
+    </div>
+  );
 }
 
 function FinanceBody() {
