@@ -91,9 +91,14 @@ function AutoEmailCard() {
   const query = useQuery({
     queryKey: ["admin", "abandoned", "auto-email"],
     queryFn: async () => {
-      const { data, error } = await getSupabase().rpc("admin_abandoned_cart_email");
-      if (error) throw error;
-      return data === true;
+      const sb = getSupabase();
+      const [available, current] = await Promise.all([
+        sb.rpc("admin_cart_email_available"),
+        sb.rpc("admin_abandoned_cart_email"),
+      ]);
+      if (available.error) throw available.error;
+      if (current.error) throw current.error;
+      return { available: available.data === true, on: current.data === true };
     },
     staleTime: 60_000,
   });
@@ -104,12 +109,14 @@ function AutoEmailCard() {
       return on;
     },
     onSuccess: (on) => {
-      queryClient.setQueryData(["admin", "abandoned", "auto-email"], on);
+      queryClient.setQueryData(["admin", "abandoned", "auto-email"], { available: true, on });
       toast.success(on ? "E-mail automático ligado." : "E-mail automático desligado.");
     },
     onError: () => toast.error("Não foi possível salvar. Tente de novo."),
   });
-  const on = query.data === true;
+  const available = query.data?.available === true;
+  // Ligado mas fora do plano (revogado): nada é enviado, então mostra desligado.
+  const on = available && query.data?.on === true;
   return (
     <section className="flex flex-wrap items-start justify-between gap-4 rounded-xl border bg-card p-4 shadow-sm">
       <div className="max-w-2xl">
@@ -122,15 +129,26 @@ function AutoEmailCard() {
           os produtos e o botão para finalizar. Um e-mail por carrinho; o cliente pode pedir para
           não receber mais.
         </p>
+        {query.isSuccess && !available ? (
+          <p className="mt-2 text-xs font-medium text-amber-700">
+            Disponível no plano Venda+. Troque de plano em Planos e assinatura.
+          </p>
+        ) : null}
       </div>
       <label className="flex items-center gap-2 text-sm font-medium">
         <Switch
           checked={on}
-          disabled={query.isPending || query.isError || save.isPending}
+          disabled={query.isPending || query.isError || !available || save.isPending}
           onCheckedChange={(value) => save.mutate(value)}
           aria-label="E-mail automático de carrinho abandonado"
         />
-        {query.isError ? "Indisponível" : on ? "Ligado" : "Desligado"}
+        {query.isError
+          ? "Indisponível"
+          : !query.isPending && !available
+            ? "Venda+"
+            : on
+              ? "Ligado"
+              : "Desligado"}
       </label>
     </section>
   );
