@@ -19,6 +19,7 @@ const FEATURES: { label: string; value: (p: Plan) => string | boolean }[] = [
   },
   { label: "Clube de pontos", value: (p) => p.allow_loyalty },
   { label: "Comparação de produtos", value: (p) => p.allow_comparison },
+  { label: "Financeiro (balcão, custo e margem)", value: (p) => p.allow_finance },
   { label: "Suporte com IA no chat", value: (p) => p.support_ai },
   { label: "Suporte humano no painel", value: (p) => p.support_human_chat },
   { label: "Domínio próprio", value: () => true },

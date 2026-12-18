@@ -30,6 +30,8 @@ export const PROVEN = {
   storePayments: false,
   loyalty: false,
   comparison: true,
+  // Financeiro: em uso na Bewê (balcão, orçamento, baixa de estoque, custo e margem).
+  finance: true,
   localDelivery: false,
   carriers: false,
   supportChat: false,
@@ -358,6 +360,9 @@ const GROUPS: { title: string; lead: string; items: string[] }[] = [
       "Logo, cores e banners da loja",
       "Três templates de vitrine",
       "Endereço .shopconect.com.br ou domínio próprio",
+      ...(PROVEN.finance
+        ? ["Financeiro: vendas no balcão, orçamentos, custo e margem (Venda+)"]
+        : []),
     ],
   },
 ];
@@ -526,6 +531,9 @@ export const ROWS: Row[] = [
     ? [{ label: "Comparação de produtos", value: (p: Plan) => p.allow_comparison }]
     : []),
   ...(PROVEN.loyalty ? [{ label: "Clube de pontos", value: (p: Plan) => p.allow_loyalty }] : []),
+  ...(PROVEN.finance
+    ? [{ label: "Financeiro: balcão, custo e margem", value: (p: Plan) => p.allow_finance }]
+    : []),
   ...(PROVEN.supportChat
     ? [
         { label: "Suporte com IA no chat", value: (p: Plan) => p.support_ai },
