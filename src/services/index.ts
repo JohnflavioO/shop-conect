@@ -118,6 +118,8 @@ export const authService = {
     const personType: PersonType = data["Tipo de pessoa"] === "PJ" ? "PJ" : "PF";
     const metadata: Record<string, string> = {
       registration_type: "cliente",
+      // Loja onde o cliente se cadastrou: aparece nos clientes dessa loja no painel.
+      signup_store_id: await currentStoreId().catch(() => ""),
       person_type: personType,
       phone: onlyDigits(data["Telefone"] ?? ""),
       ...addressMetadata(data),
