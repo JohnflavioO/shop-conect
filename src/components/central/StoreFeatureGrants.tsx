@@ -79,6 +79,20 @@ export function StoreFeatureGrants({
     await qc.invalidateQueries({ queryKey: key });
   };
 
+  const remove = async (g: Grant) => {
+    if (
+      !window.confirm(
+        `Apagar do histórico a liberação de ${FEATURES[g.feature]}? Isso não pode ser desfeito.`,
+      )
+    )
+      return;
+    const { error } = await getSupabase().rpc("platform_delete_feature_grant", { p_grant: g.id });
+    if (error) return void toast.error(error.message);
+    toast.success("Liberação apagada do histórico.");
+    onChanged?.(`Apagou do histórico a liberação de ${FEATURES[g.feature]}`);
+    await qc.invalidateQueries({ queryKey: key });
+  };
+
   const now = Date.now();
   return (
     <div className="space-y-3 text-sm">
@@ -107,16 +121,20 @@ export function StoreFeatureGrants({
                 {g.expires_at ? ` · válida até ${date(g.expires_at)}` : " · sem validade"}
                 {g.revoked_at ? ` · revogada em ${date(g.revoked_at)}` : ""}
               </p>
-              {active && (
+              {active ? (
                 <Button variant="outline" size="sm" className="mt-2" onClick={() => revoke(g)}>
                   Revogar
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" className="mt-2" onClick={() => remove(g)}>
+                  Apagar do histórico
                 </Button>
               )}
             </li>
           );
         })}
       </ul>
-      <div className="grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-[1fr_2fr_1fr_auto]">
+      <div className="grid gap-2 rounded-lg border border-dashed p-3 sm:grid-cols-2">
         <select
           aria-label="Recurso"
           className="h-9 rounded-md border bg-background px-2"
@@ -131,9 +149,11 @@ export function StoreFeatureGrants({
         </select>
         <Input
           aria-label="Motivo"
-          placeholder="Motivo da liberação"
+          placeholder="Motivo da liberação (ex.: pedido da loja)"
+          maxLength={300}
           value={reason}
           onChange={(e) => setReason(e.target.value)}
+          className="sm:col-span-2 sm:row-start-2"
         />
         <Input
           aria-label="Válida até (opcional)"
