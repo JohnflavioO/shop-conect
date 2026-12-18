@@ -32,6 +32,8 @@ export const PROVEN = {
   comparison: true,
   // Financeiro: em uso na Bewê (balcão, orçamento, baixa de estoque, custo e margem).
   finance: true,
+  // E-mail de carrinho abandonado: ligar depois do primeiro envio confirmado em produção.
+  cartEmail: false,
   localDelivery: false,
   carriers: false,
   supportChat: false,
@@ -363,6 +365,9 @@ const GROUPS: { title: string; lead: string; items: string[] }[] = [
       ...(PROVEN.finance
         ? ["Financeiro: vendas no balcão, orçamentos, custo e margem (Venda+)"]
         : []),
+      ...(PROVEN.cartEmail
+        ? ["E-mail automático para quem deixou itens no carrinho (Venda+)"]
+        : []),
     ],
   },
 ];
@@ -533,6 +538,9 @@ export const ROWS: Row[] = [
   ...(PROVEN.loyalty ? [{ label: "Clube de pontos", value: (p: Plan) => p.allow_loyalty }] : []),
   ...(PROVEN.finance
     ? [{ label: "Financeiro: balcão, custo e margem", value: (p: Plan) => p.allow_finance }]
+    : []),
+  ...(PROVEN.cartEmail
+    ? [{ label: "E-mail de carrinho abandonado", value: (p: Plan) => p.allow_cart_email }]
     : []),
   ...(PROVEN.supportChat
     ? [

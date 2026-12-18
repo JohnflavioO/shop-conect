@@ -73,7 +73,8 @@ export function CentralPlans() {
               Templates: {plan.allow_templates ? "escolha livre" : "padrão"} · Clube de pontos:{" "}
               {plan.allow_loyalty ? "incluído" : "não incluído"} · Comparação de produtos:{" "}
               {plan.allow_comparison ? "incluída" : "não incluída"} · Financeiro:{" "}
-              {plan.allow_finance ? "incluído" : "não incluído"} · Suporte:{" "}
+              {plan.allow_finance ? "incluído" : "não incluído"} · E-mail de carrinho:{" "}
+              {plan.allow_cart_email ? "incluído" : "não incluído"} · Suporte:{" "}
               {[plan.support_ai && "IA", plan.support_human_chat && "humano no chat"]
                 .filter(Boolean)
                 .join(" e ") || "e-mail"}
@@ -126,6 +127,7 @@ function PlanForm({
   const [allowLoyalty, setAllowLoyalty] = useState(plan?.allow_loyalty ?? false);
   const [allowComparison, setAllowComparison] = useState(plan?.allow_comparison ?? false);
   const [allowFinance, setAllowFinance] = useState(plan?.allow_finance ?? false);
+  const [allowCartEmail, setAllowCartEmail] = useState(plan?.allow_cart_email ?? false);
   const [supportAi, setSupportAi] = useState(plan?.support_ai ?? true);
   const [supportHuman, setSupportHuman] = useState(plan?.support_human_chat ?? false);
   const [saving, setSaving] = useState(false);
@@ -161,6 +163,7 @@ function PlanForm({
       allow_loyalty: allowLoyalty,
       allow_comparison: allowComparison,
       allow_finance: allowFinance,
+      allow_cart_email: allowCartEmail,
       support_ai: supportAi,
       support_human_chat: supportHuman,
       semiannual_discount_pct: pct,
@@ -292,6 +295,14 @@ function PlanForm({
           onChange={(e) => setAllowFinance(e.target.checked)}
         />
         Financeiro (vendas no balcão, clientes, custo e margem)
+      </label>
+      <label className="flex items-center gap-2 text-sm font-medium md:col-span-2">
+        <input
+          type="checkbox"
+          checked={allowCartEmail}
+          onChange={(e) => setAllowCartEmail(e.target.checked)}
+        />
+        E-mail automático de carrinho abandonado
       </label>
       <label className="flex items-center gap-2 text-sm font-medium md:col-span-2">
         <input

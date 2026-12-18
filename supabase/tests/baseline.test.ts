@@ -340,6 +340,16 @@ describe("migration base da Bewe", () => {
 
     // Só o lojista liga; cliente não.
     await expect(as(buyer, "select public.admin_set_abandoned_cart_email(true)")).rejects.toThrow(/Sem permissão/);
+    // Fora do Venda+ e sem liberação: não liga.
+    const available = async () =>
+      (await as<{ ok: boolean }>(ADMIN, "select public.admin_cart_email_available() as ok"))[0]!.ok;
+    expect(await available()).toBe(false);
+    await expect(as(ADMIN, "select public.admin_set_abandoned_cart_email(true)")).rejects.toThrow(/Venda\+/);
+    // Liberado na Central: liga.
+    await db.query("insert into public.store_feature_grants (store_id, feature, reason) values ($1, 'cart_email', 'teste')", [
+      store,
+    ]);
+    expect(await available()).toBe(true);
     await as(ADMIN, "select public.admin_set_abandoned_cart_email(true)");
     expect((await as<{ on: boolean }>(ADMIN, "select public.admin_abandoned_cart_email() as on"))[0]!.on).toBe(true);
     await expect(as(buyer, "select * from public.abandoned_cart_email_batch()")).rejects.toThrow(/permission denied/);
@@ -361,6 +371,20 @@ describe("migration base da Bewe", () => {
     await db.query("select public.unsubscribe_marketing_email($1, $2)", [buyer, store]);
     expect(await batch()).toEqual([]);
 
+    await db.query("update public.store_feature_grants set revoked_at = now() where feature = 'cart_email'");
+    // Revogado: deixa de enviar mesmo com a opção ligada.
+    await db.query("delete from public.marketing_email_optouts where user_id = $1", [buyer]);
+    expect(await batch()).toEqual([]);
+    // No plano (Venda+): envia sem liberação.
+    await db.query(
+      "update public.plans set allow_cart_email = true where id = (select plan_id from public.store_subscriptions where store_id = $1)",
+      [store],
+    );
+    expect(await batch()).toHaveLength(1);
+    await db.query(
+      "update public.plans set allow_cart_email = false where id = (select plan_id from public.store_subscriptions where store_id = $1)",
+      [store],
+    );
     await as(ADMIN, "select public.admin_set_abandoned_cart_email(false)");
   });
 
