@@ -188,6 +188,63 @@ describe("migration base da Bewe", () => {
     expect(await as("anon", "select * from public.storefront_promotion_prices($1)", [store])).toEqual([]);
   });
 
+  it("financeiro: clientes do site aparecem e viram cliente do balcão uma vez só", async () => {
+    const store = "00000000-0000-4000-8000-000000000001";
+    const site = "eeeeeeee-eeee-4eee-8eee-000000000001";
+    const elsewhere = "eeeeeeee-eeee-4eee-8eee-000000000002";
+    await db.query(
+      `insert into auth.users (id, email, raw_user_meta_data) values
+        ($1, 'maria@site.test', $3::jsonb), ($2, 'outra@loja.test', $4::jsonb)`,
+      [
+        site,
+        elsewhere,
+        JSON.stringify({
+          registration_type: "cliente",
+          signup_store_id: store,
+          full_name: "Maria Lima",
+          cpf: "987.654.321-00",
+          phone: "(85) 99999-0000",
+          shipping_street: "Rua A",
+          shipping_number: "10",
+          shipping_city: "Fortaleza",
+          shipping_state: "CE",
+          shipping_cep: "60000000",
+        }),
+        JSON.stringify({ registration_type: "cliente", signup_store_id: "11111111-1111-4111-8111-111111111111" }),
+      ],
+    );
+    const list = () => as<{ user_id: string }>(ADMIN, "select * from public.admin_finance_site_customers()");
+    await expect(list()).rejects.toThrow(/não está liberado/);
+    await db.query("insert into public.store_feature_grants (store_id, feature, reason) values ($1, 'finance', 'teste')", [
+      store,
+    ]);
+    const rows = await as<{ user_id: string; name: string; document: string; phone: string; address: string }>(
+      ADMIN,
+      "select * from public.admin_finance_site_customers() where user_id = any($1::uuid[])",
+      [[site, elsewhere]],
+    );
+    expect(rows).toEqual([
+      expect.objectContaining({
+        user_id: site,
+        name: "Maria Lima",
+        document: "98765432100",
+        phone: "85999990000",
+        address: "Rua A 10, Fortaleza/CE, 60000000",
+      }),
+    ]);
+    const link = () =>
+      as<{ id: string }>(ADMIN, "select public.admin_finance_link_site_customer($1) as id", [site]);
+    const first = (await link())[0]!.id;
+    expect((await link())[0]!.id).toBe(first);
+    await expect(
+      as(ADMIN, "select public.admin_finance_link_site_customer($1)", [elsewhere]),
+    ).rejects.toThrow(/não encontrado/);
+    await expect(as(CUSTOMER, "select * from public.admin_finance_site_customers()")).rejects.toThrow(
+      /não está liberado/,
+    );
+    await db.query("update public.store_feature_grants set revoked_at = now() where feature = $1", ["finance"]);
+  });
+
   it("financeiro: orçamento não baixa estoque; concluir baixa; sem estoque bloqueia; cancelar devolve", async () => {
     const store = "00000000-0000-4000-8000-000000000001";
     const p = await saveProduct(ADMIN, "Óculos Balcão", 100);

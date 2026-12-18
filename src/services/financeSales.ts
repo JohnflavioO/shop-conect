@@ -4,16 +4,21 @@ import type { PaymentMethod, Sale } from "@/lib/manualSales";
 
 export type FinanceCustomer = {
   id: string;
+  /** Conta do site ligada a este cadastro, quando veio da loja online. */
+  user_id?: string | null;
   name: string;
   document: string | null;
   phone: string | null;
   email: string | null;
   address: string | null;
 };
-export type CustomerInput = Omit<FinanceCustomer, "id">;
+export type CustomerInput = Omit<FinanceCustomer, "id" | "user_id">;
+/** Cliente que se cadastrou ou comprou no site da loja. */
+export type SiteCustomer = CustomerInput & { user_id: string };
 
 export const CUSTOMERS_KEY = ["finance", "customers"] as const;
 export const SALES_KEY = ["finance", "sales"] as const;
+export const SITE_CUSTOMERS_KEY = ["finance", "site-customers"] as const;
 
 const digits = (v: string | null) => (v ?? "").replace(/\D/g, "") || null;
 const text = (v: string | null) => (v ?? "").trim() || null;
@@ -34,10 +39,25 @@ export const financeSales = {
   async customers(): Promise<FinanceCustomer[]> {
     const { data, error } = await getSupabase()
       .from("finance_customers")
-      .select("id,name,document,phone,email,address")
+      .select("id,user_id,name,document,phone,email,address")
       .order("name");
     if (error) throw new Error("Não foi possível carregar os clientes.");
     return data as FinanceCustomer[];
+  },
+
+  async siteCustomers(): Promise<SiteCustomer[]> {
+    const { data, error } = await getSupabase().rpc("admin_finance_site_customers");
+    if (error) throw new Error("Não foi possível carregar os clientes do site.");
+    return (data ?? []) as SiteCustomer[];
+  },
+
+  /** Copia o cliente do site para o cadastro do Financeiro (uma vez) e devolve o id. */
+  async linkSiteCustomer(userId: string): Promise<string> {
+    const { data, error } = await getSupabase().rpc("admin_finance_link_site_customer", {
+      p_user: userId,
+    });
+    if (error) throw new Error(friendly(error.message, "Não foi possível usar esse cliente."));
+    return data as string;
   },
 
   async saveCustomer(id: string | null, input: CustomerInput): Promise<string> {
@@ -119,3 +139,21 @@ export const financeSales = {
     if (error) throw new Error(friendly(error.message, "Não foi possível cancelar."));
   },
 };
+
+/** Linha da lista de clientes: cadastro do balcão (id) e/ou conta do site (user_id). */
+export type CustomerEntry = CustomerInput & {
+  key: string;
+  id: string | null;
+  user_id: string | null;
+};
+
+/** Junta balcão e site: o cliente do site já ligado aparece uma vez só (com os dados do balcão). */
+export function mergeCustomers(local: FinanceCustomer[], site: SiteCustomer[]): CustomerEntry[] {
+  const linked = new Set(local.map((c) => c.user_id).filter(Boolean));
+  return [
+    ...local.map((c) => ({ ...c, key: c.id, user_id: c.user_id ?? null })),
+    ...site
+      .filter((s) => !linked.has(s.user_id))
+      .map((s) => ({ ...s, key: `site:${s.user_id}`, id: null })),
+  ].sort((a, b) => a.name.localeCompare(b.name, "pt-BR"));
+}

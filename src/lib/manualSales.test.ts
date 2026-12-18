@@ -60,3 +60,21 @@ describe("venda manual", () => {
     expect(csv).toContain("190,00");
   });
 });
+
+describe("clientes do balcão e do site", () => {
+  it("o cliente do site já ligado aparece uma vez só", async () => {
+    const { mergeCustomers } = await import("@/services/financeSales");
+    const base = { document: null, phone: null, email: null, address: null };
+    const all = mergeCustomers(
+      [{ id: "c1", user_id: "u1", name: "Bia", ...base }],
+      [
+        { user_id: "u1", name: "Bia (site)", ...base },
+        { user_id: "u2", name: "Ana", ...base },
+      ],
+    );
+    expect(all.map((c) => [c.name, c.id, c.user_id])).toEqual([
+      ["Ana", null, "u2"],
+      ["Bia", "c1", "u1"],
+    ]);
+  });
+});

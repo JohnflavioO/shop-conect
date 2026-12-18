@@ -24,7 +24,13 @@ import {
 } from "@/lib/manualSales";
 import { formatPrice } from "@/services/catalog";
 import { createSupabaseCatalog } from "@/services/supabaseCatalog";
-import { CUSTOMERS_KEY, SALES_KEY, financeSales } from "@/services/financeSales";
+import {
+  CUSTOMERS_KEY,
+  SALES_KEY,
+  SITE_CUSTOMERS_KEY,
+  financeSales,
+  mergeCustomers,
+} from "@/services/financeSales";
 
 const money = (v: number) => formatPrice(v, "BRL");
 const PRODUCTS_KEY = ["finance", "sale-products"] as const;
@@ -264,6 +270,18 @@ function SaleEditor({
 }) {
   const qc = useQueryClient();
   const customers = useQuery({ queryKey: CUSTOMERS_KEY, queryFn: financeSales.customers });
+  const siteCustomers = useQuery({
+    queryKey: SITE_CUSTOMERS_KEY,
+    queryFn: financeSales.siteCustomers,
+  });
+  const pickSite = useMutation({
+    mutationFn: financeSales.linkSiteCustomer,
+    onSuccess: async (id) => {
+      await qc.invalidateQueries({ queryKey: CUSTOMERS_KEY });
+      setCustomerId(id);
+    },
+    onError: (e) => toast.error(e.message),
+  });
   const products = useQuery({ queryKey: PRODUCTS_KEY, queryFn: loadProducts });
   const [customerId, setCustomerId] = useState(sale?.customer_id ?? "");
   const [newCustomer, setNewCustomer] = useState(false);
@@ -318,7 +336,7 @@ function SaleEditor({
     onError: (e) => toast.error(e.message),
   });
 
-  if (customers.isPending || products.isPending) return <LoadingState />;
+  if (customers.isPending || products.isPending || siteCustomers.isPending) return <LoadingState />;
   if (customers.isError || products.isError)
     return <ErrorState message="Não foi possível carregar clientes ou produtos." />;
 
@@ -375,14 +393,26 @@ function SaleEditor({
             <select
               aria-label="Cliente"
               value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
+              disabled={pickSite.isPending}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v.startsWith("site:")) pickSite.mutate(v.slice(5));
+                else setCustomerId(v);
+              }}
               className="h-9 flex-1 rounded-md border bg-background px-3 text-sm"
             >
               <option value="">Escolha o cliente…</option>
-              {customers.data.map((c) => (
-                <option key={c.id} value={c.id}>
+              {mergeCustomers(customers.data, siteCustomers.data ?? []).map((c) => (
+                <option key={c.key} value={c.id ?? c.key}>
                   {c.name}
-                  {c.document ? ` (${formatDocument(c.document)})` : c.phone ? ` (${c.phone})` : ""}
+                  {c.document
+                    ? ` (${formatDocument(c.document)})`
+                    : c.phone
+                      ? ` (${c.phone})`
+                      : c.email
+                        ? ` (${c.email})`
+                        : ""}
+                  {c.user_id ? " · site" : ""}
                 </option>
               ))}
             </select>

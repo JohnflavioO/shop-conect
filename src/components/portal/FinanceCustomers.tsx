@@ -8,7 +8,10 @@ import { ErrorState, LoadingState } from "@/components/shop/states";
 import { formatDocument } from "@/lib/manualSales";
 import {
   CUSTOMERS_KEY,
+  SITE_CUSTOMERS_KEY,
   financeSales,
+  mergeCustomers,
+  type CustomerEntry,
   type CustomerInput,
   type FinanceCustomer,
 } from "@/services/financeSales";
@@ -76,7 +79,19 @@ export function CustomerForm({
 export function FinanceCustomers() {
   const qc = useQueryClient();
   const q = useQuery({ queryKey: CUSTOMERS_KEY, queryFn: financeSales.customers });
+  const site = useQuery({ queryKey: SITE_CUSTOMERS_KEY, queryFn: financeSales.siteCustomers });
   const [search, setSearch] = useState("");
+  const edit = useMutation({
+    mutationFn: async (c: CustomerEntry) => c.id ?? financeSales.linkSiteCustomer(c.user_id!),
+    onSuccess: async (id) => {
+      await qc.invalidateQueries({ queryKey: CUSTOMERS_KEY });
+      const fresh = (qc.getQueryData(CUSTOMERS_KEY) as FinanceCustomer[] | undefined)?.find(
+        (c) => c.id === id,
+      );
+      if (fresh) setEditing(fresh);
+    },
+    onError: (e) => toast.error(e.message),
+  });
   const [editing, setEditing] = useState<FinanceCustomer | "new" | null>(null);
   const remove = useMutation({
     mutationFn: financeSales.deleteCustomer,
@@ -87,11 +102,12 @@ export function FinanceCustomers() {
     onError: (e) => toast.error(e.message),
   });
 
-  if (q.isPending) return <LoadingState />;
+  if (q.isPending || site.isPending) return <LoadingState />;
   if (q.isError) return <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />;
+  const all = mergeCustomers(q.data, site.data ?? []);
   const term = search.trim().toLowerCase();
   const digits = term.replace(/\D/g, "");
-  const shown = q.data.filter(
+  const shown = all.filter(
     (c) =>
       !term ||
       c.name.toLowerCase().includes(term) ||
@@ -104,7 +120,7 @@ export function FinanceCustomers() {
         <div>
           <h2 className="text-xl font-semibold">Clientes</h2>
           <p className="text-sm text-muted-foreground">
-            Cadastro para as vendas no balcão. Só você vê esses dados.
+            Clientes do balcão e os que se cadastraram ou compraram no site. Só você vê esses dados.
           </p>
         </div>
         <Button type="button" onClick={() => setEditing("new")}>
@@ -119,6 +135,9 @@ export function FinanceCustomers() {
           onCancel={() => setEditing(null)}
         />
       )}
+      {site.isError && (
+        <p className="text-sm text-destructive">Não foi possível carregar os clientes do site.</p>
+      )}
       <label className="relative block text-sm">
         <span className="sr-only">Buscar cliente</span>
         <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
@@ -131,28 +150,43 @@ export function FinanceCustomers() {
       </label>
       <ul className="divide-y rounded-lg border">
         {shown.map((c) => (
-          <li key={c.id} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
+          <li key={c.key} className="flex flex-col gap-2 p-3 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1 text-sm">
-              <p className="font-medium">{c.name}</p>
+              <p className="font-medium">
+                {c.name}
+                {c.user_id && (
+                  <span className="ml-2 rounded-full bg-blue-100 px-2 py-0.5 text-xs font-semibold text-blue-800">
+                    Site
+                  </span>
+                )}
+              </p>
               <p className="text-xs text-muted-foreground">
                 {[formatDocument(c.document), c.phone, c.email].filter(Boolean).join(" · ") ||
                   "Sem documento ou contato"}
               </p>
             </div>
             <div className="flex gap-2">
-              <Button type="button" size="sm" variant="outline" onClick={() => setEditing(c)}>
-                Editar
-              </Button>
               <Button
                 type="button"
                 size="sm"
                 variant="outline"
-                onClick={() => {
-                  if (window.confirm(`Apagar o cliente ${c.name}?`)) remove.mutate(c.id);
-                }}
+                disabled={edit.isPending}
+                onClick={() => edit.mutate(c)}
               >
-                Apagar
+                Editar
               </Button>
+              {c.id && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={() => {
+                    if (window.confirm(`Apagar o cliente ${c.name}?`)) remove.mutate(c.id!);
+                  }}
+                >
+                  Apagar
+                </Button>
+              )}
             </div>
           </li>
         ))}
