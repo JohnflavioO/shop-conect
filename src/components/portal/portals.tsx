@@ -46,6 +46,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { Coins, Gift, Globe, Truck } from "lucide-react";
+import { AdminFinanceSection } from "@/components/portal/AdminFinanceSection";
 import { portalService } from "@/services";
 import { createSupabaseCatalog } from "@/services/supabaseCatalog";
 import { getSupabase } from "@/lib/supabase";
@@ -146,6 +147,13 @@ export const portals = {
         icon: Tags,
         group: "Operação comercial",
         description: "Preços dos produtos da loja.",
+      },
+      {
+        slug: "financeiro",
+        label: "Financeiro",
+        icon: Wallet,
+        group: "Operação comercial",
+        description: "Preço de custo, lucro e margem de cada produto, com importação por planilha.",
       },
       {
         slug: "usuarios",
@@ -565,6 +573,7 @@ export function PortalSectionView({ portal, slug }: { portal: PortalKey; slug: s
   if (portal === "admin" && slug === "categorias") return <AdminCategoriesSection />;
   if (portal === "admin" && slug === "pontos-clientes") return <AdminLoyaltySection />;
   if (portal === "admin" && slug === "plano") return <AdminPlansSection />;
+  if (portal === "admin" && slug === "financeiro") return <AdminFinanceSection />;
 
   if (slug === "conta") return <AccountSettings portal={portal} />;
 

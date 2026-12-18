@@ -61,7 +61,7 @@ export const SHEET_COLUMNS: { field: SheetField; header: string; hint: string }[
   },
 ];
 
-const norm = (s: string) =>
+export const norm = (s: string) =>
   s
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")

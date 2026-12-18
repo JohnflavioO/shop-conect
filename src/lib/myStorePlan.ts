@@ -115,6 +115,8 @@ export type StoreFeatures = {
   chosen: Template;
   /** Comparação de produtos na vitrine (Venda+ ou liberação na Central). */
   comparison: boolean;
+  /** Financeiro (custos e margem): só por liberação do Super admin na Central. */
+  finance: boolean;
 };
 export type Template = "classico" | "moderno" | "minimalista";
 
@@ -131,9 +133,10 @@ export function useMyStoreFeatures() {
       const { adminStoreId } = await import("@/lib/currentStore");
       const storeId = await adminStoreId();
       const sb = getSupabase();
-      const [features, store] = await Promise.all([
+      const [features, store, finance] = await Promise.all([
         sb.rpc("store_features", { p_store: storeId }).maybeSingle(),
         sb.from("stores").select("template").eq("id", storeId).maybeSingle(),
+        sb.rpc("store_feature_granted", { p_store: storeId, p_feature: "finance" }),
       ]);
       const f = features.data as {
         templates?: boolean;
@@ -150,6 +153,7 @@ export function useMyStoreFeatures() {
           template: "classico",
           chosen: "classico",
           comparison: false,
+          finance: false,
         };
       return {
         templates: f.templates === true,
@@ -157,6 +161,7 @@ export function useMyStoreFeatures() {
         template: (f.template ?? "classico") as Template,
         chosen,
         comparison: f.comparison === true,
+        finance: !finance.error && finance.data === true,
       };
     },
   });
