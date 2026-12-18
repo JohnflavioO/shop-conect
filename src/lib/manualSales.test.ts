@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDocument,
   paymentText,
+  receiptFileName,
   receiptHtml,
   saleProfit,
   salesToCsv,
@@ -50,10 +51,20 @@ describe("venda manual", () => {
     expect(saleProfit({ ...sale, items: [{ ...sale.items[0]!, unit_cost: null }] })).toBeNull();
   });
   it("comprovante escapa os dados e a planilha traz a venda", () => {
-    const html = receiptHtml(sale, "Loja <x>");
+    const html = receiptHtml(sale, {
+      storeName: "Loja <x>",
+      logoUrl: "https://loja.test/logo.png",
+    });
     expect(html).toContain("Ana &lt;b&gt;Souza&lt;/b&gt;");
     expect(html).toContain("Loja &lt;x&gt;");
     expect(html).toContain("nº 0007");
+    expect(html).toContain(`<img class="logo" src="https://loja.test/logo.png"`);
+    expect(receiptHtml(sale, { storeName: "X", logoUrl: "javascript:alert(1)" })).not.toContain(
+      "<img",
+    );
+    expect(receiptFileName({ status: "quote", number: 1 }, "Bewê Acessórios")).toBe(
+      "Orcamento-0001-Bewe-Acessorios",
+    );
     const csv = salesToCsv([sale]);
     expect(csv).toContain("0007;");
     expect(csv).toContain("2x Óculos (Preto)");
