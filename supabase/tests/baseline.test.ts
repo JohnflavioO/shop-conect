@@ -2669,3 +2669,50 @@ describe("foto do círculo da categoria", () => {
     await db.query("update public.product_categories set cover_image_url = null where id = $1", [c.id]);
   });
 });
+
+describe("renovação por Pix ou boleto", () => {
+  const S = "00000000-0000-4000-8000-000000000001";
+  type Row = { status: string; end: string };
+  const sub = async () =>
+    (await one<Row>(
+      "select status, current_period_end::text as \"end\" from public.store_subscriptions where store_id = $1",
+      [S],
+    ))!;
+
+  it("pagamento confirmado soma os meses ao período atual, uma vez só", async () => {
+    await db.query(
+      "update public.store_subscriptions set status = 'past_due', current_period_end = now() + interval '10 days' where store_id = $1",
+      [S],
+    );
+    const id = (await one<{ id: string }>(
+      "insert into public.plan_renewals (store_id, months, amount_cents) values ($1, 6, 62550) returning id",
+      [S],
+    ))!.id;
+    const before = new Date((await sub()).end).getTime();
+    expect(
+      (await one<{ r: { reason: string } }>("select public.apply_plan_renewal($1, 'or_x', 100) as r", [id]))!.r
+        .reason,
+    ).toBe("amount_mismatch");
+    await db.query("select public.apply_plan_renewal($1, 'or_x', 62550)", [id]);
+    const after = await sub();
+    expect(after.status).toBe("active");
+    const days = (new Date(after.end).getTime() - before) / 86_400_000;
+    expect(days).toBeGreaterThan(180);
+    expect(days).toBeLessThan(185);
+    expect(
+      (await one<{ r: { reason: string } }>("select public.apply_plan_renewal($1, 'or_x', 62550) as r", [id]))!.r
+        .reason,
+    ).toBe("already_paid");
+    expect((await sub()).end).toBe(after.end);
+  });
+
+  it("só o servidor confirma a renovação", async () => {
+    const id = (await one<{ id: string }>(
+      "insert into public.plan_renewals (store_id, months, amount_cents) values ($1, 1, 5990) returning id",
+      [S],
+    ))!.id;
+    for (const who of [ADMIN, CUSTOMER, "anon"])
+      await expect(as(who, "select public.apply_plan_renewal($1, 'or_y', 5990)", [id])).rejects.toThrow();
+    await expect(as("anon", "select * from public.plan_renewals")).rejects.toThrow();
+  });
+});

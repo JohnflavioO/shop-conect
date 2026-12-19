@@ -1,5 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { buildSetupLink, buildSubscriptionLink, syncStore } from "@/server/billing/billing";
+import {
+  buildRenewalLink,
+  buildSetupLink,
+  buildSubscriptionLink,
+  renewalCents,
+  syncStore,
+} from "@/server/billing/billing";
 import { getSecret, reply, requestUser, siteOrigin } from "@/server/billing/context";
 import {
   createPagarmeClient,
@@ -10,7 +16,8 @@ import {
 
 /**
  * Pagamentos do lojista para a Shopconect. POST {action:"setup"} paga a implantação;
- * POST {action:"subscribe"} assina o plano. Devolve {url} do pagamento hospedado pela Stone.
+ * POST {action:"subscribe"} assina o plano; POST {action:"renew", months: 1|6} paga o plano por
+ * Pix ou boleto (sem assinatura no cartão). Devolve {url} do pagamento hospedado pela Stone.
  * A loja vem só da sessão (my_admin_store_id), nunca do pedido.
  */
 
@@ -30,7 +37,7 @@ export const Route = createFileRoute("/api/cobranca")({
         // Confere na Stone se a implantação ou a assinatura já foram pagas (volta do pagamento).
         if (body?.["action"] === "sync") {
           const key = await getSecret(ctx.admin, "pagarme_secret_key");
-          if (!key) return reply({ setup: null, subscription: null });
+          if (!key) return reply({ setup: null, subscription: null, renewal: null });
           try {
             return reply(await syncStore(ctx.admin, pagarmeClients(key), storeId));
           } catch (e) {
@@ -41,6 +48,7 @@ export const Route = createFileRoute("/api/cobranca")({
             return reply({ error: "Não foi possível conferir o pagamento agora." }, 502);
           }
         }
+        if (body?.["action"] === "renew") return renew(request, ctx, storeId, body);
         const kind =
           body?.["action"] === "setup"
             ? "setup"
@@ -221,3 +229,141 @@ export const Route = createFileRoute("/api/cobranca")({
     },
   },
 });
+
+type Ctx = Exclude<Awaited<ReturnType<typeof requestUser>>, { error: Response }>;
+
+/** Renovação por Pix ou boleto: cria a renovação pendente e o link de pagamento da Stone. */
+async function renew(
+  request: Request,
+  ctx: Ctx,
+  storeId: string,
+  body: Record<string, unknown>,
+): Promise<Response> {
+  const months = body["months"] === 6 ? 6 : body["months"] === 1 ? 1 : null;
+  if (!months) return reply({ error: "Escolha 1 ou 6 meses." }, 400);
+  const db = ctx.admin;
+  const [store, sub] = await Promise.all([
+    db.from("stores").select("name").eq("id", storeId).maybeSingle(),
+    db
+      .from("store_subscriptions")
+      .select("plan_id,status,pagarme_subscription_id,billing_document")
+      .eq("store_id", storeId)
+      .maybeSingle(),
+  ]);
+  if (!store.data || !sub.data) return reply({ error: "Loja não encontrada." }, 404);
+  const s = sub.data as {
+    plan_id: string | null;
+    status: string;
+    pagarme_subscription_id: string | null;
+    billing_document: string | null;
+  };
+  if (s.status === "courtesy")
+    return reply({ error: "Sua loja é cortesia: não há o que pagar." }, 409);
+  if (s.pagarme_subscription_id && ["active", "past_due", "trialing"].includes(s.status))
+    return reply(
+      {
+        error:
+          "Sua loja tem assinatura no cartão. Para pagar por Pix ou boleto, fale com a Shopconect.",
+      },
+      409,
+    );
+  const plan = s.plan_id
+    ? await db
+        .from("plans")
+        .select("id,name,price_monthly,semiannual_discount_pct")
+        .eq("id", s.plan_id)
+        .maybeSingle()
+    : null;
+  const p = plan?.data as
+    | { id: string; name: string; price_monthly: number; semiannual_discount_pct?: number }
+    | null
+    | undefined;
+  if (!p || !(Number(p.price_monthly) > 0))
+    return reply({ error: "Escolha um plano antes de pagar." }, 409);
+  const cents = renewalCents(
+    Number(p.price_monthly),
+    months,
+    Number(p.semiannual_discount_pct ?? 0),
+  );
+
+  // Cliques repetidos: reaproveita a renovação pendente do mesmo plano e período (até 2 horas).
+  const recent = await db
+    .from("plan_renewals")
+    .select("url")
+    .eq("store_id", storeId)
+    .eq("status", "pending")
+    .eq("plan_id", p.id)
+    .eq("months", months)
+    .eq("amount_cents", cents)
+    .not("url", "is", null)
+    .gte("created_at", new Date(Date.now() - 2 * 3_600_000).toISOString())
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (recent.data?.url) return reply({ url: recent.data.url });
+
+  const key = await getSecret(db, "pagarme_secret_key");
+  if (!key)
+    return reply({ error: "Pagamentos ainda não configurados. Fale com a Shopconect." }, 503);
+
+  const created = await db
+    .from("plan_renewals")
+    .insert({ store_id: storeId, plan_id: p.id, months, amount_cents: cents })
+    .select("id")
+    .single();
+  if (created.error || !created.data)
+    return reply({ error: "Não foi possível iniciar a renovação." }, 500);
+  const renewalId = String(created.data.id);
+  const origin = siteOrigin(request);
+  try {
+    const link = await createPagarmeClient(key)<{ id?: string; url?: string }>("/paymentlinks", {
+      method: "POST",
+      body: buildRenewalLink({
+        renewalId,
+        storeId,
+        storeName: String(store.data.name),
+        planName: p.name,
+        months,
+        cents,
+        customer: {
+          document: s.billing_document,
+          name: String(
+            ctx.auth.user_metadata?.["full_name"] ??
+              ctx.auth.user_metadata?.["name"] ??
+              store.data.name,
+          ),
+          email: ctx.auth.email ?? null,
+        },
+        successUrl: `${origin}/admin?pagamento=renovacao`,
+        logoUrl: `${origin}/shopconect/logo-shopconect-escuro.png`,
+      }),
+    });
+    if (!link.id || !link.url) throw new Error("A Stone não devolveu o link de pagamento.");
+    await Promise.all([
+      db
+        .from("plan_renewals")
+        .update({ provider_link_id: link.id, url: link.url })
+        .eq("id", renewalId),
+      db.from("billing_checkouts").insert({
+        store_id: storeId,
+        kind: "renewal",
+        plan_id: p.id,
+        billing_cycle: months === 6 ? "semiannual" : "monthly",
+        provider_link_id: link.id,
+        url: link.url,
+      }),
+    ]);
+    return reply({ url: link.url });
+  } catch (e) {
+    await db.from("plan_renewals").update({ status: "expired" }).eq("id", renewalId);
+    console.error("[cobrança] renovação", {
+      storeId,
+      message: e instanceof Error ? e.message : String(e),
+    });
+    const detail = e instanceof PagarmeError ? ` (Stone: ${e.message.slice(0, 300)})` : "";
+    return reply(
+      { error: `Não foi possível abrir o pagamento agora. Tente de novo em instantes.${detail}` },
+      502,
+    );
+  }
+}

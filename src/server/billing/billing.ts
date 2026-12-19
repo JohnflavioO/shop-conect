@@ -23,6 +23,12 @@ export const DESCRIPTOR = "SHOPCONECT";
 // A Stone aceita order_code de até 52 caracteres: prefixo curto + id da loja (36).
 export const SETUP_PREFIX = "SC-SETUP-";
 export const setupOrderCode = (storeId: string) => `${SETUP_PREFIX}${storeId}`;
+// Renovação por Pix ou boleto: o código leva o id da renovação (plan_renewals), não o da loja.
+export const RENEW_PREFIX = "SC-RENEW-";
+export const renewalOrderCode = (renewalId: string) => `${RENEW_PREFIX}${renewalId}`;
+/** Validade do Pix (segundos) e dias até o vencimento do boleto. */
+export const PIX_EXPIRES_IN = 24 * 60 * 60;
+export const BOLETO_DUE_DAYS = 3;
 
 export type Customer = { name: string; email: string | null; document?: string | null };
 
@@ -157,6 +163,76 @@ export function buildSetupLink(input: {
     layout_settings: { primary_color: "#0b1220", image_url: input.logoUrl },
     flow_settings: { success_url: input.successUrl },
   };
+}
+
+/** Valor da renovação em centavos: 1 mês cheio, ou 6 meses com o desconto do semestral do plano. */
+export function renewalCents(priceMonthly: number, months: 1 | 6, discountPct: number): number {
+  return months === 6
+    ? semiannualCents(priceMonthly, Math.max(0, discountPct))
+    : Math.round(priceMonthly * 100);
+}
+
+/** Link de pagamento da renovação: pedido avulso, só Pix e boleto. */
+export function buildRenewalLink(input: {
+  renewalId: string;
+  storeId: string;
+  storeName: string;
+  planName: string;
+  months: 1 | 6;
+  cents: number;
+  customer: Customer;
+  successUrl: string;
+  logoUrl: string;
+}) {
+  const label = input.months === 6 ? "6 meses" : "1 mês";
+  return {
+    name: `Shopconect ${input.planName} · ${label} · ${input.storeName}`.slice(0, 64),
+    type: "order",
+    order_code: renewalOrderCode(input.renewalId),
+    max_paid_sessions: 1,
+    // O link vale o tempo do boleto; o Pix gerado vale 24 horas.
+    expires_in: (BOLETO_DUE_DAYS + 1) * 24 * 60,
+    payment_settings: {
+      accepted_payment_methods: ["pix", "boleto"],
+      statement_descriptor: DESCRIPTOR,
+      pix_settings: { expires_in: PIX_EXPIRES_IN },
+      boleto_settings: {
+        due_in: BOLETO_DUE_DAYS,
+        instructions: `Renovação do plano Shopconect ${input.planName} (${label}).`.slice(0, 256),
+      },
+    },
+    cart_settings: {
+      items: [
+        {
+          name: `Plano Shopconect ${input.planName} · ${label}`.slice(0, 64),
+          amount: input.cents,
+          quantity: 1,
+          default_quantity: 1,
+        },
+      ],
+    },
+    customer_settings: { customer: customer(input.storeId, input.customer) },
+    layout_settings: { primary_color: "#0b1220", image_url: input.logoUrl },
+    flow_settings: { success_url: input.successUrl },
+  };
+}
+
+/** Pedido de renovação pago, com o código e o valor esperados (consultado na API, não no aviso). */
+export function verifyRenewalOrder(
+  order: unknown,
+  expected: { renewalId: string; cents: number },
+): boolean {
+  if (!isRecord(order) || order["status"] !== "paid") return false;
+  if (order["code"] !== renewalOrderCode(expected.renewalId)) return false;
+  return Number(order["amount"]) === expected.cents;
+}
+
+/** Id do pedido de renovação num aviso order.paid. */
+export function renewalOrderId(type: string, data: unknown): string | null {
+  if (type !== "order.paid" || !isRecord(data)) return null;
+  const code = str(data["code"]);
+  const id = str(data["id"]);
+  return code?.startsWith(RENEW_PREFIX) && id && /^or_[A-Za-z0-9]+$/.test(id) ? id : null;
 }
 
 /** Pedido de implantação pago, da loja certa e no valor certo (consultado na API, não no aviso). */
@@ -392,6 +468,38 @@ async function applySetupOrder(db: Db, order: Json) {
   return { storeId, reason: null };
 }
 
+/** Estende o plano da loja se o pedido da Stone for de uma renovação pendente, pago e no valor certo. */
+async function applyRenewalOrder(db: Db, order: Json) {
+  const orderId = str(order["id"]) ?? "";
+  const code = str(order["code"]) ?? "";
+  const renewalId = code.startsWith(RENEW_PREFIX) ? code.slice(RENEW_PREFIX.length) : "";
+  if (!UUID_RE.test(renewalId)) return { storeId: null, reason: "not_renewal" };
+  const row = await db
+    .from("plan_renewals")
+    .select("store_id,amount_cents,status")
+    .eq("id", renewalId)
+    .maybeSingle();
+  if (row.error) throw new Error(`plan_renewals: ${row.error.message}`);
+  if (!row.data) return { storeId: null, reason: "renewal_not_found" };
+  const storeId = String(row.data.store_id);
+  if (row.data.status === "paid") return { storeId, reason: "already_paid" };
+  const cents = Number(row.data.amount_cents);
+  if (!verifyRenewalOrder(order, { renewalId, cents }))
+    return { storeId, reason: "renewal_unverified" };
+  const applied = await db.rpc("apply_plan_renewal", {
+    p_renewal: renewalId,
+    p_order: orderId,
+    p_paid_cents: cents,
+  });
+  if (applied.error) throw new Error(`apply_plan_renewal: ${applied.error.message}`);
+  const reason = (applied.data as { reason?: string | null } | null)?.reason ?? null;
+  return { storeId, reason };
+}
+
+async function confirmRenewal(db: Db, api: PagarmeRequest, orderId: string) {
+  return applyRenewalOrder(db, await api<Json>(`/orders/${encodeURIComponent(orderId)}`));
+}
+
 /** Valor em centavos do aviso, quando vier (sem nenhum outro dado do cliente). */
 function eventAmount(data: unknown): number | null {
   if (!isRecord(data)) return null;
@@ -434,10 +542,12 @@ export async function processEvent(
   if (!eventId || !type) return { status: 400, body: { error: "Aviso sem id ou tipo." } };
 
   const orderId = setupOrderId(type, payload["data"]);
+  const renewalId = renewalOrderId(type, payload["data"]);
   const subscriptionId = SUBSCRIPTION_EVENTS.includes(type)
     ? extractSubscriptionId(type, payload["data"])
     : null;
-  if (!orderId && !subscriptionId) return { status: 200, body: { ok: true, ignored: true } };
+  if (!orderId && !renewalId && !subscriptionId)
+    return { status: 200, body: { ok: true, ignored: true } };
   await logEvent(db, {
     event_id: eventId,
     stage: "received",
@@ -462,7 +572,9 @@ export async function processEvent(
   try {
     const result = orderId
       ? await confirmSetup(db, api, orderId)
-      : await syncSubscription(db, api, subscriptionId!, type);
+      : renewalId
+        ? await confirmRenewal(db, api, renewalId)
+        : await syncSubscription(db, api, subscriptionId!, type);
     await db
       .from("billing_events")
       .update({
@@ -520,11 +632,39 @@ export async function syncStore(
   if (row.error) throw new Error(`store_subscriptions: ${row.error.message}`);
   if (!row.data) {
     notes.push("A loja não tem assinatura cadastrada.");
-    return { setup: null, subscription: null };
+    return { setup: null, subscription: null, renewal: null };
   }
   notes.push(`Implantação no banco: ${String(row.data.setup_fee_status)}.`);
   let setup: string | null = null;
   let subscription: string | null = null;
+  let renewal: string | null = null;
+
+  // Renovações por Pix/boleto ainda pendentes (das últimas 2 semanas): confere o pedido na Stone.
+  const pending = await db
+    .from("plan_renewals")
+    .select("id")
+    .eq("store_id", storeId)
+    .eq("status", "pending")
+    .gte("created_at", new Date(Date.now() - 14 * 86_400_000).toISOString());
+  if (!pending.error)
+    for (const { id } of (pending.data ?? []) as { id: string }[]) {
+      for (const api of apis) {
+        let orders: Json[] = [];
+        try {
+          orders = listOf(
+            await api<Listed>(`/orders?code=${encodeURIComponent(renewalOrderCode(id))}&size=5`),
+          );
+        } catch {
+          continue;
+        }
+        const paid = orders.find((o) => o["status"] === "paid");
+        if (!paid) continue;
+        const result = await applyRenewalOrder(db, paid);
+        notes.push(`Renovação ${id}: ${result.reason ?? "paga"}.`);
+        if (result.reason === null) renewal = "paid";
+        break;
+      }
+    }
 
   if (row.data.setup_fee_status === "pending") {
     const code = encodeURIComponent(setupOrderCode(storeId));
@@ -633,5 +773,5 @@ export async function syncStore(
       }
     }
   }
-  return { setup, subscription };
+  return { setup, subscription, renewal };
 }
