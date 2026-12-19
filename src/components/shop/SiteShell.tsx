@@ -139,8 +139,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
       if (alive) setAccount((prev) => ({ ...prev, user, loading: true }));
       let destination: AccountDestination = "/meus-pedidos";
       try {
-        // Prioridade para a Central Administrativa: administradores que visitam a loja
-        // devem retornar ao painel, não à página comum de pedidos.
+        // Equipe da loja: o nome continua levando à conta de cliente; o painel ganha um
+        // atalho próprio ("Painel da loja"), para não trocar a compra pelo painel sem querer.
         if (await myAdminStoreId()) destination = "/admin";
       } catch {
         // Sem confirmação de função, mantém o acesso comum à conta.
@@ -164,12 +164,21 @@ export function SiteShell({ children }: { children: ReactNode }) {
       : "Entrar";
   const accountIcon = account.loading ? (
     <Loader2 className="size-4 animate-spin" />
-  ) : account.user ? (
-    <LayoutDashboard className="size-4" />
   ) : (
     <UserRound className="size-4" />
   );
-  const accountTo = account.user ? account.destination : "/entrar";
+  const accountTo = account.user ? "/meus-pedidos" : "/entrar";
+  const isStaff = !!account.user && !account.loading && account.destination === "/admin";
+  const panelIconLink = isStaff ? (
+    <Link
+      to="/admin"
+      className="grid size-10 place-items-center rounded-full text-graphite transition hover:bg-graphite/5"
+      title="Painel da loja"
+      aria-label="Painel da loja"
+    >
+      <LayoutDashboard className="size-5" />
+    </Link>
+  ) : null;
   const signOut = async () => {
     if (!isSupabaseConfigured()) return;
     await getSupabase().auth.signOut();
@@ -233,6 +242,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 >
                   {accountIcon}
                 </Link>
+                {panelIconLink}
                 <Link
                   to="/favoritos"
                   className="hidden size-10 place-items-center rounded-full text-graphite transition hover:bg-graphite/5 sm:grid"
@@ -352,6 +362,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
                 >
                   {accountIcon}
                 </Link>
+                {panelIconLink}
                 <Link
                   to="/favoritos"
                   className="hidden size-10 place-items-center rounded-full text-graphite transition hover:bg-graphite/5 sm:grid"
@@ -422,6 +433,15 @@ export function SiteShell({ children }: { children: ReactNode }) {
                   </span>
                   <span className="hidden max-w-[105px] truncate sm:inline">{accountLabel}</span>
                 </Link>
+                {isStaff && (
+                  <Link
+                    to="/admin"
+                    className="hidden h-10 items-center gap-2 rounded-lg px-2 text-sm font-semibold text-graphite/90 transition hover:bg-graphite/5 lg:inline-flex"
+                    title="Painel da loja"
+                  >
+                    <LayoutDashboard className="size-4" /> Painel
+                  </Link>
+                )}
                 <Link
                   to="/favoritos"
                   className="hidden size-10 place-items-center rounded-lg text-graphite/90 transition hover:bg-graphite/5 hover:text-brand sm:grid"
@@ -556,6 +576,15 @@ export function SiteShell({ children }: { children: ReactNode }) {
             >
               {accountIcon} {accountLabel}
             </Link>
+            {isStaff && (
+              <Link
+                to="/admin"
+                onClick={() => setOpen(false)}
+                className="flex h-12 items-center gap-3 border-b border-graphite/10 px-3 text-base font-medium text-graphite/90"
+              >
+                <LayoutDashboard className="size-4" /> Painel da loja
+              </Link>
+            )}
             {account.user && !account.loading && (
               <button
                 type="button"
