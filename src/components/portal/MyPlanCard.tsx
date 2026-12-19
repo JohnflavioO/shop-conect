@@ -1,20 +1,26 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { CreditCard, Headset, Loader2 } from "lucide-react";
+import { CreditCard, Headset, Loader2, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useMyStorePlan, daysUntil } from "@/lib/myStorePlan";
 import { brl, semiannualTotal, SUBSCRIPTION, usePlans } from "@/lib/plans";
 import { useQuery } from "@tanstack/react-query";
 import { getSupabase } from "@/lib/supabase";
 import { adminStoreId } from "@/lib/currentStore";
-import { openShopconectPayment, syncShopconectPayment } from "@/lib/billingApi";
+import {
+  openShopconectPayment,
+  openShopconectRenewal,
+  syncShopconectPayment,
+} from "@/lib/billingApi";
 
 const date = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 
 /** Cartão "Seu plano" na visão geral do painel da loja. Some se não houver plano a mostrar. */
 export function MyPlanCard() {
   const { data: plan, refetch } = useMyStorePlan();
-  const [paying, setPaying] = useState<"setup" | "subscribe" | "semiannual" | null>(null);
+  const [paying, setPaying] = useState<
+    "setup" | "subscribe" | "semiannual" | "renew1" | "renew6" | null
+  >(null);
   const plans = usePlans();
   // Ciclo da assinatura (mensal ou semestral); antes da migração 20270110120000, mensal.
   const cycle = useQuery({
@@ -48,7 +54,9 @@ export function MyPlanCard() {
     toast.success(
       back === "implantacao"
         ? "Pagamento da implantação enviado. A confirmação chega em instantes."
-        : "Assinatura enviada. A confirmação chega em instantes.",
+        : back === "renovacao"
+          ? "Pagamento enviado. Pix confirma em instantes; boleto, em até 3 dias úteis após o pagamento."
+          : "Assinatura enviada. A confirmação chega em instantes.",
     );
     params.delete("pagamento");
     const query = params.toString();
@@ -61,10 +69,12 @@ export function MyPlanCard() {
 
   if (!plan || !plan.subscription_status) return null;
 
-  const pay = async (action: "setup" | "subscribe" | "semiannual") => {
+  const pay = async (action: "setup" | "subscribe" | "semiannual" | "renew1" | "renew6") => {
     setPaying(action);
     try {
-      if (action === "semiannual") await openShopconectPayment("subscribe", "semiannual");
+      if (action === "renew1" || action === "renew6")
+        await openShopconectRenewal(action === "renew6" ? 6 : 1);
+      else if (action === "semiannual") await openShopconectPayment("subscribe", "semiannual");
       else await openShopconectPayment(action);
     } catch (e) {
       toast.error((e as Error).message);
@@ -80,6 +90,13 @@ export function MyPlanCard() {
   const current = (plans.data ?? []).find((p) => p.name === plan.plan_name);
   const offer = current && current.semiannual_discount_pct > 0 ? current : null;
   const semiannual = cycle.data === "semiannual" && plan.subscribed;
+  // Pix ou boleto: para quem não tem assinatura no cartão (paga 1 ou 6 meses de uma vez).
+  const canRenew = canSubscribe;
+  const sixMonths = current
+    ? current.semiannual_discount_pct > 0
+      ? semiannualTotal(current)
+      : current.price_monthly * 6
+    : null;
 
   const status = SUBSCRIPTION[plan.subscription_status];
   const trialDays = daysUntil(plan.trial_ends_at);
@@ -150,6 +167,41 @@ export function MyPlanCard() {
           )}
         </div>
       </div>
+      {canRenew && (
+        <div className="flex flex-wrap items-center gap-3 border-t px-5 py-3">
+          <p className="flex items-center gap-2 text-sm font-semibold">
+            <QrCode className="size-4 text-[#0a7d57]" /> Prefere Pix ou boleto?
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={paying !== null}
+            onClick={() => void pay("renew1")}
+          >
+            {paying === "renew1" && <Loader2 className="size-4 animate-spin" />}
+            Pagar 1 mês · {brl(plan.price_monthly!)}
+          </Button>
+          {sixMonths !== null && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={paying !== null}
+              onClick={() => void pay("renew6")}
+            >
+              {paying === "renew6" && <Loader2 className="size-4 animate-spin" />}
+              Pagar 6 meses · {brl(sixMonths)}
+              {offer ? ` (${offer.semiannual_discount_pct}% off)` : ""}
+            </Button>
+          )}
+          <p className="text-xs text-muted-foreground">
+            Pagamento único pela Stone. O plano é renovado assim que o pagamento é confirmado
+            {plan.current_period_end && plan.subscription_status === "active"
+              ? `, somando ao período atual (pago até ${date(plan.current_period_end)})`
+              : ""}
+            .
+          </p>
+        </div>
+      )}
       {(setupPending || canSubscribe) && (
         <div className="flex flex-wrap items-center gap-3 border-t bg-secondary/40 px-5 py-3">
           {canSubscribe && (

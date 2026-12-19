@@ -3,7 +3,12 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   semiannualCents,
   buildPlanPayload,
+  buildRenewalLink,
   buildSetupLink,
+  renewalCents,
+  renewalOrderCode,
+  renewalOrderId,
+  verifyRenewalOrder,
   buildSubscriptionLink,
   extractSubscriptionId,
   nextStatus,
@@ -197,6 +202,7 @@ describe("conferência direta na Stone", () => {
     const chain = (result: unknown) => {
       const q: Record<string, unknown> = {};
       q["eq"] = () => q;
+      q["gte"] = () => q;
       q["maybeSingle"] = async () => ({ data: result, error: null });
       q["then"] = (ok: (v: unknown) => unknown) => ok({ error: null });
       return q;
@@ -215,7 +221,11 @@ describe("conferência direta na Stone", () => {
       paths.push(path);
       return { data: [{ ...paidOrder, id: "or_123" }] };
     }) as never;
-    expect(await syncStore(db, [api], STORE)).toEqual({ setup: "paid", subscription: null });
+    expect(await syncStore(db, [api], STORE)).toEqual({
+      setup: "paid",
+      subscription: null,
+      renewal: null,
+    });
     expect(paths[0]).toBe(`/orders?code=${encodeURIComponent(setupOrderCode(STORE))}&size=10`);
     expect(updates[0]).toMatchObject({ setup_fee_status: "paid", setup_order_id: "or_123" });
   });
@@ -273,5 +283,45 @@ describe("assinatura semestral", () => {
     expect(
       buildPlanPayload({ id: "p1", name: "Venda+", description: "" }, 13900).interval_count,
     ).toBe(1);
+  });
+});
+
+describe("renovação por Pix ou boleto", () => {
+  const RID = "34343434-3434-4343-8343-343434343434";
+  it("1 mês cheio; 6 meses com o desconto do semestral", () => {
+    expect(renewalCents(59.9, 1, 0)).toBe(5990);
+    expect(renewalCents(59.9, 6, 0)).toBe(35940);
+    expect(renewalCents(139, 6, 25)).toBe(62550);
+  });
+  it("link só aceita Pix e boleto, com o código da renovação", () => {
+    const link = buildRenewalLink({
+      renewalId: RID,
+      storeId: STORE,
+      storeName: "Loja",
+      planName: "Venda+",
+      months: 6,
+      cents: 62550,
+      customer: { name: "Ana", email: null },
+      successUrl: "https://x/admin",
+      logoUrl: "https://x/logo.png",
+    });
+    expect(link.payment_settings.accepted_payment_methods).toEqual(["pix", "boleto"]);
+    expect(link.order_code).toBe(renewalOrderCode(RID));
+    expect(link.order_code.length).toBeLessThanOrEqual(52);
+    expect(link.cart_settings.items[0]!.amount).toBe(62550);
+  });
+  it("confere o pedido pago pelo código e pelo valor", () => {
+    const order = { status: "paid", code: renewalOrderCode(RID), amount: 62550 };
+    expect(verifyRenewalOrder(order, { renewalId: RID, cents: 62550 })).toBe(true);
+    expect(verifyRenewalOrder({ ...order, amount: 100 }, { renewalId: RID, cents: 62550 })).toBe(
+      false,
+    );
+    expect(
+      verifyRenewalOrder({ ...order, status: "pending" }, { renewalId: RID, cents: 62550 }),
+    ).toBe(false);
+    expect(renewalOrderId("order.paid", { id: "or_abc", code: renewalOrderCode(RID) })).toBe(
+      "or_abc",
+    );
+    expect(renewalOrderId("order.paid", { id: "or_abc", code: setupOrderCode(STORE) })).toBeNull();
   });
 });

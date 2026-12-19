@@ -28,9 +28,19 @@ export async function openShopconectPayment(
   window.location.assign(url);
 }
 
+/** Abre o pagamento do plano por Pix ou boleto (1 ou 6 meses), sem assinatura no cartão. */
+export async function openShopconectRenewal(months: 1 | 6) {
+  const { url } = await billingFetch<{ url: string }>("/api/cobranca", { action: "renew", months });
+  window.location.assign(url);
+}
+
 /** Pede ao servidor para conferir na Stone se a implantação ou a assinatura já foram pagas. */
 export async function syncShopconectPayment() {
-  return billingFetch<{ setup: string | null; subscription: string | null }>("/api/cobranca", {
+  return billingFetch<{
+    setup: string | null;
+    subscription: string | null;
+    renewal?: string | null;
+  }>("/api/cobranca", {
     action: "sync",
   });
 }
