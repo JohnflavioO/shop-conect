@@ -2,6 +2,13 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { CreditCard, Headset, Loader2, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useMyStorePlan, daysUntil } from "@/lib/myStorePlan";
 import { brl, semiannualTotal, SUBSCRIPTION, usePlans } from "@/lib/plans";
 import { useQuery } from "@tanstack/react-query";
@@ -21,6 +28,7 @@ export function MyPlanCard() {
   const [paying, setPaying] = useState<
     "setup" | "subscribe" | "semiannual" | "renew1" | "renew6" | null
   >(null);
+  const [choosing, setChoosing] = useState(false);
   const plans = usePlans();
   // Ciclo da assinatura (mensal ou semestral); antes da migração 20270110120000, mensal.
   const cycle = useQuery({
@@ -90,8 +98,6 @@ export function MyPlanCard() {
   const current = (plans.data ?? []).find((p) => p.name === plan.plan_name);
   const offer = current && current.semiannual_discount_pct > 0 ? current : null;
   const semiannual = cycle.data === "semiannual" && plan.subscribed;
-  // Pix ou boleto: para quem não tem assinatura no cartão (paga 1 ou 6 meses de uma vez).
-  const canRenew = canSubscribe;
   const sixMonths = current
     ? current.semiannual_discount_pct > 0
       ? semiannualTotal(current)
@@ -167,72 +173,12 @@ export function MyPlanCard() {
           )}
         </div>
       </div>
-      {canRenew && (
-        <div className="flex flex-wrap items-center gap-3 border-t px-5 py-3">
-          <p className="flex items-center gap-2 text-sm font-semibold">
-            <QrCode className="size-4 text-[#0a7d57]" /> Prefere Pix ou boleto?
-          </p>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={paying !== null}
-            onClick={() => void pay("renew1")}
-          >
-            {paying === "renew1" && <Loader2 className="size-4 animate-spin" />}
-            Pagar 1 mês · {brl(plan.price_monthly!)}
-          </Button>
-          {sixMonths !== null && (
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={paying !== null}
-              onClick={() => void pay("renew6")}
-            >
-              {paying === "renew6" && <Loader2 className="size-4 animate-spin" />}
-              Pagar 6 meses · {brl(sixMonths)}
-              {offer ? ` (${offer.semiannual_discount_pct}% off)` : ""}
-            </Button>
-          )}
-          <p className="text-xs text-muted-foreground">
-            Pagamento único pela Stone. O plano é renovado assim que o pagamento é confirmado
-            {plan.current_period_end && plan.subscription_status === "active"
-              ? `, somando ao período atual (pago até ${date(plan.current_period_end)})`
-              : ""}
-            .
-          </p>
-        </div>
-      )}
       {(setupPending || canSubscribe) && (
         <div className="flex flex-wrap items-center gap-3 border-t bg-secondary/40 px-5 py-3">
           {canSubscribe && (
-            <Button
-              size="sm"
-              className="gap-2"
-              disabled={paying !== null}
-              onClick={() => void pay("subscribe")}
-            >
-              {paying === "subscribe" ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <CreditCard className="size-4" />
-              )}
-              {offer ? "Assinar mensal" : "Assinar plano"}
-            </Button>
-          )}
-          {canSubscribe && offer && (
-            <Button
-              size="sm"
-              className="gap-2 bg-[#1fcf96] text-[#0b1220] hover:bg-[#19b884]"
-              disabled={paying !== null}
-              onClick={() => void pay("semiannual")}
-            >
-              {paying === "semiannual" ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <CreditCard className="size-4" />
-              )}
-              Assinar semestral · {offer.semiannual_discount_pct}% off ·{" "}
-              {brl(semiannualTotal(offer))} a cada 6 meses
+            <Button size="sm" className="gap-2" onClick={() => setChoosing(true)}>
+              <CreditCard className="size-4" />
+              Assinar plano
             </Button>
           )}
           {setupPending && (
@@ -251,13 +197,104 @@ export function MyPlanCard() {
               Pagar implantação · {brl(plan.setup_fee_amount!)}
             </Button>
           )}
-          <p className="text-xs text-muted-foreground">
-            {canSubscribe && plan.subscription_status === "trialing"
-              ? "Assinando agora, a primeira cobrança só acontece quando o teste grátis acabar."
-              : "Pagamento seguro pela Stone, com cartão de crédito."}
-          </p>
+          {canSubscribe && plan.subscription_status === "trialing" && (
+            <p className="text-xs text-muted-foreground">
+              Assinando agora, a primeira cobrança só acontece quando o teste grátis acabar.
+            </p>
+          )}
         </div>
       )}
+      <Dialog open={choosing} onOpenChange={(open) => paying === null && setChoosing(open)}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Assinar o plano {plan.plan_name}</DialogTitle>
+            <DialogDescription>
+              Escolha como prefere pagar. Pagamento seguro pela Stone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="rounded-xl border p-4">
+              <p className="flex items-center gap-2 font-semibold">
+                <CreditCard className="size-4" /> Cartão de crédito
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Cobrança automática, sem precisar lembrar de pagar.
+              </p>
+              <div className="mt-3 grid gap-2">
+                <PayOption
+                  busy={paying === "subscribe"}
+                  disabled={paying !== null}
+                  onClick={() => void pay("subscribe")}
+                  label="Mensal"
+                  price={`${brl(plan.price_monthly!)}/mês`}
+                />
+                {offer && (
+                  <PayOption
+                    busy={paying === "semiannual"}
+                    disabled={paying !== null}
+                    onClick={() => void pay("semiannual")}
+                    label={`Semestral · ${offer.semiannual_discount_pct}% off`}
+                    price={`${brl(semiannualTotal(offer))} a cada 6 meses`}
+                  />
+                )}
+              </div>
+            </div>
+            <div className="rounded-xl border p-4">
+              <p className="flex items-center gap-2 font-semibold">
+                <QrCode className="size-4" /> Pix ou boleto
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Pagamento único. O plano renova quando o pagamento é confirmado
+                {plan.current_period_end && plan.subscription_status === "active"
+                  ? `, somando ao período atual (pago até ${date(plan.current_period_end)})`
+                  : ""}
+                .
+              </p>
+              <div className="mt-3 grid gap-2">
+                <PayOption
+                  busy={paying === "renew1"}
+                  disabled={paying !== null}
+                  onClick={() => void pay("renew1")}
+                  label="1 mês"
+                  price={brl(plan.price_monthly!)}
+                />
+                {sixMonths !== null && (
+                  <PayOption
+                    busy={paying === "renew6"}
+                    disabled={paying !== null}
+                    onClick={() => void pay("renew6")}
+                    label={`6 meses${offer ? ` · ${offer.semiannual_discount_pct}% off` : ""}`}
+                    price={brl(sixMonths)}
+                  />
+                )}
+              </div>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </section>
+  );
+}
+
+function PayOption(props: {
+  label: string;
+  price: string;
+  busy: boolean;
+  disabled: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={props.disabled}
+      onClick={props.onClick}
+      className="flex items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition hover:border-[#1fcf96] hover:bg-secondary/50 disabled:opacity-60"
+    >
+      <span className="font-semibold">{props.label}</span>
+      <span className="flex items-center gap-2 tabular-nums text-muted-foreground">
+        {props.busy && <Loader2 className="size-4 animate-spin" />}
+        {props.price}
+      </span>
+    </button>
   );
 }
