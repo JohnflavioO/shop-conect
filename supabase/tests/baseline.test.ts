@@ -2716,3 +2716,51 @@ describe("renovação por Pix ou boleto", () => {
     await expect(as("anon", "select * from public.plan_renewals")).rejects.toThrow();
   });
 });
+
+describe("teste grátis vencido: bloqueia e libera sozinho", () => {
+  it("suspende com motivo, não mexe em suspensão manual e reativa ao pagar", async () => {
+    const plan = await one<{ id: string }>(
+      "insert into public.plans (name, price_monthly, is_active) values ('Teste bloqueio', 59.9, true) returning id",
+    );
+    const vencida = await one<{ id: string }>(
+      "insert into public.stores (slug, name) values ('teste-vencido', 'Vencida') returning id",
+    );
+    const manual = await one<{ id: string }>(
+      "insert into public.stores (slug, name, status, suspension_reason, suspension_source) values ('teste-manual', 'Manual', 'suspended', 'manual', 'manual') returning id",
+    );
+    const emDia = await one<{ id: string }>(
+      "insert into public.stores (slug, name) values ('teste-em-dia', 'Em dia') returning id",
+    );
+    for (const [store, ends] of [
+      [vencida!.id, "now() - interval '1 hour'"],
+      [manual!.id, "now() - interval '1 hour'"],
+      [emDia!.id, "now() + interval '3 days'"],
+    ] as const)
+      await db.query(
+        `insert into public.store_subscriptions (store_id, plan_id, status, trial_ends_at) values ($1, $2, 'trialing', ${ends})
+         on conflict (store_id) do update set status = 'trialing', trial_ends_at = excluded.trial_ends_at`,
+        [store, plan!.id],
+      );
+
+    await db.query("select public.suspend_expired_trials()");
+    const st = async (id: string) =>
+      one<{ status: string; suspension_reason: string | null }>(
+        "select status, suspension_reason from public.stores where id = $1",
+        [id],
+      );
+    expect(await st(vencida!.id)).toEqual({ status: "suspended", suspension_reason: "trial_ended" });
+    expect(await st(manual!.id)).toEqual({ status: "suspended", suspension_reason: "manual" });
+    expect((await st(emDia!.id))!.status).toBe("active");
+
+    // Pagamento confirmado: volta ao ar sozinha; a manual continua fora.
+    await db.query(
+      "update public.store_subscriptions set status = 'active', current_period_end = now() + interval '30 days' where store_id = any($1)",
+      [[vencida!.id, manual!.id]],
+    );
+    expect(await st(vencida!.id)).toEqual({ status: "active", suspension_reason: null });
+    expect((await st(manual!.id))!.status).toBe("suspended");
+
+    // Só a service_role roda a varredura.
+    await expect(as(CUSTOMER, "select public.suspend_expired_trials()")).rejects.toThrow();
+  });
+});
