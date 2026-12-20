@@ -1,4 +1,5 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { StoreBlockedGate } from "@/components/portal/StoreBlockedGate";
 import { SafeSupportChatButton } from "@/components/portal/SupportChatButton";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
@@ -384,7 +385,9 @@ export function PortalLayout({
           </div>
         )}
         <div className="mx-auto max-w-[1440px] p-6 md:px-10 md:py-8">
-          <Outlet />
+          <StoreBlockedGate>
+            <Outlet />
+          </StoreBlockedGate>
         </div>
       </div>
       <DashboardGuide open={guide.open} onClose={guide.close} />
