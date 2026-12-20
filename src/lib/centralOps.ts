@@ -41,6 +41,27 @@ export const SUSPENSION_LABEL: Record<SuspensionReason, string> = {
   setup_fee_pending: "implantação a pagar",
   manual: "decisão da Central",
 };
+/**
+ * Motivo da suspensão: o gravado; sem ele, teste grátis vencido (dado da própria loja);
+ * só então "motivo não registrado".
+ */
+export function suspensionText(
+  s: {
+    suspension_reason?: SuspensionReason | null;
+    subscription_status: string | null;
+    trial_ends_at: string | null;
+  },
+  now = Date.now(),
+): string {
+  if (s.suspension_reason) return SUSPENSION_LABEL[s.suspension_reason];
+  if (
+    s.subscription_status === "trialing" &&
+    s.trial_ends_at &&
+    new Date(s.trial_ends_at).getTime() <= now
+  )
+    return `teste grátis acabou em ${new Date(s.trial_ends_at).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit" })}`;
+  return "motivo não registrado";
+}
 export const SOURCE_LABEL: Record<ChangeSource, string> = {
   system: "sistema",
   webhook: "aviso da Stone",
@@ -101,11 +122,7 @@ export function storeStatus(s: OpsStore, now = Date.now()): StoreStatusView {
     store: {
       key: s.status,
       label: s.status === "active" ? "No ar" : suspended ? "Suspensa" : "Cancelada",
-      reason: suspended
-        ? s.suspension_reason
-          ? SUSPENSION_LABEL[s.suspension_reason]
-          : "motivo não registrado"
-        : null,
+      reason: suspended ? suspensionText(s, now) : null,
       since: suspended ? (s.suspended_at ?? null) : null,
       source: suspended && s.suspension_source ? SOURCE_LABEL[s.suspension_source] : null,
     },
