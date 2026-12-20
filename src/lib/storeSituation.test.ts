@@ -57,3 +57,19 @@ describe("storeSituation", () => {
     expect(storeSituation({ ...base, status: "canceled" }, NOW).key).toBe("canceled");
   });
 });
+
+describe("suspensa sem motivo gravado", () => {
+  it("teste grátis vencido aparece como motivo", async () => {
+    const { storeSituation } = await import("./storeSituation");
+    const s = storeSituation(
+      {
+        status: "suspended",
+        subscription_status: "trialing",
+        trial_ends_at: "2026-12-10T12:00:00Z",
+        current_period_end: null,
+      },
+      Date.parse("2026-12-19T12:00:00Z"),
+    );
+    expect(s.detail).toBe("fora do ar: teste grátis acabou em 10/12");
+  });
+});

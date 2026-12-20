@@ -1,5 +1,5 @@
 import type { SetupFeeStatus, SubscriptionStatus } from "@/lib/plans";
-import { SUSPENSION_LABEL, type SuspensionReason } from "@/lib/centralOps";
+import { suspensionText, type SuspensionReason } from "@/lib/centralOps";
 
 /**
  * Uma só situação por loja, juntando o estado da loja (no ar, suspensa, cancelada) e o da
@@ -53,8 +53,8 @@ const TONE = {
 };
 
 /** Motivo gravado na suspensão (fonte única; nada deduzido na tela). */
-function offlineReason(s: SituationInput): string {
-  return s.suspension_reason ? SUSPENSION_LABEL[s.suspension_reason] : "motivo não registrado";
+function offlineReason(s: SituationInput, now: number): string {
+  return suspensionText(s, now);
 }
 
 export function storeSituation(s: SituationInput, now = Date.now()): Situation {
@@ -71,7 +71,7 @@ export function storeSituation(s: SituationInput, now = Date.now()): Situation {
       key: "suspended",
       label: "Suspensa",
       tone: TONE.amber,
-      detail: `fora do ar: ${offlineReason(s)}`,
+      detail: `fora do ar: ${offlineReason(s, now)}`,
       attention: true,
     };
   if (s.subscription_status === "courtesy")
