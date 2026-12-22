@@ -21,9 +21,10 @@ export const Route = createFileRoute("/lgpd-cookies")({
       <h2>Contagem de visitas da loja</h2>
       <p>
         Cada loja conta visitas, produtos abertos, carrinhos e origem do acesso (por exemplo,
-        Instagram ou Google) para melhorar o atendimento. A contagem é anônima: não guarda nome,
-        e-mail nem endereço IP, não acompanha você em outros sites e é apagada após 180 dias. Quem
-        recusa a medição no aviso da loja não é contado.
+        Instagram ou Google) para melhorar o atendimento. Também conta cliques em banners e no
+        WhatsApp, categorias, buscas e a cidade aproximada da conexão. A contagem é anônima: não
+        guarda nome, e-mail nem endereço IP, não acompanha você em outros sites e é apagada após 180
+        dias. Quem recusa a medição no aviso da loja não é contado.
       </p>
       <h2>Medição e publicidade</h2>
       <p>

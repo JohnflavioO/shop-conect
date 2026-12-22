@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { PerformanceInsights } from "@/components/portal/PerformanceInsights";
+import { ShareLinksCard } from "@/components/portal/ShareLinksCard";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/shop/states";
 import { getSupabase } from "@/lib/supabase";
 import {
   MANY_VIEWS,
+  SOURCE_LABEL,
   biggestDrop,
   canCompare,
   change,
@@ -19,17 +22,6 @@ const PERIODS = [
   { days: 30, label: "30 dias", before: "aos 30 dias anteriores" },
 ] as const;
 
-const SOURCE_LABEL: Record<string, string> = {
-  instagram: "Instagram",
-  facebook: "Facebook",
-  whatsapp: "WhatsApp",
-  google: "Google",
-  tiktok: "TikTok",
-  direto: "Link direto",
-  outro: "Outros sites",
-  celular: "Celular",
-  computador: "Computador",
-};
 const num = (n: number) => n.toLocaleString("pt-BR");
 
 /** Visitas, funil, produtos e origem da loja. Vale para toda loja e todo template. */
@@ -50,8 +42,7 @@ export function AdminPerformanceSection() {
     <div className="space-y-6">
       <section className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Desempenho</h2>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          <p className="max-w-2xl text-sm text-muted-foreground">
             Quem visitou a loja, o que abriu e onde parou. As visitas são anônimas e as suas não
             contam quando você está logado.
           </p>
@@ -77,6 +68,8 @@ export function AdminPerformanceSection() {
       ) : (
         <Report data={q.data} before={period.before} />
       )}
+      {!q.isPending && <PerformanceInsights days={days} />}
+      <ShareLinksCard />
     </div>
   );
 }

@@ -433,10 +433,8 @@ function Index() {
       {miniBanner && (
         <section className="bg-white">
           <div className="mx-auto max-w-7xl px-4 py-8 sm:py-12">
-            <a
-              href={miniBanner.button_url}
-              target={miniBanner.open_in_new_tab ? "_blank" : undefined}
-              rel={miniBanner.open_in_new_tab ? "noreferrer" : undefined}
+            <BannerLink
+              slide={miniBanner}
               className="group relative isolate flex min-h-[200px] overflow-hidden rounded-2xl bg-graphite text-white sm:min-h-[260px]"
             >
               <img
@@ -464,7 +462,7 @@ function Index() {
                   {miniBanner.button_label || "Saiba mais"} <ArrowRight className="size-4" />
                 </span>
               </div>
-            </a>
+            </BannerLink>
           </div>
         </section>
       )}

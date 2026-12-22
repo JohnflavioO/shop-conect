@@ -28,9 +28,34 @@ describe("visitSource", () => {
   });
 });
 
+describe("detalhe da origem e WhatsApp", () => {
+  it("campanha do link e site anterior só quando a origem não é conhecida", async () => {
+    const { visitDetail } = await fresh();
+    const host = "loja.com.br";
+    expect(visitDetail("?utm_source=instagram&utm_campaign=bio", "", host)).toEqual({
+      campaign: "bio",
+      referrer: null,
+    });
+    expect(visitDetail("?utm_source=newsletter", "", host).referrer).toBe("newsletter");
+    expect(visitDetail("", "https://www.blog.com/x", host).referrer).toBe("blog.com");
+    expect(visitDetail("", "", host)).toEqual({ campaign: null, referrer: null });
+  });
+  it("conta conversa com a loja, não compartilhamento", async () => {
+    const { isWhatsAppChat } = await fresh();
+    expect(isWhatsAppChat("https://wa.me/5585999990000?text=oi")).toBe(true);
+    expect(isWhatsAppChat("https://api.whatsapp.com/send?phone=5585999990000")).toBe(true);
+    expect(isWhatsAppChat("https://wa.me/?text=veja")).toBe(false);
+    expect(isWhatsAppChat("https://instagram.com/loja")).toBe(false);
+  });
+});
+
 describe("recordStoreEvent", () => {
   beforeEach(() => {
     rpc.mockReset();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => Response.json({ city: "Fortaleza", region: "CE" })),
+    );
     rpc.mockResolvedValue({ error: null });
     localStorage.clear();
     sessionStorage.clear();
@@ -41,12 +66,33 @@ describe("recordStoreEvent", () => {
     const { recordStoreEvent } = await fresh();
     await recordStoreEvent("visit");
     await recordStoreEvent("visit");
-    await recordStoreEvent("product_view", "p1");
+    await recordStoreEvent("product_view", { productId: "p1" });
     expect(rpc).toHaveBeenCalledTimes(2);
     const calls = rpc.mock.calls as unknown as [string, Record<string, unknown>][];
-    expect(calls[0]![1]).toMatchObject({ p_store: "loja-1", p_type: "visit", p_source: "direto" });
-    expect(calls[1]![1]).toMatchObject({ p_product: "p1", p_source: null, p_device: null });
+    expect(calls[0]![1]).toMatchObject({
+      p_store: "loja-1",
+      p_type: "visit",
+      p_source: "direto",
+      p_city: "Fortaleza",
+      p_region: "CE",
+    });
+    expect(calls[1]![1]).toEqual({
+      p_store: "loja-1",
+      p_session: expect.any(String),
+      p_type: "product_view",
+      p_product: "p1",
+    });
     expect(calls[0]![1]["p_session"]).toBe(calls[1]![1]["p_session"]);
+  });
+
+  it("sem a cidade a visita conta do mesmo jeito", async () => {
+    const { recordStoreEvent } = await fresh();
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("sem rede")));
+    await recordStoreEvent("visit");
+    expect(rpc).toHaveBeenCalledWith(
+      "record_store_event",
+      expect.objectContaining({ p_type: "visit", p_city: null, p_region: null }),
+    );
   });
 
   it("não conta quem recusou a medição nem o painel", async () => {
