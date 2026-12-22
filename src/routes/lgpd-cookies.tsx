@@ -10,13 +10,21 @@ export const Route = createFileRoute("/lgpd-cookies")({
     ],
   }),
   component: () => (
-    <LegalPage title="LGPD e cookies" updated="12 de dezembro de 2026">
+    <LegalPage title="LGPD e cookies" updated="22 de dezembro de 2026">
       <h2>O que fica guardado no seu navegador</h2>
       <ul>
         <li>Sessão de login, para você continuar conectado ao painel ou à sua conta na loja.</li>
         <li>Carrinho e CEP informado, para não perder a compra ao trocar de página.</li>
         <li>Sua escolha sobre medição de visitas.</li>
+        <li>Um código aleatório da visita, apagado ao fechar a aba.</li>
       </ul>
+      <h2>Contagem de visitas da loja</h2>
+      <p>
+        Cada loja conta visitas, produtos abertos, carrinhos e origem do acesso (por exemplo,
+        Instagram ou Google) para melhorar o atendimento. A contagem é anônima: não guarda nome,
+        e-mail nem endereço IP, não acompanha você em outros sites e é apagada após 180 dias. Quem
+        recusa a medição no aviso da loja não é contado.
+      </p>
       <h2>Medição e publicidade</h2>
       <p>
         Uma loja pode ligar Google Analytics ou Meta Pixel no painel. Quando ligados, eles só

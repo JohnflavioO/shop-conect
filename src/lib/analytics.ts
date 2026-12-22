@@ -1,4 +1,8 @@
 import { analyticsConfig } from "@/lib/api";
+import { CONSENT_KEY, getConsent, type ConsentChoice } from "@/lib/consent";
+import { recordStoreEvent } from "@/lib/storeEvents";
+
+export { getConsent, type ConsentChoice };
 
 /**
  * Medição de e-commerce (Google Analytics 4 e Meta Pixel).
@@ -17,7 +21,6 @@ export type AnalyticsItem = {
   category?: string | null;
   brand?: string | null;
 };
-export type ConsentChoice = "granted" | "denied";
 
 type GtagFn = (...args: unknown[]) => void;
 type FbqFn = ((...args: unknown[]) => void) & {
@@ -29,7 +32,6 @@ type FbqFn = ((...args: unknown[]) => void) & {
 };
 type AnalyticsWindow = Window & { dataLayer?: unknown[]; gtag?: GtagFn; fbq?: FbqFn; _fbq?: FbqFn };
 
-const CONSENT_KEY = "bewe-analytics-consent";
 const PURCHASE_KEY_PREFIX = "bewe-purchase-tracked:";
 let loaded = false;
 
@@ -39,15 +41,6 @@ export const isAnalyticsConfigured = () => {
   const config = analyticsConfig();
   return Boolean(config.ga4MeasurementId || config.metaPixelId);
 };
-
-export function getConsent(): ConsentChoice | null {
-  try {
-    const value = browser()?.localStorage.getItem(CONSENT_KEY);
-    return value === "granted" || value === "denied" ? value : null;
-  } catch {
-    return null;
-  }
-}
 
 export function setConsent(choice: ConsentChoice) {
   try {
@@ -156,6 +149,7 @@ export function trackPageView(path: string, title: string) {
 }
 
 export function trackViewItem(item: AnalyticsItem, currency = "BRL") {
+  void recordStoreEvent("product_view", item.id);
   const items = [{ ...item, quantity: 1 }];
   send("view_item", { currency, value: itemsValue(items), items: gaItems(items) }, "ViewContent", {
     currency,
@@ -165,6 +159,7 @@ export function trackViewItem(item: AnalyticsItem, currency = "BRL") {
 }
 
 export function trackAddToCart(item: AnalyticsItem, currency = "BRL") {
+  void recordStoreEvent("add_to_cart", item.id);
   const items = [item];
   send("add_to_cart", { currency, value: itemsValue(items), items: gaItems(items) }, "AddToCart", {
     currency,
@@ -174,6 +169,7 @@ export function trackAddToCart(item: AnalyticsItem, currency = "BRL") {
 }
 
 export function trackBeginCheckout(items: AnalyticsItem[], currency = "BRL") {
+  void recordStoreEvent("checkout");
   send(
     "begin_checkout",
     { currency, value: itemsValue(items), items: gaItems(items) },
@@ -196,6 +192,7 @@ export function trackAddShippingInfo(
 }
 
 export function trackAddPaymentInfo(items: AnalyticsItem[], value: number, currency = "BRL") {
+  void recordStoreEvent("payment");
   send(
     "add_payment_info",
     { currency, value: round2(value), items: gaItems(items) },
