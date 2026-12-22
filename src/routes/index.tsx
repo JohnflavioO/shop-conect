@@ -67,7 +67,9 @@ export const Route = createFileRoute("/")({
     if ((ctx.loaderData as { platform?: boolean } | undefined)?.platform)
       return { meta: PLATFORM_META };
     const name = storeNameFrom(ctx.matches);
-    if (name && name !== "Bewê Acessórios")
+    // Endereço sem loja: nunca a marca de um cliente.
+    if (!name) return { meta: [{ title: "Nenhuma loja neste endereço | Shopconect" }] };
+    if (name !== "Bewê Acessórios")
       return {
         meta: [
           { title: name },
