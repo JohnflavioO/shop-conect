@@ -150,19 +150,14 @@ export function HomeMinimal(d: HomeData) {
 
       {d.miniBanner && (
         <section className="mx-auto max-w-6xl px-4 pb-16 sm:px-8">
-          <a
-            href={d.miniBanner.button_url}
-            target={d.miniBanner.open_in_new_tab ? "_blank" : undefined}
-            rel={d.miniBanner.open_in_new_tab ? "noreferrer" : undefined}
-            className="block"
-          >
+          <BannerLink slide={d.miniBanner} className="block">
             <img
               src={d.miniBanner.image_url}
               alt={d.miniBanner.title}
               loading="lazy"
               className="w-full object-cover"
             />
-          </a>
+          </BannerLink>
         </section>
       )}
     </>

@@ -17,6 +17,39 @@ export type StorePerformance = {
   products: { id: string; name: string; views: number; carts: number; sold: number }[];
 };
 
+type Origin = { name: string; visits: number; carts: number };
+type Clicks = { name: string; clicks: number };
+export type RecentVisit = {
+  at: string;
+  source: string;
+  referrer: string | null;
+  campaign: string | null;
+  device: string;
+  place: string | null;
+  products: string[];
+  searches: string[];
+  steps: string[];
+};
+export type StoreInsights = {
+  whatsapp: number;
+  origins: Origin[];
+  campaigns: (Origin & { source: string })[];
+  places: Origin[];
+  banners: Clicks[];
+  categories: Clicks[];
+  searches: (Clicks & { found: boolean })[];
+  recent: RecentVisit[];
+};
+
+/** Até onde a visita chegou, na ordem da compra. */
+export function visitResult(v: Pick<RecentVisit, "steps" | "products">): string {
+  if (v.steps.includes("payment")) return "Foi para o pagamento";
+  if (v.steps.includes("checkout")) return "Abriu a finalização";
+  if (v.steps.includes("add_to_cart")) return "Colocou no carrinho";
+  if (v.steps.includes("whatsapp")) return "Chamou no WhatsApp";
+  return v.products.length ? "Viu produtos" : "Só olhou a loja";
+}
+
 /** Visitas mínimas a um produto para dizer que ele é visto e não vende. */
 export const MANY_VIEWS = 20;
 
@@ -57,3 +90,15 @@ export function biggestDrop(
   }
   return worst;
 }
+
+export const SOURCE_LABEL: Record<string, string> = {
+  instagram: "Instagram",
+  facebook: "Facebook",
+  whatsapp: "WhatsApp",
+  google: "Google",
+  tiktok: "TikTok",
+  direto: "Link direto",
+  outro: "Outros sites",
+  celular: "Celular",
+  computador: "Computador",
+};

@@ -69,6 +69,7 @@ import { Route as ApiPublicDescadastrarRouteImport } from './routes/api/public/d
 import { Route as ApiPublicInfinitepayConfirmRouteImport } from './routes/api/public/infinitepay-confirm'
 import { Route as ApiPublicInfinitepayHealthRouteImport } from './routes/api/public/infinitepay-health'
 import { Route as ApiPublicInfinitepayWebhookRouteImport } from './routes/api/public/infinitepay-webhook'
+import { Route as ApiPublicLocalRouteImport } from './routes/api/public/local'
 import { Route as ApiPublicPagarmeWebhookRouteImport } from './routes/api/public/pagarme-webhook'
 import { Route as ApiAdminOrdersOrderIdRouteImport } from './routes/api/admin/orders/$orderId'
 import { Route as ApiPublicCobrancaSecretRouteImport } from './routes/api/public/cobranca.$secret'
@@ -380,6 +381,11 @@ const ApiPublicInfinitepayWebhookRoute =
     path: '/api/public/infinitepay-webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicLocalRoute = ApiPublicLocalRouteImport.update({
+  id: '/api/public/local',
+  path: '/api/public/local',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicPagarmeWebhookRoute = ApiPublicPagarmeWebhookRouteImport.update({
   id: '/api/public/pagarme-webhook',
   path: '/api/public/pagarme-webhook',
@@ -475,6 +481,7 @@ export interface FileRoutesByFullPath {
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
   '/api/public/infinitepay-health': typeof ApiPublicInfinitepayHealthRoute
   '/api/public/infinitepay-webhook': typeof ApiPublicInfinitepayWebhookRoute
+  '/api/public/local': typeof ApiPublicLocalRoute
   '/api/public/pagarme-webhook': typeof ApiPublicPagarmeWebhookRoute
   '/api/admin/orders/$orderId': typeof ApiAdminOrdersOrderIdRoute
   '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
@@ -541,6 +548,7 @@ export interface FileRoutesByTo {
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
   '/api/public/infinitepay-health': typeof ApiPublicInfinitepayHealthRoute
   '/api/public/infinitepay-webhook': typeof ApiPublicInfinitepayWebhookRoute
+  '/api/public/local': typeof ApiPublicLocalRoute
   '/api/public/pagarme-webhook': typeof ApiPublicPagarmeWebhookRoute
   '/api/admin/orders/$orderId': typeof ApiAdminOrdersOrderIdRoute
   '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
@@ -610,6 +618,7 @@ export interface FileRoutesById {
   '/api/public/infinitepay-confirm': typeof ApiPublicInfinitepayConfirmRoute
   '/api/public/infinitepay-health': typeof ApiPublicInfinitepayHealthRoute
   '/api/public/infinitepay-webhook': typeof ApiPublicInfinitepayWebhookRoute
+  '/api/public/local': typeof ApiPublicLocalRoute
   '/api/public/pagarme-webhook': typeof ApiPublicPagarmeWebhookRoute
   '/api/admin/orders/$orderId': typeof ApiAdminOrdersOrderIdRoute
   '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
@@ -680,6 +689,7 @@ export interface FileRouteTypes {
     | '/api/public/infinitepay-confirm'
     | '/api/public/infinitepay-health'
     | '/api/public/infinitepay-webhook'
+    | '/api/public/local'
     | '/api/public/pagarme-webhook'
     | '/api/admin/orders/$orderId'
     | '/api/public/cobranca/$secret'
@@ -746,6 +756,7 @@ export interface FileRouteTypes {
     | '/api/public/infinitepay-confirm'
     | '/api/public/infinitepay-health'
     | '/api/public/infinitepay-webhook'
+    | '/api/public/local'
     | '/api/public/pagarme-webhook'
     | '/api/admin/orders/$orderId'
     | '/api/public/cobranca/$secret'
@@ -814,6 +825,7 @@ export interface FileRouteTypes {
     | '/api/public/infinitepay-confirm'
     | '/api/public/infinitepay-health'
     | '/api/public/infinitepay-webhook'
+    | '/api/public/local'
     | '/api/public/pagarme-webhook'
     | '/api/admin/orders/$orderId'
     | '/api/public/cobranca/$secret'
@@ -874,6 +886,7 @@ export interface RootRouteChildren {
   ApiPublicInfinitepayConfirmRoute: typeof ApiPublicInfinitepayConfirmRoute
   ApiPublicInfinitepayHealthRoute: typeof ApiPublicInfinitepayHealthRoute
   ApiPublicInfinitepayWebhookRoute: typeof ApiPublicInfinitepayWebhookRoute
+  ApiPublicLocalRoute: typeof ApiPublicLocalRoute
   ApiPublicPagarmeWebhookRoute: typeof ApiPublicPagarmeWebhookRoute
   ApiAdminOrdersOrderIdRoute: typeof ApiAdminOrdersOrderIdRoute
   ApiPublicCobrancaSecretRoute: typeof ApiPublicCobrancaSecretRoute
@@ -1304,6 +1317,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicInfinitepayWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/local': {
+      id: '/api/public/local'
+      path: '/api/public/local'
+      fullPath: '/api/public/local'
+      preLoaderRoute: typeof ApiPublicLocalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/pagarme-webhook': {
       id: '/api/public/pagarme-webhook'
       path: '/api/public/pagarme-webhook'
@@ -1446,6 +1466,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicInfinitepayConfirmRoute: ApiPublicInfinitepayConfirmRoute,
   ApiPublicInfinitepayHealthRoute: ApiPublicInfinitepayHealthRoute,
   ApiPublicInfinitepayWebhookRoute: ApiPublicInfinitepayWebhookRoute,
+  ApiPublicLocalRoute: ApiPublicLocalRoute,
   ApiPublicPagarmeWebhookRoute: ApiPublicPagarmeWebhookRoute,
   ApiAdminOrdersOrderIdRoute: ApiAdminOrdersOrderIdRoute,
   ApiPublicCobrancaSecretRoute: ApiPublicCobrancaSecretRoute,

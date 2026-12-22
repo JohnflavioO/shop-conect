@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { SiteShell } from "@/components/shop/SiteShell";
@@ -7,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { catalogService } from "@/services";
 import { categoriesOf, filterCatalog } from "@/services/catalog";
 import { useCategoryOrder } from "@/lib/useCategoryOrder";
+import { recordStoreEvent } from "@/lib/storeEvents";
 import { pageTitle } from "@/services/storeIdentity";
 import {
   DEFAULT_PROMOTION_MENU_LABEL,
@@ -63,6 +65,22 @@ function Catalog() {
   const all = q.data?.products ?? [];
   const categories = categoriesOf(all, useCategoryOrder());
   const list = filterCatalog(all, search);
+
+  const loaded = q.isSuccess;
+  useEffect(() => {
+    if (loaded && search.categoria) void recordStoreEvent("category", { label: search.categoria });
+  }, [loaded, search.categoria]);
+  // Espera a pessoa parar de digitar para não contar cada letra.
+  const term = search.q?.trim().toLowerCase() ?? "";
+  const found = term !== "" && filterCatalog(all, { q: term }).length > 0;
+  useEffect(() => {
+    if (!loaded || term.length < 2) return;
+    const timer = window.setTimeout(
+      () => void recordStoreEvent("search", { label: term, found }),
+      1500,
+    );
+    return () => window.clearTimeout(timer);
+  }, [loaded, term, found]);
 
   return (
     <SiteShell>

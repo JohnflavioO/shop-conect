@@ -35,7 +35,13 @@ export function BannerLink({
   const internal = splitInternalUrl(slide.button_url);
   if (!internal)
     return (
-      <a href={slide.button_url} className={className} aria-label={ariaLabel} {...newTab}>
+      <a
+        href={slide.button_url}
+        className={className}
+        aria-label={ariaLabel}
+        data-banner={slide.id}
+        {...newTab}
+      >
         {children}
       </a>
     );
@@ -45,6 +51,7 @@ export function BannerLink({
       search={internal.search}
       className={className}
       aria-label={ariaLabel}
+      data-banner={slide.id}
       {...newTab}
     >
       {children}

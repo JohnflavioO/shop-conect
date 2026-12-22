@@ -2822,6 +2822,55 @@ describe("desempenho da loja", () => {
     expect([later!.r.current.visits, later!.r.previous.visits]).toEqual([1, 1]);
   });
 
+  it("cliques, buscas, origem e visitas recentes, sem guardar dado pessoal", async () => {
+    const store = (await one<{ id: string }>("select id from public.stores where slug = 'desempenho-a'"))!.id;
+    const other = (await one<{ id: string }>("select id from public.stores where slug = 'desempenho-b'"))!.id;
+    await db.query("delete from public.store_events where store_id = $1", [store]);
+    await db.query("update public.products set category = 'Óculos' where store_id = $1", [store]);
+    const banner = async (id: string) =>
+      (await one<{ id: string }>(
+        "insert into public.homepage_hero_slides (store_id, title, image_url) values ($1, 'Verão', 'https://x.test/a.png') returning id",
+        [id],
+      ))!.id;
+    const mine = await banner(store);
+    const foreign = await banner(other);
+    const send = (type: string, extra: Record<string, unknown> = {}) => {
+      const keys = Object.keys(extra);
+      return as(
+        "anon",
+        `select public.record_store_event(p_store => $1, p_session => $2, p_type => $3${keys.map((k, i) => `, ${k} => $${i + 4}`).join("")})`,
+        [store, S1, type, ...Object.values(extra)],
+      );
+    };
+    await send("visit", { p_source: "outro", p_device: "celular", p_campaign: " Natal ", p_referrer: "blog.com", p_city: "Fortaleza", p_region: "CE" });
+    await send("banner", { p_banner: mine });
+    await send("banner", { p_banner: foreign });
+    await send("category", { p_label: "Óculos" });
+    await send("category", { p_label: "Inventada" });
+    await send("search", { p_label: "Óculos  Redondo", p_found: false });
+    await send("search", { p_label: "ana@site.com", p_found: false });
+    await send("search", { p_label: "123.456.789-09", p_found: false });
+    await send("whatsapp");
+    await send("whatsapp");
+    const product = (await one<{ id: string }>("select id from public.products where store_id = $1 and status = 'published'", [store]))!.id;
+    await send("product_view", { p_product: product });
+    await send("add_to_cart", { p_product: product });
+
+    const [row] = await as<{ r: Record<string, unknown> }>(OWNER, "select public.admin_store_insights(7) as r");
+    expect(row!.r).toMatchObject({
+      whatsapp: 1,
+      origins: [{ name: "blog.com", visits: 1, carts: 1 }],
+      campaigns: [{ name: "natal", source: "outro", visits: 1, carts: 1 }],
+      places: [{ name: "Fortaleza, CE", visits: 1, carts: 1 }],
+      banners: [{ name: "Verão", clicks: 1 }],
+      categories: [{ name: "Óculos", clicks: 1 }],
+      searches: [{ name: "óculos redondo", clicks: 1, found: false }],
+      recent: [{ place: "Fortaleza, CE", products: ["Produto"], searches: ["óculos redondo"], steps: ["add_to_cart", "whatsapp"] }],
+    });
+    await expect(as(CUSTOMER, "select public.admin_store_insights(7)")).rejects.toThrow(/Sem permissão/);
+    await expect(as("anon", "select public.admin_store_insights(7)")).rejects.toThrow();
+  });
+
   it("ninguém lê os eventos direto nem o relatório sem ser da loja", async () => {
     await expect(as("anon", "select * from public.store_events")).rejects.toThrow();
     await expect(as(OWNER, "select * from public.store_events")).rejects.toThrow();

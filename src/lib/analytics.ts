@@ -149,7 +149,7 @@ export function trackPageView(path: string, title: string) {
 }
 
 export function trackViewItem(item: AnalyticsItem, currency = "BRL") {
-  void recordStoreEvent("product_view", item.id);
+  void recordStoreEvent("product_view", { productId: item.id });
   const items = [{ ...item, quantity: 1 }];
   send("view_item", { currency, value: itemsValue(items), items: gaItems(items) }, "ViewContent", {
     currency,
@@ -159,7 +159,7 @@ export function trackViewItem(item: AnalyticsItem, currency = "BRL") {
 }
 
 export function trackAddToCart(item: AnalyticsItem, currency = "BRL") {
-  void recordStoreEvent("add_to_cart", item.id);
+  void recordStoreEvent("add_to_cart", { productId: item.id });
   const items = [item];
   send("add_to_cart", { currency, value: itemsValue(items), items: gaItems(items) }, "AddToCart", {
     currency,
