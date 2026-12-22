@@ -1,3 +1,6 @@
+import { isSystemHost } from "@/lib/customDomain";
+import { storeAddress } from "@/lib/platformHost";
+
 /** Links de divulgação com a origem marcada, para a tela Desempenho separar cada canal. */
 export const SHARE_CHANNELS = [
   { key: "instagram-bio", label: "Instagram (bio)", source: "instagram", campaign: "bio" },
@@ -22,7 +25,18 @@ export const campaignSlug = (name: string) =>
     .replace(/^-+|-+$/g, "")
     .slice(0, 60);
 
-/** Página da loja a divulgar. Vazio = página inicial; endereço de outro site = null. */
+/**
+ * Endereços da loja; o primeiro é o divulgado: domínio próprio (sem www, se houver) ou
+ * <loja>.shopconect.com.br. Endereço técnico (*.vercel.app) nunca é divulgado.
+ */
+export function shareHosts(verified: string[], slug: string): string[] {
+  const own = verified
+    .filter((h) => !isSystemHost(h))
+    .sort((a, b) => Number(a.startsWith("www.")) - Number(b.startsWith("www.")));
+  return [...new Set([...own, storeAddress(slug), ...verified])];
+}
+
+/** Página a divulgar, sempre no endereço principal. Vazio = início; outro site = null. */
 export function sharePage(input: string, hosts: string[]): URL | null {
   const main = hosts[0];
   if (!main) return null;
@@ -32,7 +46,9 @@ export function sharePage(input: string, hosts: string[]): URL | null {
     if (value.startsWith("/") && !value.startsWith("//")) return new URL(value, `https://${main}`);
     const url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
     url.protocol = "https:";
-    return hosts.includes(url.host.toLowerCase()) ? url : null;
+    if (!hosts.includes(url.host.toLowerCase())) return null;
+    url.host = main;
+    return url;
   } catch {
     return null;
   }
