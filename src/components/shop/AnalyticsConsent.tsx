@@ -9,12 +9,10 @@ import {
   setConsent,
   trackPageView,
 } from "@/lib/analytics";
+import { isPrivatePath } from "@/lib/storeEvents";
 
 /** Último endereço registrado (no módulo: sobrevive a remontagens do componente). */
 let lastPageView = "";
-
-/** Áreas internas não entram na medição de marketing. */
-const isPrivatePath = (path: string) => /^\/(admin|admin-login)(\/|$)/.test(path);
 
 /**
  * Aviso de cookies (LGPD) e envio de page_view a cada navegação.

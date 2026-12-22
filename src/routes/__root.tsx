@@ -26,6 +26,7 @@ import appCss from "../styles.css?url";
 import { StorefrontNotifications } from "@/components/shop/StorefrontNotifications";
 import { StorefrontWebchat } from "@/components/shop/StorefrontWebchat";
 import { AnalyticsConsent } from "@/components/shop/AnalyticsConsent";
+import { StoreVisit } from "@/components/shop/StoreVisit";
 import { DEFAULT_THEME, themeCss } from "@/lib/storeTheme";
 import {
   fetchStoreIdentity,
@@ -267,6 +268,7 @@ function RootComponent() {
             <StorefrontWebchat />
             <WhatsAppBubble />
             <AnalyticsConsent />
+            <StoreVisit />
             <Toaster />
           </CartProvider>
         </>

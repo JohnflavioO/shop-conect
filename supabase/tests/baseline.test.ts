@@ -2764,3 +2764,72 @@ describe("teste grátis vencido: bloqueia e libera sozinho", () => {
     await expect(as(CUSTOMER, "select public.suspend_expired_trials()")).rejects.toThrow();
   });
 });
+
+describe("desempenho da loja", () => {
+  type Totals = Record<"visits" | "product_views" | "carts" | "checkouts" | "payments" | "paid", number>;
+  type Report = {
+    current: Totals;
+    previous: Totals;
+    sources: { key: string; visits: number }[];
+    devices: { key: string; visits: number }[];
+    products: { id: string; name: string; views: number; carts: number; sold: number }[];
+  };
+  const OWNER = "eeeeeeee-eeee-4eee-8eee-0000000000d1";
+  const S1 = "11111111-1111-4111-8111-1111111111d1";
+  const S2 = "11111111-1111-4111-8111-1111111111d2";
+
+  it("conta por visita, separa as lojas e ignora o próprio lojista", async () => {
+    await db.query("insert into auth.users (id, email) values ($1, 'dono-desempenho@loja.test')", [OWNER]);
+    const newStore = async (slug: string) =>
+      (await one<{ id: string }>("insert into public.stores (slug, name) values ($1, $1) returning id", [slug]))!.id;
+    const store = await newStore("desempenho-a");
+    const other = await newStore("desempenho-b");
+    await db.query("insert into public.store_members (store_id, user_id, role) values ($1, $2, 'admin')", [store, OWNER]);
+    const newProduct = async (storeId: string, status: string) =>
+      (await one<{ id: string }>(
+        "insert into public.products (store_id, name, status) values ($1, 'Produto', $2) returning id",
+        [storeId, status],
+      ))!.id;
+    const product = await newProduct(store, "published");
+    const draft = await newProduct(store, "draft");
+    const foreign = await newProduct(other, "published");
+
+    const send = (who: string, s: string, session: string, type: string, p: string | null = null, src: string | null = null) =>
+      as(who, "select public.record_store_event($1, $2, $3, $4, $5, 'celular')", [s, session, type, p, src]);
+    await send("anon", store, S1, "visit", null, "instagram");
+    await send("anon", store, S1, "visit", null, "instagram"); // repetida
+    await send("anon", store, S2, "visit", null, "<script>");
+    await send("anon", store, S1, "product_view", product);
+    await send("anon", store, S1, "product_view", product);
+    await send("anon", store, S1, "product_view", draft); // rascunho
+    await send("anon", store, S1, "product_view", foreign); // de outra loja
+    await send("anon", store, S1, "add_to_cart", product);
+    await send("anon", store, S1, "checkout");
+    await send("anon", store, S1, "inventado");
+    await send(OWNER, store, "11111111-1111-4111-8111-1111111111d3", "visit", null, "direto");
+    await send("anon", other, S1, "visit", null, "google");
+
+    const [row] = await as<{ r: Report }>(OWNER, "select public.admin_store_performance(7) as r");
+    expect(row!.r.current).toEqual({ visits: 2, product_views: 1, carts: 1, checkouts: 1, payments: 0, paid: 0 });
+    expect(row!.r.previous.visits).toBe(0);
+    expect(row!.r.sources).toEqual([{ key: "instagram", visits: 1 }, { key: "outro", visits: 1 }]);
+    expect(row!.r.devices).toEqual([{ key: "celular", visits: 2 }]);
+    expect(row!.r.products).toEqual([{ id: product, name: "Produto", views: 1, carts: 1, sold: 0 }]);
+
+    // Período anterior.
+    await db.query("update public.store_events set created_at = now() - interval '8 days' where session_id = $1 and store_id = $2", [S2, store]);
+    const [later] = await as<{ r: Report }>(OWNER, "select public.admin_store_performance(7) as r");
+    expect([later!.r.current.visits, later!.r.previous.visits]).toEqual([1, 1]);
+  });
+
+  it("ninguém lê os eventos direto nem o relatório sem ser da loja", async () => {
+    await expect(as("anon", "select * from public.store_events")).rejects.toThrow();
+    await expect(as(OWNER, "select * from public.store_events")).rejects.toThrow();
+    await expect(as("anon", "select public.admin_store_performance(7)")).rejects.toThrow();
+    await expect(as(CUSTOMER, "select public.admin_store_performance(7)")).rejects.toThrow(/Sem permissão/);
+    await expect(as(OWNER, "select public.admin_store_performance(9999)")).rejects.toThrow(/Período/);
+    await expect(
+      as(OWNER, "select public.store_performance_totals(gen_random_uuid(), now(), now())"),
+    ).rejects.toThrow();
+  });
+});

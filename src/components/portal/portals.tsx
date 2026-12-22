@@ -48,6 +48,7 @@ import {
 } from "lucide-react";
 import { Coins, Gift, Globe, Truck } from "lucide-react";
 import { AdminFinanceSection } from "@/components/portal/AdminFinanceSection";
+import { AdminPerformanceSection } from "@/components/portal/AdminPerformanceSection";
 import { AdminAbandonedCarts } from "@/components/portal/AdminAbandonedCarts";
 import { portalService } from "@/services";
 import { createSupabaseCatalog } from "@/services/supabaseCatalog";
@@ -100,6 +101,13 @@ export const portals = {
         icon: Share2,
         group: "Principal",
         description: "Links das redes sociais e o WhatsApp do balão de atendimento.",
+      },
+      {
+        slug: "desempenho",
+        label: "Desempenho",
+        icon: TrendingUp,
+        group: "Marketing",
+        description: "Visitas, produtos mais vistos e onde os clientes param.",
       },
       {
         slug: "promocoes",
@@ -584,6 +592,7 @@ export function PortalSectionView({ portal, slug }: { portal: PortalKey; slug: s
   if (portal === "admin" && slug === "plano") return <AdminPlansSection />;
   if (portal === "admin" && slug === "financeiro") return <AdminFinanceSection />;
   if (portal === "admin" && slug === "carrinhos-abandonados") return <AdminAbandonedCarts />;
+  if (portal === "admin" && slug === "desempenho") return <AdminPerformanceSection />;
 
   if (slug === "conta") return <AccountSettings portal={portal} />;
 
