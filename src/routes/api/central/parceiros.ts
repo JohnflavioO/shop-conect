@@ -2,6 +2,8 @@ import { createFileRoute } from "@tanstack/react-router";
 import { reply, requestUser, siteOrigin } from "@/server/billing/context";
 import { inviteRedirect } from "@/routes/api/admin/administrators";
 import { partnerFromBody } from "@/lib/partners";
+import { applicationRejectedEmail, partnerApprovedEmail } from "@/lib/partnerEmail";
+import { sendPlatformEmail } from "@/server/email/partnerMail";
 
 /**
  * Central > Parceiros (só o super admin).
@@ -146,8 +148,17 @@ export const Route = createFileRoute("/api/central/parceiros")({
           const account = await attachAccount(ctx, request, input.email, input.name);
           if (account.userId)
             await ctx.admin.from("partners").update({ user_id: account.userId }).eq("id", newId);
+          // Sem conta (convite falhou) não avisamos: ele ainda não teria como entrar.
+          const emailed =
+            account.userId !== null &&
+            input.active &&
+            (await sendPlatformEmail(
+              input.email,
+              partnerApprovedEmail(input.name, account.invited),
+            ));
           return reply({
             id: newId,
+            emailed,
             invited: account.invited,
             account: account.userId !== null,
           });
@@ -190,10 +201,15 @@ export const Route = createFileRoute("/api/central/parceiros")({
             })
             .eq("id", id)
             .eq("status", "pending")
-            .select("id");
+            .select("id,name,email");
           if (error) return reply({ error: "Não foi possível recusar." }, 500);
           if (!data?.length) return reply({ error: "Pedido não encontrado ou já analisado." }, 404);
-          return reply({ ok: true });
+          const rejected = data[0] as { name: string; email: string };
+          const emailed = await sendPlatformEmail(
+            rejected.email,
+            applicationRejectedEmail(rejected.name),
+          );
+          return reply({ ok: true, emailed });
         }
 
         if (action === "invite") {
@@ -222,7 +238,11 @@ export const Route = createFileRoute("/api/central/parceiros")({
               502,
             );
           await ctx.admin.from("partners").update({ user_id: account.userId }).eq("id", p.id);
-          return reply({ ok: true, invited: account.invited });
+          // Conta que já existia não recebe convite do Supabase: avisa como entrar.
+          const emailed =
+            !account.invited &&
+            (await sendPlatformEmail(p.email, partnerApprovedEmail(p.name, false)));
+          return reply({ ok: true, invited: account.invited, emailed });
         }
 
         if (action === "link") {
