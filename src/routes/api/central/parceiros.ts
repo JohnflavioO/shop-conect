@@ -61,11 +61,13 @@ export const Route = createFileRoute("/api/central/parceiros")({
             },
             503,
           );
-        const [{ data: links }, { data: applications }] = await Promise.all([
+        const [{ data: links }, applications] = await Promise.all([
           ctx.admin.from("store_partner_links").select("store_id,partner_id"),
           ctx.admin
             .from("partner_applications")
-            .select("id,name,email,phone,city,about,status,created_at,reviewed_at")
+            .select(
+              "id,name,email,phone,city,about,channels,channel_other,profile,occupation,clients_range,status,created_at,reviewed_at",
+            )
             .order("created_at", { ascending: false })
             .limit(50),
         ]);
@@ -73,7 +75,11 @@ export const Route = createFileRoute("/api/central/parceiros")({
           partners: partners.data ?? [],
           stores: stores.data ?? [],
           links: links ?? [],
-          applications: applications ?? [],
+          applications: applications.data ?? [],
+          // Sem isto, a falha parecia "nenhum pedido esperando".
+          applications_error: applications.error
+            ? "Não foi possível ler os pedidos. Confira se as migrations 20270113120000_pedidos_de_parceria e 20270207120000_parceiro_meios_de_divulgacao foram aplicadas."
+            : null,
           plans: plans.error ? null : (plans.data ?? []),
           funnels: funnels.error ? {} : (funnels.data ?? {}),
           origin: siteOrigin(request),
