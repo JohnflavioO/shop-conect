@@ -8,7 +8,6 @@ import {
   PARTNER_CLIENT_RANGES,
   PARTNER_OCCUPATIONS,
 } from "@/lib/partners";
-import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 
 const STEPS = [
   {
@@ -71,30 +70,32 @@ export function PartnerSignup() {
     // Campo escondido: só robô preenche.
     if (form.site) return setSent(true);
     if (!channels.length) return setError("Marque onde você pretende divulgar.");
-    if (!isSupabaseConfigured()) return setError("O sistema ainda não está configurado.");
     setBusy(true);
-    const { error: err } = await getSupabase().rpc("submit_partner_application", {
-      p_name: form.name,
-      p_email: form.email,
-      p_phone: form.phone,
-      p_city: form.city || null,
-      p_about: form.about || null,
-      p_channels: channels,
-      p_channel_other: channels.includes("outro") ? form.channelOther : null,
-      p_profile: needsProfile(channels) ? form.profile : null,
-      p_occupation: form.occupation,
-      p_clients_range: form.clients,
-      p_rules: rules,
-    });
+    const res = await fetch("/api/public/parceria", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: form.name,
+        email: form.email,
+        phone: form.phone,
+        city: form.city || null,
+        about: form.about || null,
+        channels,
+        channel_other: channels.includes("outro") ? form.channelOther : null,
+        profile: needsProfile(channels) ? form.profile : null,
+        occupation: form.occupation,
+        clients_range: form.clients,
+        rules,
+      }),
+    }).catch(() => null);
+    const out = (await res?.json().catch(() => null)) as { error?: string; known?: boolean } | null;
     setBusy(false);
-    if (err) {
-      // P0001: aviso escrito por nós no banco (campo inválido, e-mail já parceiro, muitos pedidos).
+    if (!res?.ok)
       return setError(
-        err.code === "P0001"
-          ? err.message
+        out?.known && out.error
+          ? out.error
           : `Não foi possível enviar agora. Tente de novo ou escreva para ${COMPANY.email}.`,
       );
-    }
     setSent(true);
   };
 

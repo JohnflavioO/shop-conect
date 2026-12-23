@@ -71,6 +71,7 @@ import { Route as ApiPublicInfinitepayHealthRouteImport } from './routes/api/pub
 import { Route as ApiPublicInfinitepayWebhookRouteImport } from './routes/api/public/infinitepay-webhook'
 import { Route as ApiPublicLocalRouteImport } from './routes/api/public/local'
 import { Route as ApiPublicPagarmeWebhookRouteImport } from './routes/api/public/pagarme-webhook'
+import { Route as ApiPublicParceriaRouteImport } from './routes/api/public/parceria'
 import { Route as ApiAdminOrdersOrderIdRouteImport } from './routes/api/admin/orders/$orderId'
 import { Route as ApiPublicCobrancaSecretRouteImport } from './routes/api/public/cobranca.$secret'
 import { Route as ApiPublicMercadopagoConnectionRouteImport } from './routes/api/public/mercadopago.$connection'
@@ -391,6 +392,11 @@ const ApiPublicPagarmeWebhookRoute = ApiPublicPagarmeWebhookRouteImport.update({
   path: '/api/public/pagarme-webhook',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicParceriaRoute = ApiPublicParceriaRouteImport.update({
+  id: '/api/public/parceria',
+  path: '/api/public/parceria',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminOrdersOrderIdRoute = ApiAdminOrdersOrderIdRouteImport.update({
   id: '/api/admin/orders/$orderId',
   path: '/api/admin/orders/$orderId',
@@ -483,6 +489,7 @@ export interface FileRoutesByFullPath {
   '/api/public/infinitepay-webhook': typeof ApiPublicInfinitepayWebhookRoute
   '/api/public/local': typeof ApiPublicLocalRoute
   '/api/public/pagarme-webhook': typeof ApiPublicPagarmeWebhookRoute
+  '/api/public/parceria': typeof ApiPublicParceriaRoute
   '/api/admin/orders/$orderId': typeof ApiAdminOrdersOrderIdRoute
   '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
   '/api/public/mercadopago/$connection': typeof ApiPublicMercadopagoConnectionRoute
@@ -550,6 +557,7 @@ export interface FileRoutesByTo {
   '/api/public/infinitepay-webhook': typeof ApiPublicInfinitepayWebhookRoute
   '/api/public/local': typeof ApiPublicLocalRoute
   '/api/public/pagarme-webhook': typeof ApiPublicPagarmeWebhookRoute
+  '/api/public/parceria': typeof ApiPublicParceriaRoute
   '/api/admin/orders/$orderId': typeof ApiAdminOrdersOrderIdRoute
   '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
   '/api/public/mercadopago/$connection': typeof ApiPublicMercadopagoConnectionRoute
@@ -620,6 +628,7 @@ export interface FileRoutesById {
   '/api/public/infinitepay-webhook': typeof ApiPublicInfinitepayWebhookRoute
   '/api/public/local': typeof ApiPublicLocalRoute
   '/api/public/pagarme-webhook': typeof ApiPublicPagarmeWebhookRoute
+  '/api/public/parceria': typeof ApiPublicParceriaRoute
   '/api/admin/orders/$orderId': typeof ApiAdminOrdersOrderIdRoute
   '/api/public/cobranca/$secret': typeof ApiPublicCobrancaSecretRoute
   '/api/public/mercadopago/$connection': typeof ApiPublicMercadopagoConnectionRoute
@@ -691,6 +700,7 @@ export interface FileRouteTypes {
     | '/api/public/infinitepay-webhook'
     | '/api/public/local'
     | '/api/public/pagarme-webhook'
+    | '/api/public/parceria'
     | '/api/admin/orders/$orderId'
     | '/api/public/cobranca/$secret'
     | '/api/public/mercadopago/$connection'
@@ -758,6 +768,7 @@ export interface FileRouteTypes {
     | '/api/public/infinitepay-webhook'
     | '/api/public/local'
     | '/api/public/pagarme-webhook'
+    | '/api/public/parceria'
     | '/api/admin/orders/$orderId'
     | '/api/public/cobranca/$secret'
     | '/api/public/mercadopago/$connection'
@@ -827,6 +838,7 @@ export interface FileRouteTypes {
     | '/api/public/infinitepay-webhook'
     | '/api/public/local'
     | '/api/public/pagarme-webhook'
+    | '/api/public/parceria'
     | '/api/admin/orders/$orderId'
     | '/api/public/cobranca/$secret'
     | '/api/public/mercadopago/$connection'
@@ -888,6 +900,7 @@ export interface RootRouteChildren {
   ApiPublicInfinitepayWebhookRoute: typeof ApiPublicInfinitepayWebhookRoute
   ApiPublicLocalRoute: typeof ApiPublicLocalRoute
   ApiPublicPagarmeWebhookRoute: typeof ApiPublicPagarmeWebhookRoute
+  ApiPublicParceriaRoute: typeof ApiPublicParceriaRoute
   ApiAdminOrdersOrderIdRoute: typeof ApiAdminOrdersOrderIdRoute
   ApiPublicCobrancaSecretRoute: typeof ApiPublicCobrancaSecretRoute
   ApiPublicMercadopagoConnectionRoute: typeof ApiPublicMercadopagoConnectionRoute
@@ -1331,6 +1344,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPagarmeWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/parceria': {
+      id: '/api/public/parceria'
+      path: '/api/public/parceria'
+      fullPath: '/api/public/parceria'
+      preLoaderRoute: typeof ApiPublicParceriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin/orders/$orderId': {
       id: '/api/admin/orders/$orderId'
       path: '/api/admin/orders/$orderId'
@@ -1468,6 +1488,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiPublicInfinitepayWebhookRoute: ApiPublicInfinitepayWebhookRoute,
   ApiPublicLocalRoute: ApiPublicLocalRoute,
   ApiPublicPagarmeWebhookRoute: ApiPublicPagarmeWebhookRoute,
+  ApiPublicParceriaRoute: ApiPublicParceriaRoute,
   ApiAdminOrdersOrderIdRoute: ApiAdminOrdersOrderIdRoute,
   ApiPublicCobrancaSecretRoute: ApiPublicCobrancaSecretRoute,
   ApiPublicMercadopagoConnectionRoute: ApiPublicMercadopagoConnectionRoute,

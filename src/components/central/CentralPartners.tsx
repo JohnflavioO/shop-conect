@@ -75,10 +75,12 @@ export function CentralPartners() {
   const call = async (body: object, what: string) => {
     setBusy(what);
     try {
-      const out = await billingFetch<{ id?: string; invited?: boolean; account?: boolean }>(
-        "/api/central/parceiros",
-        body,
-      );
+      const out = await billingFetch<{
+        id?: string;
+        invited?: boolean;
+        account?: boolean;
+        emailed?: boolean;
+      }>("/api/central/parceiros", body);
       await qc.invalidateQueries({ queryKey: KEY });
       return out;
     } catch (e) {
@@ -116,7 +118,9 @@ export function CentralPartners() {
           : out.invited
             ? "Parceiro cadastrado. Enviamos um convite por e-mail para ele criar a senha."
             : out.account
-              ? "Parceiro cadastrado e ligado à conta que já existia com esse e-mail."
+              ? out.emailed
+                ? "Parceiro liberado. Ele já tinha conta: enviamos um e-mail explicando como entrar."
+                : "Parceiro liberado, mas o e-mail não foi enviado. Avise que ele entra em /parceiro com a senha que já usa."
               : "Parceiro cadastrado, mas o convite não foi enviado. Use Reenviar convite.",
     );
     setDraft(null);
@@ -231,10 +235,16 @@ export function CentralPartners() {
                       disabled={busy !== ""}
                       onClick={() =>
                         window.confirm(
-                          `Recusar o pedido de ${a.name}? A pessoa não é avisada automaticamente.`,
+                          `Recusar o pedido de ${a.name}? A pessoa recebe um e-mail avisando.`,
                         ) &&
                         void call({ action: "reject", application_id: a.id }, "reject").then(
-                          (out) => out && toast.success("Pedido recusado."),
+                          (out) =>
+                            out &&
+                            toast.success(
+                              out.emailed
+                                ? "Pedido recusado. A pessoa foi avisada por e-mail."
+                                : "Pedido recusado, mas o e-mail de aviso não foi enviado.",
+                            ),
                         )
                       }
                     >
@@ -432,7 +442,15 @@ export function CentralPartners() {
                           disabled={busy === `invite-${p.id}`}
                           onClick={() =>
                             void call({ action: "invite", id: p.id }, `invite-${p.id}`).then(
-                              (out) => out && toast.success("Convite enviado."),
+                              (out) =>
+                                out &&
+                                toast.success(
+                                  out.invited
+                                    ? "Convite enviado."
+                                    : out.emailed
+                                      ? "Ele já tem conta. Enviamos um e-mail explicando como entrar."
+                                      : "Ele já tem conta e entra em /parceiro com a senha que já usa.",
+                                ),
                             )
                           }
                         >
