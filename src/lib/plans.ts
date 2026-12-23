@@ -24,6 +24,8 @@ export type Plan = {
   allow_finance: boolean;
   /** O plano inclui o e-mail automático de carrinho abandonado. */
   allow_cart_email: boolean;
+  /** O plano inclui o Desempenho completo (campanhas, cidades, cliques, buscas e visitas). */
+  allow_full_performance: boolean;
   /** Suporte com IA no chat. */
   support_ai: boolean;
   /** Suporte humano no chat. */
@@ -67,6 +69,7 @@ export async function fetchPlans(): Promise<Plan[]> {
     allow_comparison: p.allow_comparison === true,
     allow_finance: p.allow_finance === true,
     allow_cart_email: p.allow_cart_email === true,
+    allow_full_performance: p.allow_full_performance === true,
     support_ai: p.support_ai !== false,
     support_human_chat: p.support_human_chat === true,
     semiannual_discount_pct: Number(p.semiannual_discount_pct ?? 0),

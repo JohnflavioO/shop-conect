@@ -74,7 +74,8 @@ export function CentralPlans() {
               {plan.allow_loyalty ? "incluído" : "não incluído"} · Comparação de produtos:{" "}
               {plan.allow_comparison ? "incluída" : "não incluída"} · Financeiro:{" "}
               {plan.allow_finance ? "incluído" : "não incluído"} · E-mail de carrinho:{" "}
-              {plan.allow_cart_email ? "incluído" : "não incluído"} · Suporte:{" "}
+              {plan.allow_cart_email ? "incluído" : "não incluído"} · Desempenho:{" "}
+              {plan.allow_full_performance ? "completo" : "básico"} · Suporte:{" "}
               {[plan.support_ai && "IA", plan.support_human_chat && "humano no chat"]
                 .filter(Boolean)
                 .join(" e ") || "e-mail"}
@@ -128,6 +129,9 @@ function PlanForm({
   const [allowComparison, setAllowComparison] = useState(plan?.allow_comparison ?? false);
   const [allowFinance, setAllowFinance] = useState(plan?.allow_finance ?? false);
   const [allowCartEmail, setAllowCartEmail] = useState(plan?.allow_cart_email ?? false);
+  const [allowFullPerformance, setAllowFullPerformance] = useState(
+    plan?.allow_full_performance ?? false,
+  );
   const [supportAi, setSupportAi] = useState(plan?.support_ai ?? true);
   const [supportHuman, setSupportHuman] = useState(plan?.support_human_chat ?? false);
   const [saving, setSaving] = useState(false);
@@ -164,6 +168,7 @@ function PlanForm({
       allow_comparison: allowComparison,
       allow_finance: allowFinance,
       allow_cart_email: allowCartEmail,
+      allow_full_performance: allowFullPerformance,
       support_ai: supportAi,
       support_human_chat: supportHuman,
       semiannual_discount_pct: pct,
@@ -303,6 +308,14 @@ function PlanForm({
           onChange={(e) => setAllowCartEmail(e.target.checked)}
         />
         E-mail automático de carrinho abandonado
+      </label>
+      <label className="flex items-center gap-2 text-sm font-medium md:col-span-2">
+        <input
+          type="checkbox"
+          checked={allowFullPerformance}
+          onChange={(e) => setAllowFullPerformance(e.target.checked)}
+        />
+        Desempenho completo (campanhas, cidades, cliques, buscas e visitas)
       </label>
       <label className="flex items-center gap-2 text-sm font-medium md:col-span-2">
         <input

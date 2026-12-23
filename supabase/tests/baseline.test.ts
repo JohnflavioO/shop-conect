@@ -2856,7 +2856,26 @@ describe("desempenho da loja", () => {
     await send("product_view", { p_product: product });
     await send("add_to_cart", { p_product: product });
 
-    const [row] = await as<{ r: Record<string, unknown> }>(OWNER, "select public.admin_store_insights(7) as r");
+    // Desempenho completo: só no Venda+ ou liberado na Central. O básico segue em todo plano.
+    const insights = () => as<{ r: Record<string, unknown> }>(OWNER, "select public.admin_store_insights(7) as r");
+    await expect(insights()).rejects.toMatchObject({ code: "SC001" });
+    expect(await as(OWNER, "select public.admin_store_performance(7) as r")).toHaveLength(1);
+    const { id: plan } = (await one<{ id: string }>(
+      "insert into public.plans (name, price_monthly) values ('Plano desempenho', 10) returning id",
+    ))!;
+    await db.query(
+      "insert into public.store_subscriptions (store_id, plan_id) values ($1, $2) on conflict (store_id) do update set plan_id = excluded.plan_id",
+      [store, plan],
+    );
+    await expect(insights()).rejects.toMatchObject({ code: "SC001" });
+    await db.query("update public.plans set allow_full_performance = true where id = $1", [plan]);
+    expect(await insights()).toHaveLength(1);
+    await db.query("update public.plans set allow_full_performance = false where id = $1", [plan]);
+    await db.query(
+      "insert into public.store_feature_grants (store_id, feature, reason) values ($1, 'full_performance', 'teste')",
+      [store],
+    );
+    const [row] = await insights();
     expect(row!.r).toMatchObject({
       whatsapp: 1,
       origins: [{ name: "blog.com", visits: 1, carts: 1 }],

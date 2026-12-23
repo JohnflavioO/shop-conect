@@ -1,5 +1,9 @@
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
+import { Lock } from "lucide-react";
+import { ShareLinksCard } from "@/components/portal/ShareLinksCard";
+import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/shop/states";
 import { getSupabase } from "@/lib/supabase";
 import { SOURCE_LABEL, visitResult, type StoreInsights } from "@/lib/storePerformance";
@@ -7,19 +11,30 @@ import { SOURCE_LABEL, visitResult, type StoreInsights } from "@/lib/storePerfor
 const num = (n: number) => n.toLocaleString("pt-BR");
 const label = (key: string) => SOURCE_LABEL[key] ?? key;
 
-/** Origem detalhada, cliques, buscas e as últimas visitas (anônimas). */
+/** Código do banco para loja sem o Desempenho completo (Venda+ ou liberação na Central). */
+const LOCKED = "SC001";
+
+/** Desempenho completo: origem detalhada, cliques, buscas, últimas visitas e links para divulgar. */
 export function PerformanceInsights({ days }: { days: number }) {
   const q = useQuery({
     queryKey: ["admin", "performance-insights", days],
-    queryFn: async () => {
+    queryFn: async (): Promise<StoreInsights | null> => {
       const { data, error } = await getSupabase().rpc("admin_store_insights", { p_days: days });
+      if (error?.code === LOCKED) return null;
       if (error) throw new Error("Não foi possível carregar os cliques e as origens.");
       return data as StoreInsights;
     },
     staleTime: 60_000,
   });
   if (q.isPending) return <LoadingState />;
-  if (q.isError) return <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />;
+  if (q.isError)
+    return (
+      <>
+        <ErrorState message={q.error.message} onRetry={() => void q.refetch()} />
+        <ShareLinksCard />
+      </>
+    );
+  if (!q.data) return <LockedCard />;
   const d = q.data;
   const origin = ["Visitas", "Carrinhos"];
   return (
@@ -113,7 +128,29 @@ export function PerformanceInsights({ days }: { days: number }) {
           </ul>
         )}
       </section>
+      <ShareLinksCard />
     </>
+  );
+}
+
+function LockedCard() {
+  return (
+    <section className="flex flex-col gap-4 rounded-xl border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="max-w-2xl">
+        <h3 className="flex items-center gap-2 font-semibold">
+          <Lock className="size-4" aria-hidden /> Desempenho completo no plano Venda+
+        </h3>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Veja de qual campanha e cidade vêm as visitas, os banners e categorias clicados, o que os
+          clientes buscaram, o caminho das últimas visitas e crie links para divulgar.
+        </p>
+      </div>
+      <Button asChild className="shrink-0">
+        <Link to="/admin/$secao" params={{ secao: "plano" }}>
+          Ver planos
+        </Link>
+      </Button>
+    </section>
   );
 }
 
