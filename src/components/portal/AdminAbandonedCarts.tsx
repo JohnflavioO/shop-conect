@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Mail, MessageCircle, ShoppingBag } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { SeePlansLink } from "@/components/portal/SeePlansLink";
 import { Switch } from "@/components/ui/switch";
 import { PaymentRecoveryPanel } from "@/components/portal/PaymentRecoveryPanel";
 import { adminStoreId } from "@/lib/currentStore";
@@ -131,7 +132,7 @@ function AutoEmailCard() {
         </p>
         {query.isSuccess && !available ? (
           <p className="mt-2 text-xs font-medium text-amber-700">
-            Disponível no plano Venda+. Troque de plano em Planos e assinatura.
+            Faz parte do plano Venda+. <SeePlansLink />
           </p>
         ) : null}
       </div>

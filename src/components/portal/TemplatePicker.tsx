@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Crown, LayoutTemplate, Lock } from "lucide-react";
 import { toast } from "sonner";
+import { SeePlansLink } from "@/components/portal/SeePlansLink";
 import { Button } from "@/components/ui/button";
 import { getSupabase } from "@/lib/supabase";
 import { MY_FEATURES_KEY, useMyStoreFeatures, type Template } from "@/lib/myStorePlan";
@@ -147,8 +148,8 @@ export function TemplatePicker() {
               Templates Moderno e Minimalista são exclusivos do plano Venda+
             </p>
             <p className="mt-1">
-              No Venda+ você também ganha o Clube de pontos para os clientes e pode cadastrar até
-              150 produtos. Fale com a Shopconect para mudar de plano.
+              O Venda+ também tem mais produtos, Clube de pontos, comparação de produtos,
+              Financeiro, e-mail de carrinho abandonado e Desempenho completo. <SeePlansLink />
             </p>
           </div>
         </div>

@@ -16,6 +16,7 @@ describe("comparativo de planos da landing", () => {
       "Produtos",
       "Templates da vitrine",
       "Domínio próprio",
+      "Desempenho da loja",
       "Teste grátis",
     ])
       expect(labels).toContain(l);

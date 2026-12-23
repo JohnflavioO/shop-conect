@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { adminStoreId } from "@/lib/currentStore";
 import { getSupabase } from "@/lib/supabase";
+import { SeePlansLink } from "@/components/portal/SeePlansLink";
 import { useMyStoreFeatures } from "@/lib/myStorePlan";
 import { costsToCsv, marginOf, readCostSheet, type CostSheetResult } from "@/lib/costSheet";
 import { createSupabaseCatalog } from "@/services/supabaseCatalog";
@@ -71,7 +72,8 @@ export function AdminFinanceSection() {
           <Lock className="size-4" /> Financeiro não liberado
         </p>
         <p className="mt-1 text-muted-foreground">
-          O Financeiro é liberado pela Shopconect para cada loja. Fale com a Shopconect para usar.
+          O Financeiro (vendas no balcão, orçamentos, custo e margem) faz parte do plano Venda+.{" "}
+          <SeePlansLink />
         </p>
       </div>
     );

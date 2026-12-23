@@ -1,4 +1,5 @@
 import { ArrowLeftRight, CheckCircle2, Lock } from "lucide-react";
+import { SeePlansLink } from "@/components/portal/SeePlansLink";
 import { useMyStoreFeatures } from "@/lib/myStorePlan";
 
 /** Comparação de produtos: ativa no Venda+ (ou por liberação); nos outros planos, cadeado. */
@@ -28,7 +29,8 @@ export function ComparisonFeatureCard() {
           <p className="mt-1 text-sm text-muted-foreground">
             {allowed
               ? "Na página de cada produto, o cliente compara com outro produto da loja lado a lado."
-              : "O cliente compara dois produtos lado a lado na página do produto. Faz parte do plano Venda+: fale com a Shopconect para mudar de plano."}
+              : "O cliente compara dois produtos lado a lado na página do produto. Faz parte do plano Venda+. "}
+            {!allowed && <SeePlansLink />}
           </p>
         </div>
       </div>
