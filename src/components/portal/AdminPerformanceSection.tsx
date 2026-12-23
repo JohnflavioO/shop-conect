@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { PerformanceInsights } from "@/components/portal/PerformanceInsights";
-import { ShareLinksCard } from "@/components/portal/ShareLinksCard";
 import { Button } from "@/components/ui/button";
 import { ErrorState, LoadingState } from "@/components/shop/states";
 import { getSupabase } from "@/lib/supabase";
@@ -24,7 +23,10 @@ const PERIODS = [
 
 const num = (n: number) => n.toLocaleString("pt-BR");
 
-/** Visitas, funil, produtos e origem da loja. Vale para toda loja e todo template. */
+/**
+ * Visitas, funil, origem e produtos: todos os planos. Daí para baixo (PerformanceInsights) é o
+ * Desempenho completo, do Venda+ ou liberado na Central.
+ */
 export function AdminPerformanceSection() {
   const [days, setDays] = useState<1 | 7 | 30>(7);
   const q = useQuery({
@@ -69,7 +71,6 @@ export function AdminPerformanceSection() {
         <Report data={q.data} before={period.before} />
       )}
       {!q.isPending && <PerformanceInsights days={days} />}
-      <ShareLinksCard />
     </div>
   );
 }

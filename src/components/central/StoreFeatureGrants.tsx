@@ -7,7 +7,14 @@ import { getSupabase } from "@/lib/supabase";
 
 type Grant = {
   id: string;
-  feature: "comparison" | "loyalty" | "templates" | "support_human_chat" | "finance" | "cart_email";
+  feature:
+    | "comparison"
+    | "loyalty"
+    | "templates"
+    | "support_human_chat"
+    | "finance"
+    | "cart_email"
+    | "full_performance";
   reason: string;
   granted_by: string | null;
   granted_at: string;
@@ -22,6 +29,7 @@ const FEATURES = {
   support_human_chat: "Suporte humano no chat",
   finance: "Financeiro (custos e margem)",
   cart_email: "E-mail de carrinho abandonado",
+  full_performance: "Desempenho completo",
 } as const;
 const date = (iso: string) => new Date(iso).toLocaleDateString("pt-BR");
 
