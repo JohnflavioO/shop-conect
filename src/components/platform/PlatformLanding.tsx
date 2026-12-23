@@ -140,18 +140,21 @@ export function PlatformLanding({ initialPlans }: { initialPlans?: Plan[] | unde
   const trialDays = list.length ? Math.max(0, ...list.map((p) => p.trial_days)) : null;
   const root = useReveal();
   return (
-    <div ref={root} className="platform-ui site min-h-screen">
-      <Header />
-      <main>
-        <Hero trialDays={trialDays} />
-        <Guarantees plans={list} trialDays={trialDays} />
-        <Resources />
-        <ClientCase />
-        <Pricing plans={list} state={plansState} />
-        <Setup plans={list} />
-        <Faq plans={list} trialDays={trialDays} />
-        <FinalCta trialDays={trialDays} />
-      </main>
+    <div className="platform-ui min-h-screen font-[family-name:var(--s-font-body)]">
+      <div ref={root} className="site">
+        <Header />
+        <main>
+          <Hero trialDays={trialDays} />
+          <Guarantees plans={list} trialDays={trialDays} />
+          <Resources />
+          <ClientCase />
+          <Pricing plans={list} state={plansState} />
+          <Setup plans={list} />
+          <Faq plans={list} trialDays={trialDays} />
+          <FinalCta trialDays={trialDays} />
+        </main>
+      </div>
+      {/* Fora de .site: o CSS da landing para h2, p e img vence as classes do rodapé. */}
       <PlatformFooter />
     </div>
   );
