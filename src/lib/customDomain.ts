@@ -36,6 +36,10 @@ const SECOND_LEVEL = new Set([
 ]);
 
 /** Endereços que não podem ser usados como domínio de loja. */
+/** Endereço técnico ou automático da plataforma: não é domínio próprio do lojista. */
+export const isSystemHost = (host: string) =>
+  host.endsWith(".shopconect.com.br") || host.endsWith(".vercel.app");
+
 const BLOCKED_SUFFIXES = ["shopconect.com.br", "vercel.app", "vercel.com", "localhost"];
 
 const LABEL = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;

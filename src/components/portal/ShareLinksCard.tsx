@@ -5,8 +5,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useMyStorePlan } from "@/lib/myStorePlan";
-import { storeAddress } from "@/lib/platformHost";
-import { SHARE_CHANNELS, shareLink, sharePage } from "@/lib/shareLinks";
+import { SHARE_CHANNELS, shareHosts, shareLink, sharePage } from "@/lib/shareLinks";
 import { getSupabase } from "@/lib/supabase";
 
 /** Links prontos por canal: a origem já vai marcada e aparece no Desempenho. */
@@ -25,14 +24,11 @@ export function ShareLinksCard() {
         .eq("kind", "custom")
         .not("verified_at", "is", null);
       if (error) throw error;
-      // O endereço sem www vem primeiro.
-      return (data as { hostname: string }[])
-        .map((d) => d.hostname)
-        .sort((a, b) => Number(a.startsWith("www.")) - Number(b.startsWith("www.")));
+      return (data as { hostname: string }[]).map((d) => d.hostname);
     },
   });
   if (!plan || custom.isPending) return null;
-  const hosts = [...(custom.data ?? []), storeAddress(plan.store_slug)];
+  const hosts = shareHosts(custom.data ?? [], plan.store_slug);
   const target = sharePage(page, hosts);
   const copy = async (link: string, label: string) => {
     try {

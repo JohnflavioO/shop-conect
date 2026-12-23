@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { dnsRecords, domainHostnames, normalizeDomain } from "@/lib/customDomain";
+import { dnsRecords, domainHostnames, isSystemHost, normalizeDomain } from "@/lib/customDomain";
 import { storeAddress } from "@/lib/platformHost";
 import {
   addDomain,
@@ -21,10 +21,6 @@ type Row = { hostname: string; verified_at: string | null; is_primary: boolean }
 
 const reply = (body: object, status = 200) =>
   Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
-
-/** Endereços automáticos não contam como domínio próprio. */
-const isSystemHost = (host: string) =>
-  host.endsWith(".shopconect.com.br") || host.endsWith(".vercel.app");
 
 async function context(request: Request) {
   const token = /^Bearer\s+(.+)$/i.exec(request.headers.get("authorization") ?? "")?.[1];
