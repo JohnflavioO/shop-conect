@@ -1,7 +1,13 @@
 import { useState, type FormEvent } from "react";
 import { CheckCircle2, Handshake, Link2, Loader2, Repeat, Store } from "lucide-react";
-import { PlatformFooter } from "@/components/platform/PlatformFooter";
+import { COMPANY, PlatformFooter } from "@/components/platform/PlatformFooter";
 import { PLATFORM_NAME } from "@/lib/platformHost";
+import {
+  needsProfile,
+  PARTNER_CHANNELS,
+  PARTNER_CLIENT_RANGES,
+  PARTNER_OCCUPATIONS,
+} from "@/lib/partners";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
 
 const STEPS = [
@@ -30,6 +36,10 @@ const STEPS = [
 const field =
   "h-11 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus-visible:border-[#0a7d57] focus-visible:ring-2 focus-visible:ring-[#1fcf96]/40";
 
+const optional = <span className="font-normal text-slate-500">(opcional)</span>;
+const option =
+  "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium has-checked:border-[#0a7d57] has-checked:bg-[#e9faf3] has-focus-visible:ring-2 has-focus-visible:ring-[#1fcf96]/40";
+
 /** "Seja um parceiro": explica o programa e recebe o pedido, que vai para a Central aprovar. */
 export function PartnerSignup() {
   const [form, setForm] = useState({
@@ -38,19 +48,29 @@ export function PartnerSignup() {
     phone: "",
     city: "",
     about: "",
+    channelOther: "",
+    profile: "",
+    occupation: "",
+    clients: "",
     site: "",
   });
+  const [channels, setChannels] = useState<string[]>([]);
+  const [rules, setRules] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [sent, setSent] = useState(false);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) =>
     setForm({ ...form, [k]: e.target.value });
 
+  const toggle = (id: string) =>
+    setChannels((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]));
+
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setError("");
     // Campo escondido: só robô preenche.
     if (form.site) return setSent(true);
+    if (!channels.length) return setError("Marque onde você pretende divulgar.");
     if (!isSupabaseConfigured()) return setError("O sistema ainda não está configurado.");
     setBusy(true);
     const { error: err } = await getSupabase().rpc("submit_partner_application", {
@@ -59,11 +79,21 @@ export function PartnerSignup() {
       p_phone: form.phone,
       p_city: form.city || null,
       p_about: form.about || null,
+      p_channels: channels,
+      p_channel_other: channels.includes("outro") ? form.channelOther : null,
+      p_profile: needsProfile(channels) ? form.profile : null,
+      p_occupation: form.occupation,
+      p_clients_range: form.clients,
+      p_rules: rules,
     });
     setBusy(false);
     if (err) {
-      const known = /nome|e-mail|WhatsApp|parceiro|Muitos pedidos/.exec(err.message);
-      return setError(known ? err.message : "Não foi possível enviar agora. Tente de novo.");
+      // P0001: aviso escrito por nós no banco (campo inválido, e-mail já parceiro, muitos pedidos).
+      return setError(
+        err.code === "P0001"
+          ? err.message
+          : `Não foi possível enviar agora. Tente de novo ou escreva para ${COMPANY.email}.`,
+      );
     }
     setSent(true);
   };
@@ -140,7 +170,7 @@ export function PartnerSignup() {
             >
               <div>
                 <h2 className="text-xl font-bold">Quero ser parceiro</h2>
-                <p className="mt-1 text-sm text-slate-600">Leva menos de 1 minuto.</p>
+                <p className="mt-1 text-sm text-slate-600">Leva cerca de 2 minutos.</p>
               </div>
               <label className="block space-y-1.5 text-sm font-medium">
                 <span>Nome completo</span>
@@ -180,9 +210,7 @@ export function PartnerSignup() {
                 </label>
               </div>
               <label className="block space-y-1.5 text-sm font-medium">
-                <span>
-                  Cidade/UF <span className="font-normal text-slate-500">(opcional)</span>
-                </span>
+                <span>Cidade/UF {optional}</span>
                 <input
                   className={field}
                   value={form.city}
@@ -191,23 +219,116 @@ export function PartnerSignup() {
                   autoComplete="address-level2"
                 />
               </label>
+              <fieldset>
+                <legend className="text-sm font-medium">Onde você pretende divulgar?</legend>
+                <p className="mt-0.5 text-xs text-slate-500">Marque todos que fizerem sentido.</p>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {PARTNER_CHANNELS.map((c) => (
+                    <label key={c.id} className={option}>
+                      <input
+                        type="checkbox"
+                        className="size-4 shrink-0 accent-[#0a7d57]"
+                        checked={channels.includes(c.id)}
+                        onChange={() => toggle(c.id)}
+                      />
+                      {c.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              {channels.includes("outro") && (
+                <label className="block space-y-1.5 text-sm font-medium">
+                  <span>Qual outro meio?</span>
+                  <input
+                    className={field}
+                    value={form.channelOther}
+                    onChange={set("channelOther")}
+                    maxLength={120}
+                    required
+                  />
+                </label>
+              )}
+              {needsProfile(channels) && (
+                <label className="block space-y-1.5 text-sm font-medium">
+                  <span>Seu perfil ou site</span>
+                  <input
+                    className={field}
+                    value={form.profile}
+                    onChange={set("profile")}
+                    maxLength={300}
+                    required
+                    autoCapitalize="none"
+                    placeholder="@seuperfil ou https://seusite.com.br"
+                  />
+                </label>
+              )}
               <label className="block space-y-1.5 text-sm font-medium">
-                <span>
-                  Como você pretende indicar lojas?{" "}
-                  <span className="font-normal text-slate-500">(opcional)</span>
-                </span>
+                <span>O que melhor descreve você?</span>
+                <select
+                  className={field}
+                  value={form.occupation}
+                  onChange={set("occupation")}
+                  required
+                >
+                  <option value="">Escolha uma opção</option>
+                  {PARTNER_OCCUPATIONS.map((o) => (
+                    <option key={o.id} value={o.id}>
+                      {o.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <fieldset>
+                <legend className="text-sm font-medium">Você já atende lojistas hoje?</legend>
+                <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {PARTNER_CLIENT_RANGES.map((o) => (
+                    <label key={o.id} className={option}>
+                      <input
+                        type="radio"
+                        name="clients"
+                        className="size-4 shrink-0 accent-[#0a7d57]"
+                        value={o.id}
+                        checked={form.clients === o.id}
+                        onChange={set("clients")}
+                        required
+                      />
+                      {o.label}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+              <label className="block space-y-1.5 text-sm font-medium">
+                <span>Quer contar mais alguma coisa? {optional}</span>
                 <textarea
                   className={`${field} h-24 py-2`}
                   value={form.about}
                   onChange={set("about")}
                   maxLength={1000}
-                  placeholder="Ex.: atendo lojistas de moda no Instagram, tenho uma agência…"
+                  placeholder="Ex.: atendo lojistas de moda em Fortaleza há 3 anos…"
                 />
               </label>
               <label className="hidden" aria-hidden="true">
                 Site
                 <input tabIndex={-1} autoComplete="off" value={form.site} onChange={set("site")} />
               </label>
+              <div className="rounded-lg bg-[#f5f7f9] p-4 text-sm">
+                <p className="font-medium">Regras de divulgação</p>
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-600">
+                  <li>Não enviar spam nem mensagem em massa para quem não pediu.</li>
+                  <li>Não prometer o que a plataforma não faz.</li>
+                  <li>Não se passar pela {PLATFORM_NAME}: você divulga como parceiro.</li>
+                </ul>
+                <label className="mt-3 flex cursor-pointer items-start gap-2.5 font-medium">
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 size-4 shrink-0 accent-[#0a7d57]"
+                    checked={rules}
+                    onChange={(e) => setRules(e.target.checked)}
+                    required
+                  />
+                  Li e aceito as regras de divulgação
+                </label>
+              </div>
               {error && (
                 <p role="alert" className="text-sm font-medium text-red-700">
                   {error}

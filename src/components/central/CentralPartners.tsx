@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { billingFetch } from "@/lib/billingApi";
 import { CentralPlanCommissions } from "@/components/central/CentralPlanCommissions";
 import {
+  applicationAnswers,
   cents,
   partnerStoreSituation,
   pctLabel,
@@ -36,6 +37,7 @@ type ListResponse = {
   stores: { id: string; name: string; slug: string }[];
   links: { store_id: string; partner_id: string }[];
   applications: PartnerApplication[];
+  applications_error?: string | null;
   plans: PlanCommission[] | null;
   funnels?: Record<string, { clicks: number; signups: number; stores: number }>;
   origin: string;
@@ -147,7 +149,14 @@ export function CentralPartners() {
             Ver a página Seja um parceiro
           </a>
         </div>
-        {pending.length === 0 ? (
+        {q.data.applications_error ? (
+          <p
+            role="alert"
+            className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800"
+          >
+            {q.data.applications_error}
+          </p>
+        ) : pending.length === 0 ? (
           <p className="text-sm text-muted-foreground">
             Nenhum pedido esperando. Quem preencher o formulário em /seja-parceiro aparece aqui.
           </p>
@@ -171,6 +180,27 @@ export function CentralPartners() {
                     >
                       <MessageCircle className="size-3.5" /> WhatsApp {a.phone}
                     </a>
+                    <dl className="mt-2 space-y-1">
+                      {applicationAnswers(a).map((x) => (
+                        <div key={x.label} className="break-words">
+                          <dt className="inline text-muted-foreground">{x.label}: </dt>
+                          <dd className="inline font-medium">
+                            {/^https?:\/\//i.test(x.value) ? (
+                              <a
+                                href={x.value}
+                                target="_blank"
+                                rel="noopener noreferrer nofollow"
+                                className="hover:underline"
+                              >
+                                {x.value}
+                              </a>
+                            ) : (
+                              x.value
+                            )}
+                          </dd>
+                        </div>
+                      ))}
+                    </dl>
                     {a.about && (
                       <p className="mt-2 whitespace-pre-line rounded-md bg-secondary/60 p-2 text-sm">
                         {a.about}

@@ -77,10 +77,76 @@ export type PartnerApplication = {
   phone: string;
   city: string | null;
   about: string | null;
+  channels: string[];
+  channel_other: string | null;
+  profile: string | null;
+  occupation: string | null;
+  clients_range: string | null;
   status: "pending" | "approved" | "rejected";
   created_at: string;
   reviewed_at: string | null;
 };
+
+/** Opções do "Seja um parceiro". Os ids são os mesmos aceitos no banco. */
+export const PARTNER_CHANNELS = [
+  { id: "instagram", label: "Instagram" },
+  { id: "tiktok", label: "TikTok" },
+  { id: "youtube", label: "YouTube" },
+  { id: "facebook", label: "Facebook (página ou grupos)" },
+  { id: "whatsapp", label: "WhatsApp (contatos, grupos ou lista)" },
+  { id: "site", label: "Site ou blog" },
+  { id: "anuncios", label: "Anúncios pagos" },
+  { id: "eventos", label: "Eventos e feiras" },
+  { id: "visitas", label: "Visita a lojistas da região" },
+  { id: "clientes", label: "Clientes que já atendo" },
+  { id: "outro", label: "Outro" },
+] as const;
+
+export const PARTNER_OCCUPATIONS = [
+  { id: "agencia", label: "Agência ou social media" },
+  { id: "designer_dev", label: "Designer ou desenvolvedor" },
+  { id: "criador", label: "Criador de conteúdo" },
+  { id: "consultor_vendedor", label: "Consultor ou vendedor" },
+  { id: "contador", label: "Contador" },
+  { id: "lojista", label: "Lojista" },
+  { id: "outro", label: "Outro" },
+] as const;
+
+export const PARTNER_CLIENT_RANGES = [
+  { id: "nenhum", label: "Ainda não" },
+  { id: "1a5", label: "De 1 a 5" },
+  { id: "6a20", label: "De 6 a 20" },
+  { id: "mais20", label: "Mais de 20" },
+] as const;
+
+const WITH_PROFILE = ["instagram", "tiktok", "youtube", "facebook", "site"];
+/** Rede social ou site marcado: o formulário pede o perfil para a análise. */
+export const needsProfile = (channels: readonly string[]) =>
+  channels.some((c) => WITH_PROFILE.includes(c));
+
+const labelOf = (list: readonly { id: string; label: string }[], id: string | null) =>
+  list.find((o) => o.id === id)?.label ?? null;
+
+/** Respostas do pedido prontas para ler na Central; pergunta sem resposta não aparece. */
+export function applicationAnswers(
+  a: Pick<
+    PartnerApplication,
+    "channels" | "channel_other" | "profile" | "occupation" | "clients_range"
+  >,
+) {
+  const channels = (a.channels ?? [])
+    .map((c) =>
+      c === "outro" && a.channel_other ? `Outro: ${a.channel_other}` : labelOf(PARTNER_CHANNELS, c),
+    )
+    .filter(Boolean)
+    .join(", ");
+  return [
+    { label: "Onde vai divulgar", value: channels },
+    { label: "Perfil ou site", value: a.profile },
+    { label: "O que faz", value: labelOf(PARTNER_OCCUPATIONS, a.occupation) },
+    { label: "Lojistas que atende", value: labelOf(PARTNER_CLIENT_RANGES, a.clients_range) },
+  ].filter((x): x is { label: string; value: string } => Boolean(x.value));
+}
 
 /** Sugestão de código do link a partir do nome: "Maria da Silva" → "maria-silva". */
 export function suggestCode(name: string) {

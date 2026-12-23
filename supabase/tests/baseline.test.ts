@@ -2440,6 +2440,30 @@ describe("pedidos de parceria (Seja um parceiro)", () => {
     await expect(send("anon", "parceiro@teste.test")).rejects.toThrow(/já é de um parceiro/);
   });
 
+  it("formulário novo guarda os meios de divulgação e recusa resposta faltando", async () => {
+    const full = (o: { ch?: string; other?: string | null; profile?: string | null; rules?: boolean; email?: string }) =>
+      as(
+        "anon",
+        `select public.submit_partner_application('Ana Revenda', $1, '85999990000', null, null,
+           $2::text[], $3, $4, 'agencia', '1a5', $5) as ok`,
+        [o.email ?? "ana@teste.test", o.ch ?? "{instagram,eventos}", o.other ?? null,
+         o.profile === undefined ? "@ana" : o.profile, o.rules ?? true],
+      );
+    await expect(full({ ch: "{}" })).rejects.toThrow(/onde você pretende divulgar/);
+    await expect(full({ ch: "{orkut}" })).rejects.toThrow(/inválido/);
+    await expect(full({ ch: "{outro}" })).rejects.toThrow(/outro meio/);
+    await expect(full({ profile: null })).rejects.toThrow(/perfil ou site/);
+    await expect(full({ rules: false })).rejects.toThrow(/regras/);
+    expect(await full({})).toEqual([{ ok: true }]);
+    expect(await full({ email: "bia@teste.test", ch: "{eventos}", profile: null })).toEqual([{ ok: true }]);
+    expect(
+      await one(`select channels, profile, occupation, clients_range, rules_accepted_at is not null as rules
+                   from public.partner_applications where email = 'ana@teste.test'`),
+    ).toEqual({
+      channels: ["eventos", "instagram"], profile: "@ana", occupation: "agencia", clients_range: "1a5", rules: true,
+    });
+  });
+
   it("super admin lê a fila", async () => {
     await db.exec(`insert into public.platform_admins (user_id) values ('${OTHER}') on conflict do nothing`);
     const rows = await as<{ email: string }>(OTHER, "select email from public.partner_applications");
