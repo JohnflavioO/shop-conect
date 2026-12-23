@@ -35,12 +35,12 @@ const PLATFORM_META = [
   {
     name: "description",
     content:
-      "Crie sua loja online com catálogo, cupons, retirada na loja e painel de pedidos. 14 dias grátis, sem cartão.",
+      "Crie sua loja online com catálogo, cupons, retirada na loja e painel de pedidos. Teste grátis, sem cartão.",
   },
   { property: "og:title", content: "Shopconect | Sua loja própria, pronta para vender" },
   {
     property: "og:description",
-    content: "Catálogo, cupons, retirada na loja e painel de pedidos. 14 dias grátis, sem cartão.",
+    content: "Catálogo, cupons, retirada na loja e painel de pedidos. Teste grátis, sem cartão.",
   },
   { property: "og:type", content: "website" },
   {

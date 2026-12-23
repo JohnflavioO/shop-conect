@@ -27,6 +27,7 @@ import {
   type LoyaltySettings,
 } from "@/lib/loyalty";
 import { toCsv } from "@/lib/csv";
+import { SeePlansLink } from "@/components/portal/SeePlansLink";
 import { LOYALTY_LOCKED_TEXT, useMyStoreFeatures, useMyStorePlan } from "@/lib/myStorePlan";
 import { Lock } from "lucide-react";
 
@@ -135,7 +136,7 @@ export function LoyaltyLocked() {
       </span>
       <h3 className="mt-4 text-lg font-semibold">Clube de pontos</h3>
       <p className="mt-2 text-sm text-muted-foreground">
-        {LOYALTY_LOCKED_TEXT} Fale com a Shopconect para mudar de plano.
+        {LOYALTY_LOCKED_TEXT} <SeePlansLink />
       </p>
     </div>
   );

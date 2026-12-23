@@ -32,6 +32,8 @@ export const PROVEN = {
   comparison: true,
   // Financeiro: em uso na Bewê (balcão, orçamento, baixa de estoque, custo e margem).
   finance: true,
+  // Desempenho: visitas medidas na Bewê em produção.
+  performance: true,
   // E-mail de carrinho abandonado: ligar depois do primeiro envio confirmado em produção.
   cartEmail: false,
   localDelivery: false,
@@ -301,6 +303,12 @@ function Guarantees({ plans, trialDays }: { plans: Plan[]; trialDays: number | n
                     <p className="s-summary__meta">
                       {p.max_products ? `Até ${p.max_products} produtos` : "Produtos sem limite"}
                       {p.allow_templates ? ", 3 templates" : ""}
+                      {PROVEN.finance && p.allow_finance ? ", Financeiro" : ""}
+                      {PROVEN.performance
+                        ? p.allow_full_performance
+                          ? " e desempenho completo"
+                          : " e desempenho básico"
+                        : ""}
                     </p>
                   </div>
                   <p className="s-summary__price">
@@ -362,6 +370,12 @@ const GROUPS: { title: string; lead: string; items: string[] }[] = [
       "Logo, cores e banners da loja",
       "Três templates de vitrine",
       "Endereço .shopconect.com.br ou domínio próprio",
+      ...(PROVEN.performance
+        ? [
+            "Desempenho: visitas, etapas da compra e produtos mais vistos",
+            "Desempenho completo: campanhas, cidades, cliques e buscas (Venda+)",
+          ]
+        : []),
       ...(PROVEN.finance
         ? ["Financeiro: vendas no balcão, orçamentos, custo e margem (Venda+)"]
         : []),
@@ -538,6 +552,17 @@ export const ROWS: Row[] = [
   ...(PROVEN.loyalty ? [{ label: "Clube de pontos", value: (p: Plan) => p.allow_loyalty }] : []),
   ...(PROVEN.finance
     ? [{ label: "Financeiro: balcão, custo e margem", value: (p: Plan) => p.allow_finance }]
+    : []),
+  ...(PROVEN.performance
+    ? [
+        {
+          label: "Desempenho da loja",
+          value: (p: Plan) =>
+            p.allow_full_performance
+              ? "Completo: campanhas, cidades, cliques e buscas"
+              : "Básico: visitas, etapas e produtos",
+        },
+      ]
     : []),
   ...(PROVEN.cartEmail
     ? [{ label: "E-mail de carrinho abandonado", value: (p: Plan) => p.allow_cart_email }]
