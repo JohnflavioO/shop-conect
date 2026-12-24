@@ -6,6 +6,7 @@ import { AlertCircle, CheckCircle2, KeyRound, Loader2 } from "lucide-react";
 import { AccountShell } from "@/components/auth/AccountShell";
 import { Button } from "@/components/ui/button";
 import { onPlatformHost } from "@/lib/platformHost";
+import { pathAfterPasswordReset } from "@/lib/passwordReturn";
 import { authService } from "@/services";
 import { pageTitle } from "@/services/storeIdentity";
 
@@ -29,8 +30,10 @@ function ResetPassword() {
       return authService.updatePassword(password);
     },
     onSuccess: async () => {
-      // No endereço da Shopconect não existe /entrar: o login é o do painel.
-      await navigate({ to: onPlatformHost() ? "/admin-login" : "/entrar", replace: true });
+      // No endereço da Shopconect não existe /entrar: volta para o login do parceiro, da Central
+      // ou do painel, conforme de onde a pessoa saiu.
+      const to = onPlatformHost() ? await pathAfterPasswordReset() : "/entrar";
+      await navigate({ to, replace: true });
     },
     gcTime: 0,
   });
@@ -46,8 +49,7 @@ function ResetPassword() {
           </p>
           <h1 className="mt-3 font-display text-3xl font-bold">Criar nova senha</h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">
-            Use uma senha nova com pelo menos 8 caracteres. Depois, entre novamente com seu e-mail e
-            a nova senha.
+            Use uma senha nova com pelo menos 8 caracteres. Ela passa a valer assim que você salvar.
           </p>
           <form
             className="mt-7 space-y-5"

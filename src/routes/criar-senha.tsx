@@ -175,8 +175,8 @@ function AcceptInvite() {
           {link === "ready" && (
             <>
               <p className="mt-3 text-sm leading-6 text-muted-foreground">
-                Escolha uma senha com pelo menos 8 caracteres. Depois de salvar, você entra direto
-                no painel da loja.
+                Escolha uma senha com pelo menos 8 caracteres. Depois de salvar, você já entra na
+                sua conta.
               </p>
               <form
                 className="mt-7 space-y-5"

@@ -3,6 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { ArrowLeft, CheckCircle2, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { onPlatformHost } from "@/lib/platformHost";
+import { loginPathFor, parseResetOrigin, rememberResetOrigin } from "@/lib/passwordReturn";
 import { AccountShell } from "@/components/auth/AccountShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,10 @@ import { authService } from "@/services";
 import { pageTitle } from "@/services/storeIdentity";
 
 export const Route = createFileRoute("/recuperar-senha")({
+  validateSearch: (s: Record<string, unknown>): { de?: "parceiro" | "central" } => {
+    const de = parseResetOrigin(s["de"]);
+    return de ? { de } : {};
+  },
   head: ({ matches }) => ({
     meta: [
       { title: pageTitle("Recuperar senha", matches) },
@@ -21,16 +26,18 @@ export const Route = createFileRoute("/recuperar-senha")({
 });
 
 function RecoverPassword() {
+  const { de } = Route.useSearch();
   const [email, setEmail] = useState("");
   const mutation = useMutation({
     mutationFn: () => authService.requestPasswordReset(email),
+    onSuccess: () => rememberResetOrigin(de),
     gcTime: 0,
   });
   return (
     <AccountShell>
       <main className="mx-auto max-w-lg px-4 py-12 sm:py-16">
         <Link
-          to={onPlatformHost() ? "/admin-login" : "/entrar"}
+          to={onPlatformHost() ? loginPathFor(de) : "/entrar"}
           className="mb-6 inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
         >
           <ArrowLeft className="size-4" /> Voltar para entrar
