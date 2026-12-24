@@ -13,6 +13,7 @@ import {
   UserPlus,
   Wallet,
 } from "lucide-react";
+import { PasswordInput } from "@/components/auth/PasswordInput";
 import { PartnerKit } from "@/components/platform/PartnerKit";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -127,9 +128,8 @@ function LoginForm() {
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="parceiro-senha">Senha</Label>
-        <Input
+        <PasswordInput
           id="parceiro-senha"
-          type="password"
           autoComplete="current-password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
@@ -146,6 +146,7 @@ function LoginForm() {
       </Button>
       <Link
         to="/recuperar-senha"
+        search={{ de: "parceiro" }}
         className="block text-center text-sm text-slate-600 hover:underline"
       >
         Esqueci a senha

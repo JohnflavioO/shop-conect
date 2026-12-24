@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { PasswordInput } from "@/components/auth/PasswordInput";
 import { authRedirectBase } from "@/lib/authRedirect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { KeyRound, Mail, Save, UserRound } from "lucide-react";
@@ -266,28 +267,25 @@ export function AccountSettings({ portal }: { portal: "admin" }) {
             changePassword.mutate();
           }}
         >
-          <input
+          <PasswordInput
             value={passwords.current}
             onChange={(e) => setPasswords((p) => ({ ...p, current: e.target.value }))}
-            type="password"
             autoComplete="current-password"
             placeholder="Senha atual"
             aria-label="Senha atual"
             className={field}
           />
-          <input
+          <PasswordInput
             value={passwords.next}
             onChange={(e) => setPasswords((p) => ({ ...p, next: e.target.value }))}
-            type="password"
             autoComplete="new-password"
             placeholder="Nova senha"
             aria-label="Nova senha"
             className={field}
           />
-          <input
+          <PasswordInput
             value={passwords.confirm}
             onChange={(e) => setPasswords((p) => ({ ...p, confirm: e.target.value }))}
-            type="password"
             autoComplete="new-password"
             placeholder="Confirme a nova senha"
             aria-label="Confirme a nova senha"

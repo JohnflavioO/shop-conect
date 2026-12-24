@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { PasswordInput } from "@/components/auth/PasswordInput";
 import { SectionError } from "@/components/portal/SectionError";
 import { adminStoreId } from "@/lib/currentStore";
 import { useMemo, useState } from "react";
@@ -645,9 +646,8 @@ function OrdersPage() {
                 <label className="mb-1.5 block text-sm font-medium" htmlFor="admin-delete-password">
                   Senha do administrador
                 </label>
-                <Input
+                <PasswordInput
                   id="admin-delete-password"
-                  type="password"
                   autoComplete="current-password"
                   value={adminPassword}
                   onChange={(e) => setAdminPassword(e.target.value)}

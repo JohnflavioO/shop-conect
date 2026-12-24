@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Loader2, LockKeyhole } from "lucide-react";
+import { PasswordInput } from "@/components/auth/PasswordInput";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -77,9 +78,8 @@ export function CentralLogin() {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="central-password">Senha</Label>
-              <Input
+              <PasswordInput
                 id="central-password"
-                type="password"
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
@@ -96,7 +96,7 @@ export function CentralLogin() {
             </Button>
           </form>
           <a
-            href="/recuperar-senha"
+            href="/recuperar-senha?de=central"
             className="mt-4 block text-center text-sm text-slate-500 hover:text-slate-800"
           >
             Esqueci minha senha

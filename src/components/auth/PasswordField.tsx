@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
-import { Check, Copy, Eye, EyeOff, KeyRound } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Check, Copy, KeyRound } from "lucide-react";
+import { PasswordInput } from "@/components/auth/PasswordInput";
 import { Button } from "@/components/ui/button";
 
 type PasswordFieldProps = {
@@ -64,7 +64,8 @@ export function PasswordField({
   showStrength = true,
   onGenerated,
 }: PasswordFieldProps) {
-  const [visible, setVisible] = useState(false);
+  // Muda a cada senha gerada, para o campo reabrir com ela visível.
+  const [revealed, setRevealed] = useState(0);
   const [copied, setCopied] = useState(false);
   const strength = useMemo(() => {
     if (!value) return 0;
@@ -83,7 +84,7 @@ export function PasswordField({
     const password = generateSecurePassword();
     onChange(password);
     onGenerated?.(password);
-    setVisible(true);
+    setRevealed((n) => n + 1);
     setCopied(false);
   };
   const copy = async () => {
@@ -103,31 +104,20 @@ export function PasswordField({
           {label}
         </label>
       )}
-      <div className="relative">
-        <Input
-          id={id}
-          name={name}
-          type={visible ? "text" : "password"}
-          autoComplete={autoComplete}
-          required={required}
-          disabled={disabled}
-          minLength={minLength}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder={placeholder}
-          className={`h-11 pr-11 ${className}`}
-        />
-        <button
-          type="button"
-          aria-label={visible ? "Ocultar senha" : "Mostrar senha"}
-          aria-pressed={visible}
-          onClick={() => setVisible((current) => !current)}
-          disabled={disabled}
-          className="absolute inset-y-0 right-0 grid w-11 place-items-center rounded-r-md text-muted-foreground transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:opacity-50"
-        >
-          {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-        </button>
-      </div>
+      <PasswordInput
+        key={revealed}
+        defaultVisible={revealed > 0}
+        id={id}
+        name={name}
+        autoComplete={autoComplete}
+        required={required}
+        disabled={disabled}
+        minLength={minLength}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        placeholder={placeholder}
+        className={`h-11 ${className}`}
+      />
       {showGenerator && (
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">
