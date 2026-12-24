@@ -7,6 +7,7 @@ import {
   CHANNEL_LABEL,
   fillKitText,
   isImage,
+  kitThumb,
   isPdf,
   kitFiles,
   whatsappShare,
@@ -26,7 +27,7 @@ export function PartnerKit({ link, name }: { link: string; name: string }) {
     queryFn: async () => {
       const { data, error } = await getSupabase()
         .from("partner_kit_items")
-        .select("id,kind,title,body,channel,file_url,gallery,sort_order,published")
+        .select("*")
         .eq("published", true)
         .order("sort_order")
         .order("created_at");
@@ -43,7 +44,10 @@ export function PartnerKit({ link, name }: { link: string; name: string }) {
     );
   const fill = (t: string) => fillKitText(t, { link, parceiro: name.split(" ")[0] ?? name });
   const messages = q.data.filter((i) => i.kind === "message");
-  const materials = q.data.filter((i) => i.kind === "material");
+  // Avulsos primeiro, lado a lado; as galerias ocupam a linha inteira.
+  const materials = q.data
+    .filter((i) => i.kind === "material")
+    .sort((a, b) => Number(kitFiles(a).length > 1) - Number(kitFiles(b).length > 1));
   const pitch = q.data.filter((i) => i.kind === "pitch");
   if (!q.data.length)
     return (
@@ -163,18 +167,21 @@ export function PartnerKit({ link, name }: { link: string; name: string }) {
                   </li>
                 );
               const url = m.file_url ?? "";
+              const thumb = kitThumb(m);
               const own = url.includes("/storage/v1/object/public/partner-kit/");
               return (
                 <li key={m.id} className="flex flex-col overflow-hidden rounded-lg border">
-                  {isImage(url) ? (
-                    <img
-                      src={url}
-                      alt={m.title}
-                      className="aspect-square w-full bg-slate-50 object-contain"
-                      loading="lazy"
-                    />
+                  {thumb ? (
+                    <a href={url} target="_blank" rel="noreferrer">
+                      <img
+                        src={thumb}
+                        alt={`Miniatura: ${m.title}`}
+                        className={`aspect-video w-full border-b bg-slate-50 ${m.cover_url ? "object-cover object-top" : "object-contain"}`}
+                        loading="lazy"
+                      />
+                    </a>
                   ) : (
-                    <div className="flex aspect-square items-center justify-center bg-slate-50">
+                    <div className="flex aspect-video items-center justify-center bg-slate-50">
                       <FileText className="size-10 text-slate-400" />
                     </div>
                   )}

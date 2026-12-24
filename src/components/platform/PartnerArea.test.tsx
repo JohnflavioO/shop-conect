@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
-const rpc = vi.hoisted(() => ({ data: null as unknown }));
+const rpc = vi.hoisted(() => ({ data: null as unknown, account: null as unknown }));
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children }: { children: React.ReactNode }) => <a>{children}</a>,
 }));
@@ -21,7 +21,9 @@ vi.mock("@/lib/supabase", () => ({
               last_30_days: { clicks: 7, signups: 3, stores: 1 },
               total: { clicks: 9, signups: 4, stores: 2 },
             }
-          : rpc.data,
+          : name === "my_partner_account"
+            ? rpc.account
+            : rpc.data,
       error: null,
     }),
     from: () => {
@@ -112,6 +114,24 @@ describe("área do parceiro", () => {
       ],
       months: [{ month: "2027-01", payments: 1, paid_cents: 5990, commission_cents: 1198 }],
     };
+    rpc.account = {
+      name: "João Parceiro",
+      email: "joao@teste.test",
+      phone: null,
+      avatar_path: null,
+      pay_day: 10,
+      account: null,
+      months: [
+        {
+          month: "2027-01",
+          open_cents: 1198,
+          paid_cents: 0,
+          due_on: "2027-02-10",
+          paid_on: null,
+          closed: true,
+        },
+      ],
+    };
     mount();
     expect(await screen.findByText("Olá, João!")).toBeTruthy();
     expect(screen.getByText(/criar-loja\?ref=joao/)).toBeTruthy();
@@ -129,6 +149,16 @@ describe("área do parceiro", () => {
       /^https:\/\/wa\.me\/\?text=/,
     );
     expect(screen.getByText("Por que a Shopconect")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: /Resumo/ }));
+    expect(await screen.findByText("Previsto para 10/02/2027")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar chave Pix" }));
+    expect(await screen.findByText("Conta para receber")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Nome do titular"), {
+      target: { value: "João Parceiro" },
+    });
+    fireEvent.change(screen.getByLabelText("CPF ou CNPJ do titular"), { target: { value: "123" } });
+    fireEvent.submit(screen.getByRole("button", { name: "Salvar conta" }).closest("form")!);
+    expect(screen.getByRole("alert").textContent).toMatch(/CPF ou CNPJ válido/);
   });
   it("conta que não é parceiro não vê dados", async () => {
     rpc.data = null;

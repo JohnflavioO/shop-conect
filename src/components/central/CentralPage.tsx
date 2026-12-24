@@ -55,6 +55,12 @@ import { CentralBilling } from "@/components/central/CentralBilling";
 import { CentralSupport } from "@/components/central/CentralSupport";
 import { CentralCampaigns } from "@/components/central/CentralCampaigns";
 import { CentralPartners } from "@/components/central/CentralPartners";
+import {
+  CentralPayouts,
+  PayoutReminder,
+  usePayoutAgenda,
+} from "@/components/central/CentralPayouts";
+import { payoutReminders } from "@/lib/partnerPayouts";
 import { CentralPartnerKit } from "@/components/central/CentralPartnerKit";
 import { BewePaymentMigration } from "@/components/central/BewePaymentMigration";
 import { SUBSCRIPTION, usePlans, type SetupFeeStatus, type SubscriptionStatus } from "@/lib/plans";
@@ -227,6 +233,8 @@ function CentralDashboard() {
   const qc = useQueryClient();
   const stores = useQuery({ queryKey: CENTRAL_STORES_KEY, queryFn: fetchStores, retry: false });
   const [section, setSection] = useState<Section>("visao");
+  const agenda = usePayoutAgenda();
+  const payoutsDue = agenda.data ? payoutReminders(agenda.data).count : 0;
   const [email, setEmail] = useState("");
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
@@ -274,6 +282,14 @@ function CentralDashboard() {
               }`}
             >
               <Icon className="size-[18px]" /> {label}
+              {id === "parceiros" && payoutsDue > 0 && (
+                <span
+                  aria-label={`${payoutsDue} comissões para pagar`}
+                  className="ml-auto rounded-full bg-[#1fcf96] px-2 py-0.5 text-xs font-bold text-[#0b1220]"
+                >
+                  {payoutsDue}
+                </span>
+              )}
             </button>
           ))}
         </nav>
@@ -318,6 +334,7 @@ function CentralDashboard() {
               {(stores.error as Error).message}
             </p>
           )}
+          {section === "visao" && <PayoutReminder onOpen={() => setSection("parceiros")} />}
           {stores.data && section === "visao" && (
             <CentralOverview rows={stores.data} onOpen={() => setSection("lojas")} />
           )}
@@ -325,7 +342,12 @@ function CentralDashboard() {
           {section === "planos" && <CentralPlans />}
           {section === "suporte" && <CentralSupport />}
           {section === "campanhas" && <CentralCampaigns />}
-          {section === "parceiros" && <CentralPartners />}
+          {section === "parceiros" && (
+            <>
+              <CentralPayouts />
+              <CentralPartners />
+            </>
+          )}
           {section === "kit-parceiro" && <CentralPartnerKit />}
           {section === "pagamentos" && (
             <>

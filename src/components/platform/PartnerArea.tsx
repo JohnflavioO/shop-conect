@@ -11,15 +11,19 @@ import {
   Store,
   TrendingUp,
   UserPlus,
+  UserRound,
   Wallet,
 } from "lucide-react";
 import { PasswordInput } from "@/components/auth/PasswordInput";
+import { PartnerAccount, usePartnerAccount } from "@/components/platform/PartnerAccount";
+import { PartnerAvatar } from "@/components/platform/PartnerAvatar";
 import { PartnerKit } from "@/components/platform/PartnerKit";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getSupabase, isSupabaseConfigured } from "@/lib/supabase";
+import { dateLabel, type PartnerAccountData } from "@/lib/partnerPayouts";
 import {
   cents,
   monthLabel,
@@ -212,18 +216,19 @@ function LinkFunnel() {
 }
 
 function PartnerHome({ data }: { data: PartnerDashboard }) {
-  const [tab, setTab] = useState<"resumo" | "kit">("resumo");
+  const [tab, setTab] = useState<"resumo" | "kit" | "conta">("resumo");
   const link = referralLink(typeof window === "undefined" ? "" : window.location.origin, data.code);
   const tabs = [
     { id: "resumo" as const, label: "Resumo e comissões", icon: LayoutDashboard },
     { id: "kit" as const, label: "Kit de vendas", icon: BriefcaseBusiness },
+    { id: "conta" as const, label: "Minha conta", icon: UserRound },
   ];
   return (
     <div className="space-y-6">
       <div
         role="tablist"
         aria-label="Área do parceiro"
-        className="flex gap-1 rounded-lg border bg-white p-1"
+        className="flex flex-col gap-1 rounded-lg border bg-white p-1 sm:flex-row"
       >
         {tabs.map((t) => (
           <button
@@ -238,12 +243,27 @@ function PartnerHome({ data }: { data: PartnerDashboard }) {
           </button>
         ))}
       </div>
-      {tab === "resumo" ? <Dashboard data={data} /> : <PartnerKit link={link} name={data.name} />}
+      {tab === "resumo" && <Dashboard data={data} onAccount={() => setTab("conta")} />}
+      {tab === "kit" && <PartnerKit link={link} name={data.name} />}
+      {tab === "conta" && <PartnerAccount />}
     </div>
   );
 }
 
-function Dashboard({ data }: { data: PartnerDashboard }) {
+function PayoutCell({ m }: { m: PartnerAccountData["months"][number] | undefined }) {
+  const text = !m
+    ? "—"
+    : m.open_cents > 0
+      ? `Previsto para ${dateLabel(m.due_on)}`
+      : m.paid_on
+        ? `Pago em ${dateLabel(m.paid_on)}`
+        : "—";
+  return <td className="whitespace-nowrap px-5 py-2 text-xs text-slate-600">{text}</td>;
+}
+
+function Dashboard({ data, onAccount }: { data: PartnerDashboard; onAccount: () => void }) {
+  const account = usePartnerAccount().data;
+  const payout = new Map((account?.months ?? []).map((m) => [m.month, m]));
   const link = referralLink(typeof window === "undefined" ? "" : window.location.origin, data.code);
   const thisMonth = new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 7);
   const month = data.months.find((m) => m.month === thisMonth);
@@ -256,15 +276,26 @@ function Dashboard({ data }: { data: PartnerDashboard }) {
     );
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Olá, {data.name.split(" ")[0]}!</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          {data.commission_pct === null
-            ? "Você ganha a comissão do plano a cada pagamento das lojas que indicou, enquanto elas seguirem pagando."
-            : `Você tem comissão especial de ${pctLabel(Number(data.commission_pct))} sobre cada pagamento das lojas que indicou, em qualquer plano.`}{" "}
-          A comissão é confirmada quando o pagamento da loja entra.
-        </p>
+      <div className="flex items-center gap-4">
+        <PartnerAvatar name={data.name} path={account?.avatar_path} className="size-14 text-lg" />
+        <div>
+          <h1 className="text-2xl font-bold">Olá, {data.name.split(" ")[0]}!</h1>
+          <p className="mt-1 text-sm text-slate-600">
+            {data.commission_pct === null
+              ? "Você ganha a comissão do plano a cada pagamento das lojas que indicou, enquanto elas seguirem pagando."
+              : `Você tem comissão especial de ${pctLabel(Number(data.commission_pct))} sobre cada pagamento das lojas que indicou, em qualquer plano.`}{" "}
+            A comissão é confirmada quando o pagamento da loja entra.
+          </p>
+        </div>
       </div>
+      {account && !account.account && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <p>Cadastre sua chave Pix para receber as comissões.</p>
+          <Button size="sm" variant="outline" onClick={onAccount}>
+            Cadastrar chave Pix
+          </Button>
+        </div>
+      )}
 
       <section className="rounded-xl border bg-white p-5">
         <h2 className="text-sm font-bold">Seu link de indicação</h2>
@@ -387,31 +418,37 @@ function Dashboard({ data }: { data: PartnerDashboard }) {
             As comissões aparecem aqui quando as lojas indicadas pagarem a mensalidade.
           </p>
         ) : (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="text-left text-xs uppercase tracking-wider text-slate-500">
-                <th className="px-5 py-2 font-semibold">Mês</th>
-                <th className="px-5 py-2 text-right font-semibold">Pagamentos</th>
-                <th className="px-5 py-2 text-right font-semibold">Valor pago pelas lojas</th>
-                <th className="px-5 py-2 text-right font-semibold">Sua comissão</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {data.months.map((m) => (
-                <tr key={m.month}>
-                  <td className="px-5 py-2">{monthLabel(m.month)}</td>
-                  <td className="px-5 py-2 text-right tabular-nums">{m.payments}</td>
-                  <td className="px-5 py-2 text-right tabular-nums">{cents(m.paid_cents)}</td>
-                  <td className="px-5 py-2 text-right font-semibold tabular-nums">
-                    {cents(m.commission_cents)}
-                  </td>
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[600px] text-sm">
+              <thead>
+                <tr className="text-left text-xs uppercase tracking-wider text-slate-500">
+                  <th className="px-5 py-2 font-semibold">Mês</th>
+                  <th className="px-5 py-2 text-right font-semibold">Pagamentos</th>
+                  <th className="px-5 py-2 text-right font-semibold">Valor pago pelas lojas</th>
+                  <th className="px-5 py-2 text-right font-semibold">Sua comissão</th>
+                  {account && <th className="px-5 py-2 font-semibold">Recebimento</th>}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y">
+                {data.months.map((m) => (
+                  <tr key={m.month}>
+                    <td className="px-5 py-2">{monthLabel(m.month)}</td>
+                    <td className="px-5 py-2 text-right tabular-nums">{m.payments}</td>
+                    <td className="px-5 py-2 text-right tabular-nums">{cents(m.paid_cents)}</td>
+                    <td className="px-5 py-2 text-right font-semibold tabular-nums">
+                      {cents(m.commission_cents)}
+                    </td>
+                    {account && <PayoutCell m={payout.get(m.month)} />}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
         <p className="border-t px-5 py-3 text-xs text-slate-500">
-          O pagamento da comissão é combinado com a Shopconect.
+          {account
+            ? `As comissões de cada mês são pagas até o dia ${account.pay_day} do mês seguinte, na conta cadastrada em Minha conta.`
+            : "O pagamento da comissão é combinado com a Shopconect."}
         </p>
       </section>
 

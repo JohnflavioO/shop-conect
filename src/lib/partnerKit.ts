@@ -13,6 +13,8 @@ export type KitItem = {
   file_url: string | null;
   /** Artes adicionais do material (a primeira fica em file_url). */
   gallery: string[];
+  /** Miniatura de PDF ou link. Ausente enquanto a coluna não existir no banco. */
+  cover_url?: string | null;
   sort_order: number;
   published: boolean;
 };
@@ -77,6 +79,7 @@ export function kitItemFromBody(b: Record<string, unknown> | null): KitInput | {
     .filter((u): u is string => typeof u === "string")
     .map((u) => u.trim())
     .filter(Boolean);
+  const cover = typeof b?.["cover_url"] === "string" ? b["cover_url"].trim() : "";
   const channelRaw = b?.["channel"];
   const order = Number(b?.["sort_order"] ?? 0);
   if (title.length < 2 || title.length > 120) return { error: "Título: de 2 a 120 letras." };
@@ -92,6 +95,8 @@ export function kitItemFromBody(b: Record<string, unknown> | null): KitInput | {
     return { error: `Galeria: até ${KIT_GALLERY_MAX} artes por material.` };
   if (gallery.some((u) => !/^https:\/\//i.test(u) || u.length > 2048))
     return { error: "As artes da galeria precisam de endereço https://." };
+  if (cover && (!/^https:\/\//i.test(cover) || cover.length > 2048))
+    return { error: "A capa precisa de endereço https://." };
   const channel =
     kind === "message" &&
     (channelRaw === "whatsapp" || channelRaw === "instagram" || channelRaw === "email")
@@ -106,6 +111,8 @@ export function kitItemFromBody(b: Record<string, unknown> | null): KitInput | {
     channel,
     file_url: kind === "material" ? fileRaw : null,
     gallery: kind === "material" ? gallery : [],
+    // Só vai ao banco quando há capa ou quando ela foi retirada.
+    ...(kind === "material" && "cover_url" in (b ?? {}) ? { cover_url: cover || null } : {}),
     sort_order: Number.isFinite(order) ? Math.max(0, Math.min(9999, Math.round(order))) : 0,
     published: b?.["published"] === true,
   };
@@ -113,4 +120,7 @@ export function kitItemFromBody(b: Record<string, unknown> | null): KitInput | {
 
 /** O arquivo é PDF (pelo endereço)? */
 export const isPdf = (url: string) => /\.pdf($|\?)/i.test(url);
+/** Imagem para mostrar no cartão: a própria arte ou a capa do PDF/link. */
+export const kitThumb = (i: Pick<KitItem, "file_url" | "cover_url">) =>
+  i.cover_url || (i.file_url && isImage(i.file_url) ? i.file_url : null);
 export const isImage = (url: string) => /\.(png|jpe?g|webp)($|\?)/i.test(url);
