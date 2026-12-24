@@ -10,6 +10,7 @@ import {
   CHANNEL_LABEL,
   fillKitText,
   isImage,
+  kitThumb,
   KIT_FILE_MAX,
   KIT_GALLERY_MAX,
   kitFiles,
@@ -92,6 +93,14 @@ export function CentralPartnerKit() {
       setDraft(next);
     }
     if (sent) toast.success(sent === 1 ? "Arquivo enviado." : `${sent} arquivos enviados.`);
+  };
+
+  const uploadCover = async (file: File) => {
+    if (!draft) return;
+    if (!file.type.startsWith("image/") || file.size > KIT_FILE_MAX)
+      return void toast.error("Capa: imagem JPG, PNG ou WebP de até 3 MB.");
+    const out = await call({ action: "upload", data: await toBase64(file) }, "upload");
+    if (out?.url) setDraft({ ...draft, cover_url: out.url });
   };
 
   /** Tira um arquivo do material; se for o principal, a próxima arte da galeria assume. */
@@ -250,6 +259,46 @@ export function CentralPartnerKit() {
             </div>
           )}
 
+          {draft.kind === "material" && draft.file_url && !isImage(draft.file_url) && (
+            <div className="space-y-2">
+              <p className="text-sm font-medium">Miniatura (para PDF ou link)</p>
+              <div className="flex flex-wrap items-center gap-3">
+                {draft.cover_url && (
+                  <img
+                    src={draft.cover_url}
+                    alt="Miniatura atual"
+                    className="aspect-video w-40 rounded-md border object-cover object-top"
+                  />
+                )}
+                <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-md border bg-card px-3 text-sm font-medium hover:bg-secondary">
+                  <Upload className="size-4" />{" "}
+                  {draft.cover_url ? "Trocar miniatura" : "Enviar miniatura"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="sr-only"
+                    disabled={busy !== ""}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = "";
+                      if (file) void uploadCover(file);
+                    }}
+                  />
+                </label>
+                {draft.cover_url && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setDraft({ ...draft, cover_url: null })}
+                  >
+                    Remover
+                  </Button>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">Ideal: 1120 x 630 px (deitada, 16:9).</p>
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <Label htmlFor="kit-texto">
               {draft.kind === "message"
@@ -314,9 +363,9 @@ export function CentralPartnerKit() {
               <ul className="divide-y rounded-md border">
                 {list.map((i) => (
                   <li key={i.id} className="flex flex-wrap items-center gap-3 px-3 py-2 text-sm">
-                    {i.kind === "material" && i.file_url && isImage(i.file_url) ? (
+                    {i.kind === "material" && kitThumb(i) ? (
                       <span className="relative">
-                        <img src={i.file_url} alt="" className="size-10 rounded object-cover" />
+                        <img src={kitThumb(i)!} alt="" className="size-10 rounded object-cover" />
                         {(i.gallery?.length ?? 0) > 0 && (
                           <span className="absolute -right-2 -top-2 rounded-full bg-slate-900 px-1.5 text-[10px] font-bold text-white">
                             {kitFiles(i).length}

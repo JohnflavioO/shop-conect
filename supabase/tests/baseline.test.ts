@@ -97,7 +97,7 @@ describe("migration base da Bewe", () => {
 
   it("cria os buckets de imagem e as configurações iniciais", async () => {
     const buckets = await db.query<{ id: string }>("select id from storage.buckets order by id");
-    expect(buckets.rows.map((b) => b.id)).toEqual(["homepage-banners", "panel-campaigns", "partner-kit", "product-images"]);
+    expect(buckets.rows.map((b) => b.id)).toEqual(["homepage-banners", "panel-campaigns", "partner-avatars", "partner-kit", "product-images"]);
     const company = await one<{ trade_name: string }>("select trade_name from public.platform_company_profile");
     expect(company?.trade_name).toBe("Bewe Acessórios");
     const loyalty = await one<{ enabled: boolean }>("select enabled from public.loyalty_settings");
@@ -2659,6 +2659,101 @@ describe("kit do parceiro e funil do link", () => {
     expect((await as<{ f: unknown }>(LOJ, "select public.my_partner_funnel() as f"))[0]!.f).toBeNull();
     await expect(as("anon", "select * from public.partner_referral_events")).rejects.toThrow();
     await expect(as(LOJ, "select public.platform_partner_funnels()")).rejects.toThrow(/restrito/);
+  });
+});
+
+describe("conta do parceiro e pagamento das comissões", () => {
+  const PARC = "5a5a5a5a-5a5a-4a5a-8a5a-5a5a5a5a5a5a";
+  const FORA = "5b5b5b5b-5b5b-4b5b-8b5b-5b5b5b5b5b5b";
+  const FOTO = PARC + "/11111111-1111-4111-8111-111111111111.jpg";
+  let partner: string;
+  type Account = {
+    pay_day: number; avatar_path: string | null; phone: string | null;
+    account: { pix_key: string; bank_name: string } | null;
+    months: { month: string; open_cents: number; paid_cents: number; due_on: string; paid_on: string | null; closed: boolean }[];
+  };
+  type Payouts = {
+    pay_day: number;
+    open: { partner_id: string; month: string; amount_cents: number; due_on: string; closed: boolean; account: { pix_key: string } | null; commissions: unknown[] }[];
+    paid: { id: string; name: string; amount_cents: number; pix_key: string }[];
+  };
+  const mine = async () => (await as<{ d: Account }>(PARC, "select public.my_partner_account() as d"))[0]!.d;
+  const central = async () => {
+    const d = (await as<{ d: Payouts }>(OTHER, "select public.platform_partner_payouts() as d"))[0]!.d;
+    return { ...d, open: d.open.filter((o) => o.partner_id === partner) };
+  };
+  const save = (who: string, type: string, key: string) =>
+    as(who, "select public.save_my_partner_payout_account('Bia Parceira', '52998224725', 'Banco X', '', '', 'checking', $1, $2)", [type, key]);
+  const pay = (who: string, month: string, cents: number, on = "2026-06-10") =>
+    as<{ id: string }>(who, "select public.platform_register_partner_payout($1, $2, $3, $4) as id", [partner, month, cents, on]);
+
+  beforeAll(async () => {
+    await db.exec(`insert into auth.users (id, email) values ('${PARC}', 'bia@teste.test'), ('${FORA}', 'fora@teste.test');
+      insert into public.platform_admins (user_id) values ('${OTHER}') on conflict do nothing;`);
+    partner = (await one<{ id: string }>(
+      `insert into public.partners (user_id, name, email, code) values ('${PARC}', 'Bia Parceira', 'bia@teste.test', 'bia-conta') returning id`,
+    ))!.id;
+    // 1º de junho às 01h UTC ainda é maio em Brasília.
+    await db.exec(`insert into public.partner_commissions (event_id, partner_id, store_name, paid_cents, pct, commission_cents, paid_at) values
+      ('pg-1', '${partner}', 'Loja A', 10000, 20, 2000, '2026-05-10T12:00:00Z'),
+      ('pg-2', '${partner}', 'Loja B', 5000, 20, 1000, '2026-06-01T01:00:00Z'),
+      ('pg-3', '${partner}', 'Loja A', 10000, 20, 2000, now())`);
+  });
+
+  it("só o parceiro grava a própria conta e foto, com chave Pix no formato certo", async () => {
+    await save(PARC, "email", "bia@teste.test");
+    await as(PARC, "select public.save_my_partner_profile('Bia Silva', '85999990000')");
+    await as(PARC, "select public.set_my_partner_avatar($1)", [FOTO]);
+    expect(await mine()).toMatchObject({
+      phone: "85999990000", avatar_path: FOTO, pay_day: 10, account: { pix_key: "bia@teste.test", bank_name: "Banco X" },
+    });
+    await expect(save(PARC, "cpf", "123")).rejects.toThrow(/chave Pix/);
+    await expect(save(FORA, "email", "x@y.zz")).rejects.toThrow(/parceiro ativo/);
+    await expect(as(PARC, "select public.set_my_partner_avatar($1)", [FOTO.replace(PARC, FORA)])).rejects.toThrow(/Foto/);
+    const foto = "insert into storage.objects (bucket_id, name) values ('partner-avatars', $1)";
+    await db.exec("grant select, insert, delete on storage.objects to authenticated");
+    await as(PARC, foto, [FOTO]);
+    await expect(as(FORA, foto, [FOTO])).rejects.toThrow();
+    await expect(as(FORA, foto, [FOTO.replace(PARC, FORA)])).rejects.toThrow();
+  });
+
+  it("ninguém além do parceiro e do super admin vê a conta; não dá para gravar direto", async () => {
+    expect(await as(FORA, "select * from public.partner_payout_accounts")).toEqual([]);
+    expect(await as(PARC, "select pix_key from public.partner_payout_accounts")).toHaveLength(1);
+    await expect(as("anon", "select * from public.partner_payout_accounts")).rejects.toThrow();
+    await expect(as(PARC, "update public.partner_payout_accounts set pix_key = 'a@b.cc'")).rejects.toThrow();
+    expect((await as<{ d: unknown }>(FORA, "select public.my_partner_account() as d"))[0]!.d).toBeNull();
+    await expect(as(PARC, "select public.platform_partner_payouts()")).rejects.toThrow(/restrito/);
+    await expect(as(PARC, "select public.platform_set_partner_pay_day(5)")).rejects.toThrow(/restrito/);
+    await expect(pay(PARC, "2026-05", 3000)).rejects.toThrow(/restrito/);
+  });
+
+  it("agenda por mês com vencimento; registra uma vez, só mês fechado e com o valor certo", async () => {
+    let c = await central();
+    expect(c.open).toHaveLength(2);
+    expect(c.open[0]).toMatchObject({ month: "2026-05", amount_cents: 3000, due_on: "2026-06-10", closed: true, account: { pix_key: "bia@teste.test" } });
+    expect(c.open[0]!.commissions).toHaveLength(2);
+    expect(c.open[1]!.closed).toBe(false);
+    await expect(pay(OTHER, c.open[1]!.month, 2000)).rejects.toThrow(/não fechou/);
+    await expect(pay(OTHER, "2026-05", 2999)).rejects.toThrow(/mudou/);
+    await expect(pay(OTHER, "2026-05", 3000, "2099-01-01")).rejects.toThrow(/futuro/);
+    const id = (await pay(OTHER, "2026-05", 3000))[0]!.id;
+    await expect(pay(OTHER, "2026-05", 3000)).rejects.toThrow(/em aberto/);
+    c = await central();
+    expect(c.open.map((o) => o.closed)).toEqual([false]);
+    expect(c.paid.find((p) => p.id === id)).toMatchObject({ amount_cents: 3000, pix_key: "bia@teste.test" });
+    expect((await mine()).months.find((m) => m.month === "2026-05")).toMatchObject({ open_cents: 0, paid_cents: 3000, paid_on: "2026-06-10" });
+    await as(OTHER, "select public.platform_undo_partner_payout($1)", [id]);
+    c = await central();
+    expect(c.open).toHaveLength(2);
+    expect(c.paid.some((p) => p.id === id)).toBe(false);
+  });
+
+  it("dia de pagamento muda o vencimento", async () => {
+    await as(OTHER, "select public.platform_set_partner_pay_day(5)");
+    expect((await central()).open[0]!.due_on).toBe("2026-06-05");
+    await expect(as(OTHER, "select public.platform_set_partner_pay_day(31)")).rejects.toThrow(/1 a 28/);
+    await as(OTHER, "select public.platform_set_partner_pay_day(10)");
   });
 });
 

@@ -34,7 +34,7 @@ export const Route = createFileRoute("/api/central/kit-parceiro")({
         if ("error" in ctx) return ctx.error;
         const { data, error } = await ctx.admin
           .from("partner_kit_items")
-          .select("id,kind,title,body,channel,file_url,gallery,sort_order,published")
+          .select("*")
           .order("kind")
           .order("sort_order")
           .order("created_at");
